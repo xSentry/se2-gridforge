@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: 0BSD
 using System;
 using System.Linq;
 using Keen.Game2.Simulation.WorldObjects.Characters;

@@ -1,6 +1,6 @@
 # Distribution decision record
 
-**Keep this snapshot private.** This is an engineering risk assessment, not legal advice. The licences below apply to original work only. Review the applicable agreement again at release and obtain written clarification where scope is uncertain.
+**Keep this snapshot private.** This is an engineering risk assessment, not legal advice. No licence is selected. Review the applicable agreement again at release and obtain written clarification where scope is uncertain.
 
 ## Official guidance
 
@@ -20,10 +20,8 @@ Keen’s [modding guides](https://2.spaceengineersgame.com/modding-guides/) cove
 | Raw definitions, GUIDs, mount directions and dimensions | Keep local. Individual identifiers may be functional facts, but bulk metadata rights and contractual restrictions remain unresolved. Ask about minimal embedded GUID references separately from full catalogue redistribution |
 | Game and SDK assemblies, assets and textures | Never ship with GridForge. Use a local installation. Use synthetic fixtures for CI. Keep logs, screenshots and worlds local pending review |
 
-## Component licences
+## Licence recommendation
 
-[Zlib](../LICENSE) covers original tooling, including the Python generator, compiler harness, tests, documentation and examples, except for the following components. Keep the notice in source distributions, clearly identify altered source and never misrepresent who wrote the original. Forks may change the name and sell copies. We ask forks to use distinctive branding and avoid suggesting official status. No trademark rights or endorsement are offered.
+Consider **MIT** for independently owned tooling after clearance. Its short notice is easy to preserve across forks and packaged source. Apache-2.0 offers an express patent grant with additional notice obligations. A separate permissive grant such as 0BSD for original template fragments could simplify generated scripts if approved. Resolve compatibility with Keen’s UGC terms before copying any licensed runtime into a distributed mod. No open-source licence can grant rights to Keen materials on the author's behalf.
 
-[Zero-Clause BSD](../LICENSE-0BSD) covers the original simulation source in src/gridforge/runtime and tools/probes, plus GridForge-authored C# scaffolding and fragments emitted by the generator. This avoids passing a notice or credit requirement to Keen under section 9. The Python implementation remains under Zlib. The wheel contains both components, hence its SPDX expression Zlib AND 0BSD. User layouts remain subject to their own rights. Neither licence grants rights to game data, third-party work or a user's design.
-
-These are unmodified open-source licences. Both allow commercial reuse of the covered code. This does not authorize selling SE2 mods or bypassing restrictions in the applicable game agreement. The project is independent and has no claimed approval from Keen. Before publication verify contributor rights and the permitted channels for the utility, examples and generated mods separately. Retain the private package classifier until publication is authorized.
+Before publishing, record the owner's decision, permission evidence, provenance, scope of each licence, generated-code notices and allowed channels. Audit Git history, source archive and wheel independently. Check for bundled data and identifying paths. Remove the private package classifier only after clearance. Keep publishing a toolkit and submitting a mod as separate decisions.
