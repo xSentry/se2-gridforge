@@ -19,9 +19,3 @@ Keen’s [modding guides](https://2.spaceengineersgame.com/modding-guides/) cove
 | Generated scripts | Treat user layouts, copied runtime code and referenced game identifiers separately. Determine whether scripts count as UGC, required notices and approved distribution channels before sharing |
 | Raw definitions, GUIDs, mount directions and dimensions | Keep local. Individual identifiers may be functional facts, but bulk metadata rights and contractual restrictions remain unresolved. Ask about minimal embedded GUID references separately from full catalogue redistribution |
 | Game and SDK assemblies, assets and textures | Never ship with GridForge. Use a local installation. Use synthetic fixtures for CI. Keep logs, screenshots and worlds local pending review |
-
-## Licence recommendation
-
-Consider **MIT** for independently owned tooling after clearance. Its short notice is easy to preserve across forks and packaged source. Apache-2.0 offers an express patent grant with additional notice obligations. A separate permissive grant such as 0BSD for original template fragments could simplify generated scripts if approved. Resolve compatibility with Keen’s UGC terms before copying any licensed runtime into a distributed mod. No open-source licence can grant rights to Keen materials on the author's behalf.
-
-Before publishing, record the owner's decision, permission evidence, provenance, scope of each licence, generated-code notices and allowed channels. Audit Git history, source archive and wheel independently. Check for bundled data and identifying paths. Remove the private package classifier only after clearance. Keep publishing a toolkit and submitting a mod as separate decisions.
