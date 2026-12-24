@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "se2-gridforge"
+version = "0.1.0.dev0"
+description = "Plan and validate Space Engineers 2 grids and emit native C# builders"
+requires-python = ">=3.10"
+classifiers = ["Private :: Do Not Upload"]
+
+[project.scripts]
+gridforge = "gridforge.cli:main"
+
+[tool.setuptools.package-data]
+gridforge = ["runtime/Forge.cs"]

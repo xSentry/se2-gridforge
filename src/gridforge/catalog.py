@@ -1,0 +1,104 @@
+"""Join server definitions with inclusive bounds logged by the simulation probe."""
+
+import json
+import os
+import re
+from pathlib import Path
+from uuid import UUID
+
+DIRECTIONS = {"Forward", "Backward", "Right", "Left", "Up", "Down"}
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate catalogue key {key!r}")
+        result[key] = value
+    return result
+
+
+def checked(data):
+    if not isinstance(data, dict) or not data:
+        raise ValueError("Expected a non-empty catalogue object")
+    for name, row in data.items():
+        if not re.fullmatch(r"[a-zA-Z0-9_]+ *", name) or not isinstance(row, dict):
+            raise ValueError(f"Invalid block {name!r}")
+        for key in ("min", "size"):
+            v = row.get(key)
+            if (
+                not isinstance(v, list)
+                or len(v) != 3
+                or any(type(i) != int for i in v)
+                or (key == "size" and min(v) < 1)
+            ):
+                raise ValueError(f"Invalid {key} for {name}")
+        faces = row.get("faces")
+        if not isinstance(faces, list) or any(
+            not isinstance(f, str) or f not in DIRECTIONS for f in faces
+        ):
+            raise ValueError(f"Invalid faces for {name}")
+        guid = str(row.get("prefab"))
+        if str(UUID(guid)) != guid.lower():
+            raise ValueError(f"Invalid prefab for {name}")
+    return data
+
+
+def load_catalog(path=None):
+    path = Path(path or os.environ.get("GRIDFORGE_CATALOG", "catalog.json"))
+    return checked(
+        json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+    )
+
+
+def extract(log, content):
+    rows = {}
+    active = done = False
+    with Path(log).open(encoding="utf-8-sig") as stream:
+        for line in stream:
+            _, tag, message = line.partition("[GridForge] ")
+            if not tag:
+                continue
+            fields = message.split()
+            if fields[:1] == ["start"]:
+                rows.clear()
+                active, done = True, False
+            elif active and fields[:1] == ["catalog"]:
+                if len(fields) not in (8, 9):
+                    raise ValueError("Malformed catalogue row")
+                guid = str(UUID(fields[1]))
+                if guid in rows:
+                    raise ValueError(f"Duplicate probe GUID {guid}")
+                lo = list(map(int, fields[2:5]))
+                hi = list(map(int, fields[5:8]))
+                rows[guid] = {
+                    "prefab": guid,
+                    "min": lo,
+                    "size": [b - a + 1 for a, b in zip(lo, hi)],
+                    "faces": fields[8].rstrip(",").split(",")
+                    if len(fields) == 9
+                    else [],
+                }
+            elif active and fields == ["done"]:
+                active, done = False, True
+            elif active and fields[:1] == ["error"]:
+                raise ValueError("Catalogue probe failed")
+    if not done:
+        raise ValueError("Incomplete catalogue run")
+    content = Path(content)
+    result = {}
+    for group in ("Armors", "Blocks"):
+        folder = content / group
+        if not folder.is_dir():
+            raise ValueError(f"Missing content directory {folder}")
+        for path in sorted(folder.rglob("*_Server.def")):
+            definition = json.loads(path.read_text(encoding="utf-8-sig"))
+            guid = str(UUID(str(definition.get("$Value", {}).get("Guid"))))
+            if guid in rows:
+                name = path.name.removesuffix("_Server.def")
+                if name in result:
+                    raise ValueError(f"Duplicate block {name}")
+                result[name] = dict(
+                    rows[guid], source=path.relative_to(content).as_posix()
+                )
+    return checked(result)
