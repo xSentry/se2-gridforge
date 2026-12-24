@@ -36,3 +36,9 @@ Historical records for 4.1.1.97 describe two 33-block grids with different rotat
 | Station without terrain extension | 298 | 21,792 |
 
 The original layout comparison was a one-time extraction audit. Only the doorway fixture travels with the repository. See [native checks](native.md) for reproduction of the standalone compile tier. A successful analyzer run cannot resolve live prefab availability, verify callback execution or establish power, physics or save safety.
+
+## Native verification preparation · 0e8b26d
+
+A fresh single-branch clone built the Python wheel and installed it offline into a new CPython 3.10.6 environment. All 16 tests passed under isolated Python, including four synthetic checks of native evidence. The catalogue probe passed the retail compiler in the clone. The expanded Threshold probe also compiled against the existing local export during development.
+
+With SE2 already running, the [live runner](native.md) rejected launch before staging a world. The waiting command was cancelled at the user's request. No standalone game process or save was created. Fresh extraction, spawn, visual inspection, power switching, reload and cleanup after a live run remain unverified. Resume from the clean-checkout instructions in the native guide.
