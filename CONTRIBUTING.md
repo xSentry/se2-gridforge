@@ -12,4 +12,4 @@ For a packaging change install the exact wheel in a new environment with `python
 
 For native changes follow [the retail workflow](docs/native.md). Include the engine build, commands, observed behaviour, negative case and untested paths in the change record. Use synthetic fixtures and short sanitized observations. Avoid raw logs, local catalogues, screenshots, game code, binaries and project-specific content.
 
-Use Conventional Commits such as `fix(geometry): preserve pivots under inverted axes`. No external submissions or publication until the project owner settles licensing.
+Use Conventional Commits such as `fix(geometry): preserve pivots under inverted axes`. No external submissions or publication without owner approval. Contributions must be licensable under the applicable [component licence](docs/distribution.md).

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: 0BSD
 using System;
 using Keen.Game2.Simulation.Utils;
 using Keen.VRage.Core.Game.Systems;

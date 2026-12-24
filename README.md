@@ -2,11 +2,11 @@
 
 Build Space Engineers 2 grids in Python, check occupied cells offline and generate C# for a mod's simulation scripts. The game runs native GridBuilder code. No Python, AI service or extra plugin runs in the game.
 
-**Private development snapshot · 0.1.0.dev0**. Compiled on Windows with retail 4.1.1.97. The standalone example still needs a live spawn. No licence has been granted for redistribution. See [evidence](docs/evidence.md), [distribution](docs/distribution.md) and [alpha gates](ROADMAP.md).
+**Private development snapshot · 0.1.0.dev0**. Compiled on Windows with retail 4.1.1.97. The standalone example still needs a live spawn. Original tooling uses [zlib](LICENSE). The simulation runtime, lab probes and GridForge-authored output fragments use [0BSD](LICENSE-0BSD). Game content and user designs are outside these grants. See [evidence](docs/evidence.md), [distribution](docs/distribution.md) and [alpha gates](ROADMAP.md).
 
 ## Start with the offline checks
 
-From a checkout in PowerShell, use Python 3.10+ and a recent pip. The wheel has no runtime dependencies. Building it requires setuptools 68+.
+From a checkout in PowerShell, use Python 3.10+ and a recent pip. The wheel has no runtime dependencies. Building it requires setuptools 77.0.3+.
 
 ```powershell
 python -m venv .venv

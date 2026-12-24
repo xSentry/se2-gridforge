@@ -12,7 +12,7 @@ The first alpha should answer one question. Can a developer with a licensed inst
 | Local catalogue | From an empty disposable SDK project run the probe against the supported build. Match server files, record build and hash, explain missing rows, reject interrupted logs and verify all example keys |
 | C# runtime and example | Compile the unmodified export and a custom namespace with the installed compiler. Stage a fresh EmptyWorld, spawn exactly one 33-block Threshold, check player-height views, operate the door, cut and restore power and reload without duplication |
 | Agent and human onboarding | Follow the README and skill independently from a fresh checkout. Resolve one invalid placement from JSON alone. Document catalogue location, project loading and cleanup on failure |
-| Distribution | Resolve [licensing questions](docs/distribution.md), choose a licence and channels, audit archive and wheel, record exact supported versions, publish only after explicit authorization |
+| Distribution | Resolve [licensing questions](docs/distribution.md), confirm licence scope and channels, audit archive and wheel, record exact supported versions, publish only after explicit authorization |
 
 **Order and dependencies.** First prove the standalone probe and SDK provisioning with exclusive use of a disposable game session. Then freeze the catalogue and generated sources for the doorway pass. Repeat the documented sequence on a clean environment. Review rights in parallel. Require checkpoint evidence and zero leftover owned test worlds.
 
