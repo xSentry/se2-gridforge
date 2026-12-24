@@ -1,0 +1,38 @@
+# Extraction record
+
+## Origin and scope
+
+Read-only reference was Sentry’s Hostile Frontiers at 6a46b75. The internal tool began with catalogue and doorway work in 3f2ec5b. Later changes added reload and traversal checks (4bdb576), terrain approaches (9029a3e), damaged dynamic grids (19b40fc) and regional multi-root generation (6464db3). The parent mod retains its own implementation and can compare generated calls before any future migration.
+
+| Source area | Extracted | Deliberately left in the host |
+| --- | --- | --- |
+| forge.py, catalog.py, Catalog.cs | Pose math, occupancy, log join and callback | Import-time global catalogue, fixed project paths |
+| b01.py, industry.py, rover.py | Structural helpers, axle pattern, progress | Finished sites, vehicle identities, cargo, docking and terrain placement |
+| Forge.cs, RegionSites.cs, regional.py, MotorPool.cs | Builder, shared transform, ordered entity array and motion choice | Layout IDs, faction ownership, stock, power scenarios, duty routes, persistence and dispatch |
+| test_layouts.py, Door.cs, Tests/Compiler | Orientation and rejection tests, queued spawn pattern, retail analyzer harness | Global battery and door mutations, forced autosaves and journey injection |
+| Test.ps1, run.py, Start-Lab, Invoke-Lab, Clear-Lab | Separation of offline, compile and live evidence | Campaign dependency planner, game control, world inventory, checkpoints and cleanup tied to a specific project |
+
+Historical records for 4.1.1.97 describe two 33-block grids with different rotations, door commands, battery cut and restoration, and reload. The original Threshold570 capture shows a lit open doorway and the reverse view with battery and rail. Later walking tests in the parent mod found a 25 cm lip that blocked a character despite valid placement. This motivates physical traversal checks. None of those results certifies this package.
+
+## Standalone acceptance
+
+| Tier | Result | Scope |
+| --- | --- | --- |
+| Packaging | Passed | CPython 3.10.6, clean offline wheel install in a temporary directory outside the checkouts, isolated interpreter, installed console entry point and packaged Forge.cs |
+| Offline | Passed | 12 unittest cases with synthetic rows, eight poses, collisions, isolation, partial progress, invalid data, correction, helper geometry, namespaces and deterministic output |
+| Catalogue replay | Passed | Reconstructed probe rows from saved bounds and faces. Joined installed vanilla server files. All 361 entries matched including three names with trailing spaces. No fresh native log |
+| Layout comparison | Passed | Replayed original part order, lower corners, poses, paints and progress against the extracted library. Compared occupied-cell maps and ordered C# Block calls. Also compared the ported example directly |
+| Retail compilation | Passed | Windows, SDK 10.0.101 targeting .NET 9, SE2 4.1.1.97. Catalogue probe, Threshold with and without spawn callback, and a custom namespace with static and dynamic roots and partial progress |
+| Standalone game, visual review and persistence | Pending | Other SE2 processes were active. No game launched, no saves created, no independent asset review. The example is an unchanged historical fixture |
+
+| Reference layout | Parts | Occupied cells |
+| --- | ---: | ---: |
+| Threshold | 33 | 1,629 |
+| Six-wheel vehicle | 160 | 2,191 |
+| Four-wheel vehicle | 127 | 1,400 |
+| Berth | 25 | 180 |
+| Yard | 407 | 62,161 |
+| Depot | 272 | 41,267 |
+| Station without terrain extension | 298 | 21,792 |
+
+The original layout comparison was a one-time extraction audit. Only the doorway fixture travels with the repository. See [native checks](native.md) for reproduction of the standalone compile tier. A successful analyzer run cannot resolve live prefab availability, verify callback execution or establish power, physics or save safety.
