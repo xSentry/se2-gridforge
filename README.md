@@ -62,7 +62,7 @@ Do not touch my existing worlds or publish anything.
 
 ## Built with GridForge
 
-These offline renders use the Space Engineers 2 Mod SDK. **Mule, Deepwell and Relay** are works in progress from *Sentry’s Hostile Frontiers*. Each build is framed separately. Lighting and materials may look different in game.
+GridForge rendered these examples offline with the Space Engineers 2 Mod SDK. Each model is shown at its own scale.
 
 ### Ships
 
