@@ -1,5 +1,21 @@
 # Extraction record
 
+## Walking, driving and crew
+
+The Windows 4.1.1.97 batch at GridForge `642eed1` and Hostile Frontiers `8eb3b9d` passed. It loaded 67 production scripts plus five generated or test scripts. The agent workflow generated Plant from seed 23. Its 145-block structure and 53-block vehicle shared a coordinate frame. The four-view drawing uses solid proxies. Native views show the glazed approach, cargo and rover from player height. The retained seven captures, logs, exact sources, hashes and failed attempts stay local.
+
+| Test | Recorded result |
+| --- | --- |
+| Host integration | The B01 builder produced service, uplink and alarm roots with 298, 38 and 10 blocks. The player reached the service room on supported feet at tick 372. |
+| Plant | After positioning outside the entrance the walking driver used movement inputs. It reached supported interior targets at 676, 693 and 717. A scripted inventory insertion added one plate from 1.74 m. Both doors were open and enabled, supplied lights changed from 12 to 0 and back to 12. |
+| NPC | A neutral worker created through the production crew helper started at the relay gate. The production movement order led to supported arrival near the rack at tick 420 and return near the gate at 540. The offline shift is a separate model. |
+| Damage | Four predicted contacts connected five rotated cubes. Destroying the centre block produced two independent pairs by tick 540. |
+| Driving | The player took the cockpit. Native wheel input moved the rover more than 3 m, then reversed and braked. At tick 1983 it was parked 0.090 m from the longitudinal starting position with all 53 blocks and four powered wheels. |
+
+The initial layout lost three lamps against glass. The revised generator attaches these to the ceiling. The next trial revealed an unsupported moving platform. The final EmptyWorld lab used SE2's static-grid override and applied only downward impulses to simulate suspension load. No driver wrote horizontal motion. This does not certify planetary handling, player-operated inventory UI, autonomous navigation under combat, campaign persistence or release-quality visual design.
+
+The subsequent 74-test offline pass included real headless Chromium canvas checks on a synthetic collision fixture, deterministic shifts, a replay inspector, setup isolation, cancellation and ownership decisions. The [builder target](native.md#host-supplied-builders) compiled against both installed analyzers. The Playtest build has no native acceptance claim.
+
 ## Native Threshold on Windows retail 4.1.1.97
 
 A clean clone at `5350e16` passed the Python suite and retail compilation before launching the [native batch](native.md#run-a-native-batch-from-a-clean-checkout). The earlier `be969ac` attempt failed during project loading. Its unordered project envelope lost the vanilla dependency. The owned process and world were removed before correcting the field order and repeating offline checks.

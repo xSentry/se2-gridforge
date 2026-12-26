@@ -8,13 +8,15 @@ This snapshot implements the offline features across the roadmap. Version number
 
 | Gate | Available now | Evidence still required |
 | --- | --- | --- |
-| 0.1 | Wheel, Python, CLI, skill, compiler, catalogue join, example and replay checker | Independent first-use trial and distribution decision |
-| 0.2 | All 24 rotations, versioned snapshots, mount cell ingestion and opposing-contact graph | Cell coordinate calibration, rotated attachment and native split trials |
-| 0.3 | [Interactive preview](docs/preview.md), four SVG views, cutaways and JSON mapping | Browser acceptance and same-revision native comparisons |
-| 0.4 | [Routes, service access, vehicle sweeps, failure graphs and declared power](docs/engineering.md) | Calibrated dimensions and controlled native observations |
-| 0.5 | [Seeded components](docs/components.md), parked chassis and authored checks | Fresh driving, entry and maintenance verification |
-| 0.6 | Temporary compilation stages, capture callbacks, archive identity checks and [exchange decision](docs/blueprints.md) | Cancellation and stale-marker trials, additional build coverage |
-| 1.0 | [Contract 1](docs/contract.md), schema, migration policy, independent walkthrough and production consumer | Second engine build, stability history, release and rights review |
+| 0.1 | Clean clone, 361-prefab extraction, powered Threshold, reload and independent consumer | Distribution deferred |
+| 0.2 | All 24 rotations, versioned snapshots, contact cells, five rotated cubes splitting into two pairs after damage, corrected glass mounts | Broader coverage of irregular and partial mounts |
+| 0.3 | [Interactive preview](docs/preview.md), four-view PNG, SVG, cutaways, selection and headless browser checks | Proxy and in-game views compared for Plant only |
+| 0.4 | [Routes, service access, vehicle sweeps, failure graphs and declared power](docs/engineering.md), supported walks, inventory, light and damage trials | Extrapolation beyond measured fixtures needs native calibration |
+| 0.5 | [Seeded components](docs/components.md), [offline NPC shifts](docs/npc.md), worker trip and occupied rover round trip | No general claim for arbitrary terrain or vehicles |
+| 0.6 | Staging, capture callbacks, reload, evidence and ownership checks, [exchange decision](docs/blueprints.md) | Cancellation and stale ownership use offline counterexamples |
+| 1.0 | [Contract 1](docs/contract.md), schema, migration policy, production consumer, builder compilation on two engine builds | Playtest rejects direct spawn and extraction. Full second-build smoke, long-term stability and release remain open |
+
+See the [physical integration record](docs/evidence.md#walking-driving-and-crew) for the exact scope. The working version remains a development build.
 
 Finish the full feature and pass all applicable offline tests before launching SE2. Keep the 12-second limit per offline test including setup and cleanup. Batch native-only checks for the finished revision into one planned session outside that limit. Start again only for a necessary dependency such as a same-version reload or after fixing a failure and passing offline checks again. Never auto-retry or interrupt an occupied session.
 

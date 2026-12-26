@@ -142,6 +142,8 @@ Run `gridforge validate plan.json`. If placements overlap, `gridforge preview pl
 
 ## Verification and development
 
+[Native trials](docs/evidence.md#walking-driving-and-crew) cover walking through a powered door, a worker reaching a post and returning, cargo access, all twelve lights, a physical grid split and an occupied rover driving out and reversing back. The tests used a disposable world. [Playtest compatibility](docs/native.md#host-supplied-builders) is limited to filling host-provided builders.
+
 **Development build 0.1.0.dev1** · Windows retail 4.1.1.97 · [Threshold passed the native power cycle and reload check](docs/evidence.md#native-threshold-on-windows-retail-41197).
 
 GridForge models occupied boxes and available mount data. A doorway, vehicle envelope or electrical load needs explicit assumptions. Confirm physical attachment, traversal, power, suspension and same-version persistence in SE2. Finish implementation and pass the offline suite before batching native checks. See [recorded evidence](docs/evidence.md) for the scope of each result.

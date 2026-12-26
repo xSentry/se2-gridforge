@@ -56,3 +56,15 @@ $game = Read-Host 'SE2 installation folder containing Game2'
 This opt-in command checks a clean revision, runs the Python suite and compiles available cases before touching a world. Set GRIDFORGE_CATALOG to an absolute existing catalogue to preflight the example too. On first use its compilation requires the fresh catalogue. One batch uses three dependent starts. The first records definitions in an empty world. Python joins them with the local installation and compiles Threshold. The second loads that new assembly and records both views, light supply, door movement, blackout, recovery and an autosave. The third loads only that checkpoint to check persistence. There is no automatic retry. Each phase has a five-minute deadline and a unique world ID.
 
 The printed local run directory contains catalog.json once extraction succeeds. Keep it private. After interruption check the exact phase marker, executable, project and command-line world ID before any cleanup. Preserve failed evidence. Never remove an unrelated world. Recheck a completed archive with Verify-Native.ps1 -Replay.
+
+## Host-supplied builders
+
+The default spawn export targets Windows retail 4.1.1.97. The installed 4.2.0.1565 Playtest analyzer rejects direct world spawn, setting motion and placement, partial progress and the original catalogue collector. No live Playtest launch was attempted. Keep each build’s definitions separate.
+
+Use `gridforge export plan.json --target builder --output staged --namespace Example.Construction` for a host that already owns one configured GridBuilder per root. Include the two emitted files and call `Example.Construction.Forge.Fill_Plant(roots)` for a project named Plant. Supply distinct empty builders in project order. The method adds complete blocks and paint. The host chooses each root's transform and motion and is responsible for any subsequent engine operation. Partial construction is rejected. This interface cannot create a native blueprint file.
+
+With the matching installation selected, use `./tools/Verify-Native.ps1 -GameDir $game -Case build` then `-Case builder`. The offline checker uses .NET 9 for retail and .NET 10 for the Playtest compiler. Threshold was compiled from the retail catalogue as an API compatibility fixture on both builds. A successful compile cannot establish definition identity or world loading in the Playtest.
+
+## Consumer batch
+
+The Hostile Frontiers checkout provides `Tests/GridForge/Native/Verify.ps1`. Its default is offline staging. The explicit `-Live` mode passes the complete assembly and consumer revision to the guarded batch after the offline checks. The integration case records hashes of staged scripts, logs and images and stops after the walk and driving observations. Create an empty `cancel` file in the exact printed evidence directory to request cancellation. Stale GridForge world IDs prevent launch until reconciled. The guard tests simulate cancellation, an occupied session, early exit, links and mismatched markers without touching saves.

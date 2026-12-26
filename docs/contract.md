@@ -57,6 +57,7 @@ Success prints a JSON value to stdout. Input and model failures return 1 with `{
 | Project | Schema 1 and the original single-root shorthand | Preserve placement order and root-local check indices. Reject unknown schema versions |
 | Catalogue | Legacy name map and schema 1 snapshot | Use `gridforge diff old.json new.json` before switching. Recheck changed GUIDs, bounding minima, dimensions and mount cells |
 | Export | LF partial C# and shared Forge runtime on SE2 4.1.1.97 | Regenerate in an empty folder. Compile consumer calls against the exact runtime |
+| Builder | Host-supplied full-block builders compiled on 4.1.1.97 and 4.2.0.1565 Playtest | Use a separate output directory. Confirm the host provides placement and lifecycle |
 | Native | [Threshold spawned, cycled power and reloaded](evidence.md#native-threshold-on-windows-retail-41197) on Windows retail 4.1.1.97 | Repeat on other builds. New layouts and host gameplay need their own checks |
 
 Before 1.0, record breaking changes in the changelog with migration steps. Once stable, retain documented APIs through a major series, announce deprecations at least one minor release before removal and change the schema number for incompatible inputs. A package version change alone never upgrades an old save. Keep the catalogue, generator revision, seed and authored project together for repeatability.
