@@ -279,6 +279,11 @@ def main():
     listing = actions.add_parser("list")
     listing.add_argument("folders", type=Path, nargs="*")
     actions.add_parser("catalog").add_argument("--game", type=Path, required=True)
+    items = actions.add_parser(
+        "items", help="list stockable item names and unit masses"
+    )
+    items.add_argument("--game", type=Path, required=True)
+    items.add_argument("--sdk", type=Path, required=True)
     for action in ("import", "plan", "export", "create"):
         sub = actions.add_parser(action)
         sub.add_argument("file", type=Path)
@@ -298,6 +303,11 @@ def main():
                 help="allow different catalogue build for viewing only",
             )
         if action == "create":
+            sub.add_argument(
+                "--config",
+                type=Path,
+                help="device settings, cargo and subgrid links JSON",
+            )
             sub.add_argument(
                 "--no-thumbnail",
                 action="store_true",

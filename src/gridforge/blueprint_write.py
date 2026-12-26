@@ -10,6 +10,8 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 
+from ._assembly import assemble
+from ._outfit import component
 from ._prefabs import BLOCK_TYPES, Prefabs, instantiate, short, snapshot
 from .blueprint import Bridge, convert, dump, execute, game_code, matrix, select_game
 from .catalog import fingerprint
@@ -205,7 +207,8 @@ def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
         ),
     }
     schema["$Value"]["Snapshots"] = {
-        key: templates[key] for key in sorted({root, *(b["id"] for b in expected)})
+        key: templates[key]
+        for key in sorted(templates if lib else {root, *(b["id"] for b in expected)})
     }
     return {
         "$Bundles": schema["$Bundles"],
@@ -220,7 +223,9 @@ def verify(expected, actual):
     ):
         raise ValueError("Root count changed")
     for a, b in zip(expected["grids"], actual["grids"]):
-        for k in ("id", "p", "q", "motion"):
+        if math.dist(a["q"], b["q"]) > 1e-5:
+            raise ValueError("Grid orientation changed")
+        for k in ("id", "p", "motion"):
             if a[k] != b[k]:
                 raise ValueError("Grid transform or identity changed")
         for x, y in zip(a["blocks"], b["blocks"], strict=True):
@@ -262,6 +267,45 @@ def verify_fields(expected, actual, path="grid"):
         return
     if type(expected) != type(actual) or expected != actual:
         raise ValueError(f"Native reread changed {path}")
+
+
+def create_bundle(plans, bridge, schema, root, name, lib, grid_rows, config):
+    if lib is None and (len(plans) != 1 or config is not None):
+        raise ValueError("Use the SDK for configured ships")
+    builders = []
+    grids = []
+    for plan in plans:
+        if plan.progress:
+            raise ValueError("Supply completed grids")
+        plan.validate()
+        grid, blocks = create_grid(
+            plan,
+            bridge,
+            schema,
+            root,
+            name if not builders else plan.name,
+            lib=lib,
+            grid_rows=grid_rows,
+        )
+        builders.extend(grid["$Value"]["Builders"])
+        grids.append(
+            dict(id=root, blocks=blocks, motion="Dynamic" if plan.dynamic else "Static")
+        )
+    frames = assemble(plans, builders, lib, {} if config is None else config)
+    for plan, b, g in zip(plans, builders, grids):
+        origin, rotation = frames[plan.name]
+        g["p"] = [v * 0.25 for v in origin]
+        g["q"] = list(quaternion(rotation))
+        component(b, "WorldTransformComponent")["TransformWithEulerHint"][
+            "Transform"
+        ] = {
+            "Position": dict(zip("XYZ", g["p"])),
+            "Orientation": dict(zip("XYZW", g["q"])),
+        }
+    grid["$Value"] = dict(
+        Roots=len(plans), Entities=list(range(len(builders))), Builders=builders
+    )
+    return grid, dict(roots=len(plans), grids=grids)
 
 
 def write_native(args, temp):
@@ -312,32 +356,20 @@ def write_native(args, temp):
         out = Path(tmp)
         if create:
             name, plans, _ = parse(read(args.file), bridge.catalog)
-            if len(plans) != 1 or plans[0].progress:
-                raise ValueError("Supply one completed grid")
-            plans[0].validate()
             if lib is None:
                 if not original["grids"]:
                     raise ValueError("No grid schema in template")
                 root = original["grids"][0]["id"]
-            grid, blocks = create_grid(
-                plans[0], bridge, schema, root, name, lib=lib, grid_rows=grid_rows
+            config = read(args.config) if getattr(args, "config", None) else None
+            if getattr(args, "config", None) and not isinstance(config, dict):
+                raise ValueError("Expected configuration object")
+            grid, expected = create_bundle(
+                plans, bridge, schema, root, name, lib, grid_rows, config
             )
             stage = temp / "input"
             stage.mkdir()
             dump(stage / "grid.json", grid)
             dump(stage / "snapshot.json", schema)
-            expected = {
-                "roots": 1,
-                "grids": [
-                    {
-                        "id": root,
-                        "p": [0, 0, 0],
-                        "q": [0, 0, 0, 1],
-                        "blocks": blocks,
-                        "motion": "Dynamic" if plans[0].dynamic else "Static",
-                    }
-                ],
-            }
             execute([*bridge.cmd, stage, temp / "written.json", "create", out])
         else:
             name = args.name.strip()
@@ -382,7 +414,9 @@ def write_native(args, temp):
             "BlockCount": count,
         }
         if lib is not None:
-            meta["PCU"] = sum(lib.costs[b["id"]] for b in blocks)
+            meta["PCU"] = sum(
+                lib.costs[b["id"]] for g in expected["grids"] for b in g["blocks"]
+            )
         info = native / ".container-info" if not create else None
         if (
             not create
@@ -430,6 +464,7 @@ def write_native(args, temp):
         out.rename(args.output)
     return {
         "blocks": count,
+        "roots": actual["roots"],
         "output": str(args.output),
         "verified": "offline grid fields and snapshot"
         if create

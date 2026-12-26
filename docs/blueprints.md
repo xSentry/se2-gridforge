@@ -27,7 +27,7 @@ Repeat `--game` to select the oldest supplied build at least as recent as the me
 
 ## Create a ship from scratch
 
-Start with a [schema 1 plan](contract.md) containing one connected, fully built grid. Set `dynamic` to true for a ship. Supply a matching retail catalogue, game installation and Mod SDK. Run from the installed CLI. None of the following commands reads a blueprint library or starts the game.
+Start with a [schema 1 plan](contract.md) with connected, fully built blocks within each root. Set `dynamic` to true for a ship. Supply a matching retail catalogue, game installation and Mod SDK. Run from the installed CLI. None of the following commands reads a blueprint library or starts the game.
 
 ```powershell
 gridforge validate local/ship.json --sdk $sdk --mounts --require-operations
@@ -40,7 +40,48 @@ The first command checks an embedded [operations profile](operations.md). The wr
 
 The writer resolves the grid prefab and each placed block from the installation. SDK partial definitions identify the base prefabs. Component keys identify inherited defaults and overrides even where the component order changes. Each instance gets independent equipment data. The writer applies the plan's transforms and colours, sets completed construction and produces a matching component snapshot. Block PCU values come from the corresponding installed block definition or its parent. The new folder contains grid.json.vrb, snapshot.vrb, .container-info and an optional icon.png.
 
-Equipment uses installed defaults. An operations profile does not stock cargo, set charge, configure toolbars or apply power modes. Mechanically linked grids, incomplete builds and per-instance equipment overrides are outside the creation path. Customizing these in a game remains unverified. The optional legacy `--template` mode is restricted to plain structural blocks.
+The optional legacy `--template` mode is restricted to one plain structural grid. Incomplete builds remain unsupported.
+
+## Configure devices, cargo and joints
+
+Keep a separate JSON file beside the plan. Omit it for a single grid with installed equipment defaults. A configuration applies only to template-free creation. Operations profiles remain independent estimates. Include cargo mass and auxiliary demand in those estimates yourself.
+
+```powershell
+gridforge blueprint items --game $game --sdk $sdk
+gridforge blueprint create local/ship.json --config local/outfit.json --game $game --sdk $sdk --output local/equipped
+```
+
+This example assumes the first root is named `Hull` and begins with a cockpit, cargo container and piston. A dynamic root named `Mast` starts with the matching piston head and a light. Every reference uses the exact root name and a zero-based index in its blocks array. Check the indices again after reordering blocks.
+
+```json
+{
+  "devices": [
+    {"block":["Hull",0],"kind":"Cockpit150","settings":{"name":"Pilot","target_based_gyro":true}},
+    {"block":["Hull",1],"kind":"CargoContainer150","inventory":[{"item":"ComponentSteelPlate","amount":8}]},
+    {"block":["Mast",1],"kind":"LightPanel50","settings":{"enabled":true,"brightness":75,"color":[1,0.5,0.125]}}
+  ],
+  "links": [
+    {"base":["Hull",2],"head":["Mast",0],"extension":0.5,"velocity":0}
+  ]
+}
+```
+
+Use one device entry per block. The required `kind` guards against selecting a different block type. Unspecified fields retain installed defaults.
+
+| Setting | Accepted input |
+| --- | --- |
+| `name`, `show_on_hud` | Printable name up to 128 characters and a boolean on functional or powered blocks |
+| `enabled` | Boolean on powered blocks |
+| `target_based_gyro`, `stall_warning` | Cockpit booleans |
+| `brightness`, `color`, `cockpit_control` | Light brightness 0–100, RGB channels 0–1, boolean on lights with cockpit switching |
+| `override_power` | Thruster value 0–1 |
+| `fill_ratio` | Fraction 0–1 on the prefab's existing resource cell, including batteries |
+
+Use exact names from `blueprint items`. Supply positive integer counts of distinct plain stackable components or ammunition. The writer checks installed mass and stack limits. It accepts empty unrestricted cargo containers and empty item inventories with explicit matching allowlists. It rejects ambiguous names, special metadata, unsupported filters and volume limits. Toolbars, ownership and raw native field injection are outside this interface.
+
+The first root anchors the assembly. Model each other grid in its own local frame and give it one parent. Declare the base and head blocks explicitly. The installed base definition must identify that head prefab. GridForge aligns both pivots and axes, accounting for the blocks' poses. Rotors start at zero and hinges straight at 90 degrees. Pistons accept `extension` in metres in 0.25 m steps, defaulting to zero. Optional `velocity` and `force` use native values bounded by the installed definition. Branches and chains work in any link order. Cycles, shared endpoints, static children and unrelated roots fail.
+
+Only the initial occupied cells are checked across roots. A mating pair can share cells. Allow room for the full travel and check the reimported preview. Extended shafts may be invisible and lights may appear white. The preview shows static meshes. In-game attachment, motion, charge, power distribution, item retention and transfer still need live verification. Geometry-only conversion cannot recover this configuration. Keep both authoring files.
 
 ## Convert or stage a local copy
 

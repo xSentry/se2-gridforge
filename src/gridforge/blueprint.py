@@ -426,6 +426,11 @@ def discover(folders):
 
 
 def run_blueprint(args):
+    if args.action == "items":
+        from ._outfit import available_items
+        from ._prefabs import Prefabs
+
+        return available_items(Prefabs(args.game,args.sdk))
     if args.action == "list":
         return discover(args.folders)
     if args.action == "catalog":
