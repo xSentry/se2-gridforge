@@ -1,0 +1,116 @@
+"""Synthetic boxes with the interfaces required by the component functions."""
+
+import json
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import UUID
+
+from gridforge import CUBE, DOOR, FLOOR, LIGHT, WALL, Plan, PlanError
+from gridforge.components import chassis, industrial, service_core
+from gridforge.engineering import analyze
+from gridforge.patterns import GLASS, RAIL
+
+
+def fixture():
+    # Deliberately use zero-based synthetic pivots. These rows cannot spawn.
+    shapes = {
+        (10, 1, 10): [FLOOR],
+        (10, 10, 1): [WALL, GLASS],
+        (10, 10, 2): [DOOR],
+        (10, 10, 20): ["Stairs500"],
+        (1, 4, 10): [RAIL],
+        (2, 1, 1): [LIGHT],
+        (1, 1, 1): ["ControlPanel25"],
+        (6, 5, 1): ["LCDWide150"],
+        (2, 2, 2): [CUBE, "Spotlight50", "Gyroscope50"],
+        (6, 4, 6): ["Battery150"],
+        (6, 6, 6): ["CargoContainer150", "Cockpit150"],
+        (1, 4, 2): ["WheelCornerModule150"],
+    }
+    result = {}
+    for size, kinds in shapes.items():
+        for key in kinds:
+            result[key] = {
+                "min": [0, 0, 0],
+                "size": size,
+                "faces": [],
+                "prefab": str(UUID(int=len(result) + 1)),
+            }
+    return result
+
+
+class Components(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.catalog = Path(work.name) / "synthetic.json"
+        self.catalog.write_text(json.dumps(fixture()), encoding="utf-8")
+
+    def design(self, **options):
+        return industrial("Plant", catalog=self.catalog, **options)
+
+    def test_seed_determinism(self):
+        def generate(seed):
+            plans, checks = self.design(seed=seed)
+            return ([p.source() for p in plans], json.dumps(checks))
+
+        first = generate(4)
+        self.assertEqual(first, generate(4))
+        self.assertNotEqual(first, generate(5))
+
+    def test_paths_and_rollout(self):
+        for axles in (0, 2, 3):
+            with self.subTest(axles=axles):
+                plans, checks = self.design(axles=axles, seed=axles, bays=3, pad=3)
+                result = analyze(plans, checks)
+                self.assertTrue(result["ok"], result["issues"])
+                self.assertEqual(len(plans), 2 if axles else 1)
+                self.assertEqual(len(result["routes"]), 3 if axles else 2)
+                if axles:
+                    wheels = [
+                        p for p in plans[1].parts if p.kind == "WheelCornerModule150"
+                    ]
+                    self.assertEqual(len(wheels), 2 * axles)
+                    self.assertTrue(plans[1].dynamic)
+                else:
+                    self.assertNotIn("sweeps", checks)
+
+    def test_blocked_approach_and_lane(self):
+        plans, checks = self.design()
+        for door in checks["doors"]:
+            door["open"] = False
+        # The obstacle is along the roll-out lane and clear of the parked chassis.
+        plans[0].put(CUBE, -43, 0, -38)
+        result = analyze(plans, checks)
+        self.assertEqual(
+            {row["check"] for row in result["issues"]}, {"routes", "sweeps"}
+        )
+
+    def test_declared_power_is_local(self):
+        plans, checks = self.design(
+            ratings={"Battery150": {"supply": 10}, "Spotlight50": {"load": 7}}
+        )
+        result = analyze(plans, checks)
+        self.assertFalse(result["ok"])
+        self.assertEqual([row["root"] for row in result["issues"]], ["PlantRover"])
+
+    def test_offsets_and_mirror(self):
+        plan = Plan("Upper", catalog=self.catalog)
+        plan.deck(-50, 9, 10, 5, 5)
+        checks = service_core(plan, -40, 10, 20, bays=3, mirrored=True)
+        self.assertTrue(analyze([plan], checks)["ok"])
+        panel = checks["clearance"][0]["target"]
+        self.assertEqual(panel, [-11, 15, 29])
+        self.assertEqual(plan.parts[plan.cells[tuple(panel)]].forward, "Left")
+
+    def test_constraints(self):
+        for bad in [{"bays": 2}, {"depth": True}, {"pad": 1}, {"axles": 4}]:
+            with self.assertRaises(PlanError) as error:
+                self.design(**bad)
+            self.assertEqual(error.exception.detail["code"], "constraint")
+            self.assertIn("at", error.exception.detail)
+        p = Plan("Station", catalog=self.catalog)
+        with self.assertRaises(PlanError):
+            chassis(p, 0, 0, 0)
+        self.assertEqual(p.parts, [])
