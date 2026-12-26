@@ -71,6 +71,36 @@ class Pipeline(unittest.TestCase):
         self.file.write_text(json.dumps(data))
         self.assertEqual(self.cli("validate", self.file)["cells"], 16)
 
+    def test_repair(self):
+        self.cli("extract", self.log, self.root, self.catalog)
+        self.file.write_text(
+            json.dumps({"name": "Fixture", "blocks": [self.block] * 3})
+        )
+        original = self.file.read_bytes()
+        dest = self.root / "fixed.json"
+        self.cli("repair", self.file, dest, "--limit", "1", fail=True)
+        self.assertFalse(dest.exists())
+        self.assertEqual(len(self.cli("repair", self.file, dest)["edits"]), 3)
+        self.assertEqual(self.cli("validate", dest)["cells"], 24)
+        self.assertEqual(self.file.read_bytes(), original)
+        self.cli("repair", self.file, dest, fail=True)
+
+    def test_mount_capture(self):
+        message = f"[GridForge] mount {GUID} Left -1 0 0\n"
+        self.log.write_text(
+            self.log.read_text().replace(
+                "[GridForge] done", message * 2 + "[GridForge] done"
+            )
+        )
+        self.cli(
+            "extract", self.log, self.root, self.catalog, "--expect", "2", fail=True
+        )
+        self.assertFalse(self.catalog.exists())
+        self.cli("extract", self.log, self.root, self.catalog, "--expect", "1")
+        self.assertEqual(
+            load_catalog(self.catalog)["Test "]["mounts"], {"Left": [[-1, 0, 0]]}
+        )
+
     def test_incomplete(self):
         self.log.write_text(self.log.read_text() + "[GridForge] start\n")
         with self.assertRaisesRegex(ValueError, "Incomplete"):

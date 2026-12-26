@@ -104,6 +104,10 @@ class Components(unittest.TestCase):
         self.assertEqual(panel, [-11, 15, 29])
         self.assertEqual(plan.parts[plan.cells[tuple(panel)]].forward, "Left")
 
+    def test_excessive_rating(self):
+        with self.assertRaisesRegex(ValueError, "Invalid rating"):
+            self.design(ratings={"Battery150": {"supply": 10**401}})
+
     def test_constraints(self):
         for bad in [{"bays": 2}, {"depth": True}, {"pad": 1}, {"axles": 4}]:
             with self.assertRaises(PlanError) as error:

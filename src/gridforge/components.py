@@ -1,6 +1,5 @@
 """Parametric construction patterns. Origins are minimum corners in 25 cm cells."""
 
-from math import isfinite
 from random import Random
 
 from .export import identifier, validate_roots
@@ -223,7 +222,7 @@ def _ratings(plans, ratings):
         if not isinstance(spec, dict) or set(spec) not in ({"supply"}, {"load"}):
             raise ValueError(f"Declare one supply or load for {kind}")
         value = next(iter(spec.values()))
-        if type(value) not in (int, float) or not isfinite(value) or value < 0:
+        if type(value) not in (int, float) or not 0 <= value <= 1e308:
             raise ValueError(f"Invalid rating for {kind}")
         placements = [
             {"root": p.name, "index": i, **spec}

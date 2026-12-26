@@ -87,8 +87,11 @@ class Geometry(unittest.TestCase):
                 with self.assertRaises(PlanError):
                     validate_roots([a, b], isolated=True)
             if x == 1:
-                with self.assertRaises(PlanError):
+                with self.assertRaises(PlanError) as err:
                     export("Pair", [a, b], self.root)
+                self.assertEqual(err.exception.detail["existing_root"], a.name)
+                self.assertEqual(err.exception.detail["root"], b.name)
+                self.assertEqual(err.exception.detail["index"], 0)
             else:
                 code = export("Pair", [a, b], self.root).read_text()
                 self.assertIn("up, true)", code)

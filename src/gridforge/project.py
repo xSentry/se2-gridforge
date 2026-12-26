@@ -136,3 +136,35 @@ def parse(data, catalog=None, *, allow_overlap=False):
                     f"Invalid block {key}[{index}] fields: {error}"
                 ) from error
     return name, plans, checks
+
+
+def repair(data, catalog, limit=8):
+    """Propose vertical shifts on a copy. Never alter the input or drop a block."""
+    from copy import deepcopy
+
+    if type(limit) is not int or not 1 <= limit <= 32:
+        raise ValueError("Choose 1 to 32 repair attempts")
+    layout = deepcopy(data)
+    edits = []
+    while True:
+        try:
+            name, plans, checks = parse(layout, catalog)
+            return name, plans, checks, layout, edits
+        except PlanError as error:
+            detail = error.detail
+            if detail["code"] != "overlap" or len(edits) >= limit:
+                detail["attempted"] = edits
+                raise
+            root = next(
+                r for r in layout.get("roots", [layout]) if r["name"] == detail["root"]
+            )
+            row = root["blocks"][detail["index"]]
+            edits.append(
+                {
+                    "root": detail["root"],
+                    "index": detail["index"],
+                    "before": [row[k] for k in ("x", "y", "z")],
+                    "after": detail["suggested_lower"],
+                }
+            )
+            row["x"], row["y"], row["z"] = detail["suggested_lower"]

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import PAINTS, POSE, PlanError, export, extract, load_catalog, validate_roots
-from .project import SCHEMA, diff, digest, document, parse, read
+from .project import SCHEMA, diff, digest, document, parse, read, repair
 
 
 def write(path, value):
@@ -27,6 +27,21 @@ def run(args):
             raise ValueError(f"Expected {args.expect} prefabs, matched {len(data)}")
         write(args.output, data)
         return dict(count=len(data), path=str(args.output), sha256=digest(data))
+    if command == "locate":
+        from .preview import locate
+
+        scene = read(args.file)
+        result = locate(scene, args.cell)
+        parts = [scene["parts"][i] for i in result["parts"]]
+        result["placements"] = [
+            dict(
+                root=scene["roots"][p["root"]]["source_root"],
+                index=p["source_index"],
+                kind=p["kind"],
+            )
+            for p in parts
+        ]
+        return result
     data = load_catalog(args.catalog)
     if command == "query":
         return {
@@ -35,7 +50,9 @@ def run(args):
             if args.text.casefold() in key.casefold()
             and (not args.face or args.face in value["faces"])
         }
-    if command == "generate":
+    if command == "repair":
+        name, plans, checks, layout, edits = repair(read(args.file), data, args.limit)
+    elif command == "generate":
         from .components import industrial
 
         options = read(args.options) if args.options else {}
@@ -84,7 +101,9 @@ def run(args):
         }
         if any(m["unreachable"] for m in result["mounts"].values()):
             raise PlanError("mounts", "Disconnected opposing mounts", **result)
-    if command == "generate":
+    if command == "repair":
+        result["edits"] = edits
+    if command in ("generate", "repair"):
         write(args.output, layout)
         result["path"] = str(args.output)
     if command == "export":
@@ -111,12 +130,17 @@ def main():
     query.add_argument(
         "--face", choices=["Left", "Right", "Up", "Down", "Forward", "Backward"]
     )
+    locate = commands.add_parser(
+        "locate", help="find source rows and view coordinates for an occupied cell"
+    )
+    locate.add_argument("file", type=Path)
+    locate.add_argument("cell", type=int, nargs=3)
     gen = commands.add_parser("generate", help="create a seeded industrial project")
     gen.add_argument("name")
     gen.add_argument("output", type=Path)
     gen.add_argument("--seed", type=int, default=0)
     gen.add_argument("--options", type=Path)
-    for command in ("validate", "analyze", "export", "preview"):
+    for command in ("validate", "analyze", "export", "preview", "repair"):
         sub = commands.add_parser(command)
         sub.add_argument("file", type=Path)
         if command == "preview":
@@ -127,6 +151,9 @@ def main():
             sub.add_argument("--isolated", action="store_true")
             if command != "analyze":
                 sub.add_argument("--mounts", action="store_true")
+        if command == "repair":
+            sub.add_argument("output", type=Path)
+            sub.add_argument("--limit", type=int, default=8)
         if command == "export":
             sub.add_argument("--output", type=Path, default=Path("generated"))
             sub.add_argument("--namespace", default="GridForge.Generated")

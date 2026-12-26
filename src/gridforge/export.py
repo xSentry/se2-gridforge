@@ -35,18 +35,25 @@ def validate_roots(plans, *, isolated=False):
             raise ValueError(f"Duplicate root {plan.name}")
         names.add(plan.name)
         plan.validate()
-        for cell in plan.cells:
-            if cell in occupied:
+        for cell, index in plan.cells.items():
+            other = cell if cell in occupied else None
+            if other is None and isolated:
+                other = next((n for n in neighbours(cell) if n in occupied), None)
+            if other is not None:
+                prior = occupied[other]
                 raise PlanError(
-                    "root_overlap",
-                    f"{plan.name} overlaps {occupied[cell]} at {cell}",
+                    "root_overlap" if cell == other else "adjacent",
+                    f"{plan.name} overlaps {prior.name} at {cell}"
+                    if cell == other
+                    else f"Leave a gap around {plan.name} at {cell}",
                     at=cell,
+                    root=plan.name,
+                    index=index,
+                    existing_root=prior.name,
+                    existing_index=prior.cells[other],
+                    existing_cell=other,
                 )
-            if isolated and any(n in occupied for n in neighbours(cell)):
-                raise PlanError(
-                    "adjacent", f"Leave a gap around {plan.name} at {cell}", at=cell
-                )
-        occupied.update(dict.fromkeys(plan.cells, plan.name))
+        occupied.update(dict.fromkeys(plan.cells, plan))
 
 
 def source(name, plans, namespace, start=0):
