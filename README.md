@@ -62,7 +62,7 @@ Do not touch my existing worlds or publish anything.
 
 ## Built with GridForge
 
-These offline renders use the Space Engineers 2 Mod SDK. **Mule, Deepwell and Stillwater** are works in progress from *Sentry’s Hostile Frontiers*. Each build is framed separately. Lighting and materials may look different in game.
+These offline renders use the Space Engineers 2 Mod SDK. **Mule, Deepwell and Relay** are works in progress from *Sentry’s Hostile Frontiers*. Each build is framed separately. Lighting and materials may look different in game.
 
 ### Ships
 
@@ -74,7 +74,7 @@ These offline renders use the Space Engineers 2 Mod SDK. **Mule, Deepwell and St
 
 ### Bases and stations
 
-![Deepwell industrial site, Meridian exchange station and Stillwater solar outpost](docs/media/bases.png)
+![Deepwell industrial site, Meridian exchange station and Relay communications post](docs/media/bases.png)
 
 [Build Dart](examples/dart.py) · [Build Brindle](examples/brindle.py) · [Build Marmot](examples/marmot.py) · [Build Meridian](examples/beacon.py) · [Design studies](docs/evidence.md)
 
