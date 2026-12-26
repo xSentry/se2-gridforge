@@ -71,15 +71,7 @@ def source(name, plans, namespace, start=0):
         "{",
     ]
     for index, plan in enumerate(plans):
-        lines.extend([f"    internal void Add_{name}_{index}()", "    {"])
-        for i, part in enumerate(plan.parts[start:], start):
-            x, y, z = part.pivot
-            guid = plan.catalog[part.kind]["prefab"]
-            state = f", {plan.progress[i]}f" if i in plan.progress else ""
-            lines.append(
-                f'        Block("{guid}", {x}, {y}, {z}, D.{part.forward}, D.{part.up}, {part.paint}{state}); // {part.kind.rstrip()}'
-            )
-        lines.append("    }")
+        lines.extend(_method(plan, f"Add_{name}_{index}", start))
     if not start:
         lines.extend(
             [
@@ -100,16 +92,40 @@ def source(name, plans, namespace, start=0):
     return "\n".join(lines + ["}", ""])
 
 
+def _method(plan, name, start):
+    lines = [f"    internal void {identifier(name)}()", "    {"]
+    for i, part in enumerate(plan.parts[start:], start):
+        x, y, z = part.pivot
+        guid = plan.catalog[part.kind]["prefab"]
+        state = f", {plan.progress[i]}f" if i in plan.progress else ""
+        lines.append(
+            f'        Block("{guid}", {x}, {y}, {z}, D.{part.forward}, D.{part.up}, {part.paint}{state}); // {part.kind.rstrip()}'
+        )
+    return lines + ["    }"]
+
+
+def method(plan, start=0):
+    """Emit a standalone method for a host that manages its own spawn lifecycle."""
+    plan.validate()
+    if type(start) is not int or not 0 <= start < len(plan.parts):
+        raise ValueError("Invalid extension start")
+    return "\n".join(_method(plan, plan.name, start))
+
+
+def runtime_source(namespace="GridForge.Generated"):
+    for segment in namespace.split("."):
+        identifier(segment)
+    template = (
+        files("gridforge").joinpath("runtime", "Forge.cs").read_text(encoding="utf-8")
+    )
+    return template.replace("namespace GridForge.Generated;", f"namespace {namespace};")
+
+
 def export(name, plans, output="generated", *, namespace="GridForge.Generated"):
     code = source(name, list(plans), namespace)
     directory = Path(output)
     directory.mkdir(parents=True, exist_ok=True)
-    runtime = (
-        files("gridforge").joinpath("runtime", "Forge.cs").read_text(encoding="utf-8")
-    )
-    runtime = runtime.replace(
-        "namespace GridForge.Generated;", f"namespace {namespace};"
-    )
+    runtime = runtime_source(namespace)
     path = directory / "Forge.cs"
     if path.exists() and path.read_text(encoding="utf-8") != runtime:
         raise ValueError(

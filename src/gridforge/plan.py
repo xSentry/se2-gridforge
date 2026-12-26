@@ -4,18 +4,8 @@ from itertools import product
 from typing import NamedTuple
 
 from .catalog import load_catalog
+from .rotation import POSE
 
-# Local forward, up and signed axis permutation for each supported pose.
-POSE = {
-    "N": ("Forward", "Up", (1, 2, 3)),
-    "E": ("Right", "Up", (-3, 2, 1)),
-    "S": ("Backward", "Up", (-1, 2, -3)),
-    "W": ("Left", "Up", (3, 2, -1)),
-    "D": ("Down", "Forward", (1, 3, -2)),
-    "U": ("Up", "Backward", (1, -3, 2)),
-    "R": ("Forward", "Right", (2, -1, 3)),
-    "L": ("Forward", "Left", (-2, 1, 3)),
-}
 CUBE, WALL, FLOOR = "ArmorCubeLight50", "InteriorWallFlat250", "DeckPanel250"
 DOOR, LIGHT = "SlidingDoorNarrow250", "InteriorLight50"
 PAINTS = ("Coal", "Steel", "Red", "Amber", "Oxide", "Violet", "Chalk")
@@ -98,6 +88,7 @@ class Plan:
                     f"{kind} overlaps {other.kind} at {cell}",
                     at=cell,
                     existing=other.lower,
+                    existing_index=self.cells[cell],
                     suggested_lower=(x, other.lower[1] + other.size[1], z),
                 )
         if progress < 1:
@@ -116,21 +107,36 @@ class Plan:
     def validate(self):
         if not self.cells:
             raise PlanError("empty", "Place at least one block")
-        seen = set()
-        todo = [next(iter(self.cells))]
-        while todo:
-            c = todo.pop()
-            if c in seen:
-                continue
-            seen.add(c)
-            todo.extend(n for n in neighbours(c) if n in self.cells and n not in seen)
-        if len(seen) != len(self.cells):
-            cell = next(c for c in self.cells if c not in seen)
-            raise PlanError(
-                "isolated",
-                f"Block at {cell} is isolated. Bridge a face or use another root",
-                at=cell,
-            )
+        # Each solid box is internally connected. A single shared face cell
+        # joins two boxes, so only their positive exterior faces need probing.
+        parents = list(range(len(self.parts)))
+
+        def find(i):
+            while parents[i] != i:
+                parents[i] = parents[parents[i]]
+                i = parents[i]
+            return i
+
+        for i, part in enumerate(self.parts):
+            (x, y, z), (dx, dy, dz) = part.lower, part.size
+            xs, ys, zs = range(x, x + dx), range(y, y + dy), range(z, z + dz)
+            for face in (
+                product((x + dx,), ys, zs),
+                product(xs, (y + dy,), zs),
+                product(xs, ys, (z + dz,)),
+            ):
+                for j in set(map(self.cells.get, face)):
+                    if j is not None:
+                        parents[find(j)] = find(i)
+        for i, part in enumerate(self.parts):
+            if find(i) != find(0):
+                raise PlanError(
+                    "isolated",
+                    f"Block at {part.lower} is isolated. Bridge a face or use another root",
+                    root=self.name,
+                    index=i,
+                    at=part.lower,
+                )
 
     def source(self, start=0, *, namespace="GridForge.Generated"):
         from .export import source

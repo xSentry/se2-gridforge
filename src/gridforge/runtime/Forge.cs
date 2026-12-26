@@ -41,5 +41,12 @@ internal sealed partial class Forge
         grid.SetBuildProgress(i,progress);
     }
 
+    internal Entity SpawnAt(Vector3D position,Vector3 forward,Vector3 up)
+    {
+        grid.SetPosition(position);
+        grid.SetRotation(forward,up);
+        return Spawn();
+    }
+
     internal Entity Spawn() => grid.BuildOne();
 }

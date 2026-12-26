@@ -38,13 +38,37 @@ def checked(data):
             not isinstance(f, str) or f not in DIRECTIONS for f in faces
         ):
             raise ValueError(f"Invalid faces for {name}")
+        mounts = row.get("mounts", {})
+        if not isinstance(mounts, dict) or not set(mounts) <= set(faces):
+            raise ValueError(f"Invalid mount directions for {name}")
+        for face, points in mounts.items():
+            if (
+                not isinstance(points, list)
+                or not points
+                or any(
+                    not isinstance(pt, list)
+                    or len(pt) != 3
+                    or any(
+                        type(n) != int or n < m or n >= m + size
+                        for n, m, size in zip(pt, row["min"], row["size"])
+                    )
+                    for pt in points
+                )
+            ):
+                raise ValueError(f"Invalid {face} mount cells for {name}")
         guid = str(row.get("prefab"))
         if str(UUID(guid)) != guid.lower():
             raise ValueError(f"Invalid prefab for {name}")
-    return data
+    return Catalog(data)
+
+
+class Catalog(dict):
+    """Validated catalogue reusable across roots. Treat as read-only."""
 
 
 def load_catalog(path=None):
+    if isinstance(path, Catalog):
+        return path
     path = Path(path or os.environ.get("GRIDFORGE_CATALOG", "catalog.json"))
     return checked(
         json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
@@ -79,6 +103,15 @@ def extract(log, content):
                     if len(fields) == 9
                     else [],
                 }
+            elif active and fields[:1] == ["mount"]:
+                if len(fields) != 6 or fields[2] not in DIRECTIONS:
+                    raise ValueError("Malformed mount row")
+                guid = str(UUID(fields[1]))
+                if guid not in rows or fields[2] not in rows[guid]["faces"]:
+                    raise ValueError("Unexpected mount reference")
+                rows[guid].setdefault("mounts", {}).setdefault(fields[2], []).append(
+                    list(map(int, fields[3:]))
+                )
             elif active and fields == ["done"]:
                 active, done = False, True
             elif active and fields[:1] == ["error"]:
@@ -98,6 +131,11 @@ def extract(log, content):
                 name = path.name.removesuffix("_Server.def")
                 if name in result:
                     raise ValueError(f"Duplicate block {name}")
+                if "mounts" in rows[guid]:
+                    rows[guid]["mounts"] = {
+                        f: [list(pt) for pt in sorted(set(map(tuple, pts)))]
+                        for f, pts in rows[guid]["mounts"].items()
+                    }
                 result[name] = dict(
                     rows[guid], source=path.relative_to(content).as_posix()
                 )
