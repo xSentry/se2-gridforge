@@ -5,59 +5,90 @@ import json
 import sys
 from pathlib import Path
 
-from . import Plan, PlanError, extract, load_catalog
-from .catalog import unique
+from . import PAINTS, POSE, PlanError, export, extract, load_catalog, validate_roots
+from .project import SCHEMA, diff, digest, document, parse, read
 
 
-def invalid_number(value):
-    raise ValueError(f"Invalid JSON number {value}")
-
-
-def layout(path, catalog):
-    data = json.loads(
-        path.read_text(encoding="utf-8-sig"),
-        object_pairs_hook=unique,
-        parse_constant=invalid_number,
-    )
-    if (
-        not isinstance(data, dict)
-        or set(data) - {"name", "dynamic", "blocks"}
-        or not isinstance(data.get("blocks"), list)
-    ):
-        raise ValueError("Expected name, optional dynamic and a blocks array")
-    plan = Plan(data["name"], catalog=catalog, dynamic=data.get("dynamic", False))
-    for index, block in enumerate(data["blocks"]):
-        try:
-            plan.put(**block)
-        except PlanError as error:
-            error.detail["index"] = index
-            raise
-        except TypeError as error:
-            raise ValueError(f"Invalid block {index} fields: {error}") from error
-    plan.validate()
-    return plan
+def write(path, value):
+    with path.open("x", encoding="utf-8", newline="\n") as out:
+        json.dump(value, out, sort_keys=True, indent=2, allow_nan=False)
+        out.write("\n")
 
 
 def run(args):
-    if args.command == "extract":
+    command = args.command
+    if command == "poses":
+        return dict(schema=SCHEMA, poses=POSE, paints=PAINTS)
+    if command == "diff":
+        return diff(args.before, args.after)
+    if command == "extract":
         data = extract(args.log, args.content)
-        with args.output.open("x", encoding="utf-8", newline="\n") as out:
-            json.dump(data, out, sort_keys=True, indent=2)
-            out.write("\n")
-        return {"count": len(data), "path": str(args.output)}
-    if args.command == "query":
-        data = load_catalog(args.catalog)
+        if args.expect is not None and len(data) != args.expect:
+            raise ValueError(f"Expected {args.expect} prefabs, matched {len(data)}")
+        write(args.output, data)
+        return dict(count=len(data), path=str(args.output), sha256=digest(data))
+    data = load_catalog(args.catalog)
+    if command == "query":
         return {
             key: value
             for key, value in data.items()
             if args.text.casefold() in key.casefold()
+            and (not args.face or args.face in value["faces"])
         }
-    plan = layout(args.file, args.catalog)
-    result = {"name": plan.name, "blocks": len(plan.parts), "cells": len(plan.cells)}
-    if args.command == "export":
-        result["path"] = str(plan.export(args.output, namespace=args.namespace))
+    if command == "generate":
+        from .components import industrial
+
+        options = read(args.options) if args.options else {}
+        if not isinstance(options, dict) or set(options) - {
+            "bays",
+            "depth",
+            "pad",
+            "axles",
+            "paint",
+            "ratings",
+        }:
+            raise ValueError("Use bays, depth, pad, axles, paint or ratings")
+        name = args.name
+        plans, checks = industrial(name, catalog=data, seed=args.seed, **options)
+        layout = document(name, plans, checks)
+        name, plans, checks = parse(layout, data)
     else:
-        plan.source()
+        name, plans, checks = parse(
+            read(args.file), data, allow_overlap=command == "preview"
+        )
+    if command == "preview":
+        from .preview import preview
+
+        return preview(plans, args.output, cut=args.cut, highlights=args.highlight)
+    validate_roots(plans, isolated=getattr(args, "isolated", False))
+    result = dict(
+        name=name,
+        blocks=sum(len(p.parts) for p in plans),
+        cells=sum(len(p.cells) for p in plans),
+        schema=SCHEMA,
+        roots=len(plans),
+        catalog=digest(data),
+    )
+    if checks or command == "analyze":
+        from .engineering import analyze
+
+        result["engineering"] = analyze(plans, checks)
+        if not result["engineering"]["ok"]:
+            raise PlanError("engineering", "Resolve failed design checks", **result)
+    if command == "analyze" or getattr(args, "mounts", False):
+        from .mounts import contacts, disconnected
+
+        result["mounts"] = {
+            p.name: dict(contacts=contacts(p), unreachable=sorted(disconnected(p)))
+            for p in plans
+        }
+        if any(m["unreachable"] for m in result["mounts"].values()):
+            raise PlanError("mounts", "Disconnected opposing mounts", **result)
+    if command == "generate":
+        write(args.output, layout)
+        result["path"] = str(args.output)
+    if command == "export":
+        result["path"] = str(export(name, plans, args.output, namespace=args.namespace))
     return result
 
 
@@ -65,26 +96,48 @@ def main():
     parser = argparse.ArgumentParser(prog="gridforge")
     parser.add_argument("--catalog", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("poses", help="list supported rotations and paints")
     probe = commands.add_parser(
         "extract", help="join a completed probe log to Vanilla/Content"
     )
-    probe.add_argument("log", type=Path)
-    probe.add_argument("content", type=Path)
-    probe.add_argument("output", type=Path)
-    commands.add_parser("query").add_argument("text", nargs="?", default="")
-    commands.add_parser("validate").add_argument("file", type=Path)
-    emit = commands.add_parser("export")
-    emit.add_argument("file", type=Path)
-    emit.add_argument("--output", type=Path, default=Path("generated"))
-    emit.add_argument("--namespace", default="GridForge.Generated")
+    for field in ("log", "content", "output"):
+        probe.add_argument(field, type=Path)
+    probe.add_argument("--expect", type=int)
+    compare = commands.add_parser("diff", help="compare two local catalogue snapshots")
+    for field in ("before", "after"):
+        compare.add_argument(field, type=Path)
+    query = commands.add_parser("query")
+    query.add_argument("text", nargs="?", default="")
+    query.add_argument(
+        "--face", choices=["Left", "Right", "Up", "Down", "Forward", "Backward"]
+    )
+    gen = commands.add_parser("generate", help="create a seeded industrial project")
+    gen.add_argument("name")
+    gen.add_argument("output", type=Path)
+    gen.add_argument("--seed", type=int, default=0)
+    gen.add_argument("--options", type=Path)
+    for command in ("validate", "analyze", "export", "preview"):
+        sub = commands.add_parser(command)
+        sub.add_argument("file", type=Path)
+        if command == "preview":
+            sub.add_argument("--highlight", type=int, action="append", default=[])
+            sub.add_argument("--cut", type=int)
+            sub.add_argument("--output", type=Path, default=Path("generated/preview"))
+        else:
+            sub.add_argument("--isolated", action="store_true")
+            if command != "analyze":
+                sub.add_argument("--mounts", action="store_true")
+        if command == "export":
+            sub.add_argument("--output", type=Path, default=Path("generated"))
+            sub.add_argument("--namespace", default="GridForge.Generated")
     args = parser.parse_args()
     try:
-        print(json.dumps(run(args), sort_keys=True))
+        print(json.dumps(run(args), sort_keys=True, allow_nan=False))
     except (ValueError, OSError, KeyError) as error:
         detail = (
             error.detail
             if isinstance(error, PlanError)
-            else {"code": "input", "message": str(error)}
+            else dict(code="input", message=str(error))
         )
         print(json.dumps({"error": detail}), file=sys.stderr)
         return 1
