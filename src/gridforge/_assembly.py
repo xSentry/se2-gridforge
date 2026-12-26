@@ -9,6 +9,13 @@ from ._toolbar import group_reference, reference, toolbar
 from .systems import number
 
 
+def joint_turn(angle, wrap):
+    if wrap:
+        return (0, -sin(angle / 2), 0, cos(angle / 2))
+    half = (angle - pi / 2) / 2
+    return (0, 0, sin(half), cos(half))
+
+
 def connect(lib, plan, base, entity, head_server, link, *, retain=False):
     motor = component(entity, "Piston", "Hinge")
     server = lib.content / plan.catalog[base.kind]["source"]
@@ -60,17 +67,15 @@ def connect(lib, plan, base, entity, head_server, link, *, retain=False):
                 if keep_angle
                 else radians(number(link.get("angle", 0), "rotor degrees", -360, 360))
             )
-            turn = (0, -sin(angle / 2), 0, cos(angle / 2))
         elif spec.get("Limits") == {"X": 0, "Y": 180}:
             angle = (
                 motor["Angle"]
                 if keep_angle
                 else radians(number(link.get("angle", 90), "hinge degrees", 0, 180))
             )
-            half = (angle - pi / 2) / 2
-            turn = (0, 0, sin(half), cos(half))
         else:
             raise ValueError("Unsupported hinge limits")
+        turn = joint_turn(angle, spec.get("WrapAngle"))
         motor["Angle"] = angle
         # Native vertical travel is in metres along the base pivot axis.
         offset = motor.get("VerticalOffset", 0) if retain else 0

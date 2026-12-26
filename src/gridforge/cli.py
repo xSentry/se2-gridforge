@@ -285,17 +285,24 @@ def main():
     )
     items.add_argument("--game", type=Path, required=True)
     items.add_argument("--sdk", type=Path, required=True)
-    for action in ("import", "plan", "export", "create", "edit"):
+    for action in ("import", "plan", "export", "create", "edit", "motion"):
         sub = actions.add_parser(action)
         sub.add_argument("file", type=Path)
         sub.add_argument("--output", type=Path, required=True)
         if action != "plan":
             sub.add_argument("--game", type=Path, action="append", required=True)
-        if action in ("create", "export", "edit"):
+        if action in ("create", "export", "edit", "motion"):
             sub.add_argument(
                 "--sdk",
                 type=Path,
                 help="Mod SDK root for prefab inheritance and thumbnail rendering",
+            )
+        if action == "motion":
+            sub.add_argument(
+                "--scenario",
+                type=Path,
+                required=True,
+                help="synchronized motion tracks and loads",
             )
         if action == "edit":
             sub.add_argument(

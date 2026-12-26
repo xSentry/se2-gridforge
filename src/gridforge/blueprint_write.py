@@ -338,7 +338,7 @@ def write_native(args, temp):
     from .installation import identity
 
     create = args.action == "create"
-    edit = args.action == "edit"
+    edit = args.action in ("edit", "motion")
     thumbnail = args.sdk and not getattr(args, "no_thumbnail", False)
     if args.output.exists():
         raise ValueError("Choose a new staging folder")

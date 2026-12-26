@@ -48,6 +48,8 @@ gridforge render local/review/blueprint.json --sdk $sdk --output local/views
 
 You can also [transfer blocks between grids and rewire joints](docs/blueprints.md#transfer-blocks-and-rewire-joints). Creation and editing support [closed mechanical loops, multiple supports per grid and rotor offsets](docs/blueprints.md#joint-starting-positions). GridForge checks that every support agrees on the starting pose and checks clearance before writing the blueprint.
 
+Use [blueprint motion](docs/blueprints.md#simulate-mechanical-motion) on an import to sweep rotors, hinges and pistons together. Scrub the local replay to review box collisions, timing conflicts and estimated load sharing under declared masses. These checks do not establish in-game stability or mesh clearance.
+
 Edits go to a new folder. Keep the original import and its private `native/` files together. After a native grid change, GridForge verifies the archive offline and renders a new 200 × 200 thumbnail with the render extra. Use `--no-thumbnail` to retain the original icon. GridForge does not install the result. In-game loading remains unverified.
 
 ## Built with GridForge

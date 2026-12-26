@@ -196,7 +196,6 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
         raise ValueError(
             "Use the original imported scene and specify changes in the patch"
         )
-    patch = read(args.patch)
     raw = temp / "original-grid.json"
     grid = read(raw)
     editor = Editor(
@@ -206,6 +205,15 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
         schema,
         factory(bridge, args.sdk or os.environ.get("GRIDFORGE_SDK")),
     )
+    if args.action == "motion":
+        from .motion import run_motion
+
+        summary = run_motion(editor, read(args.scenario), out)
+        if identity(bridge.game, bridge.version) != bridge.key:
+            raise ValueError("Installation changed during motion check")
+        out.rename(args.output)
+        return dict(output=str(args.output), **summary)
+    patch = read(args.patch)
     custom = load_annotations(native, files)
     if custom:
         equipment(grid["$Value"], custom)

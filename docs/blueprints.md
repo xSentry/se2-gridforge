@@ -188,9 +188,52 @@ For example, the Port and Starboard grids below support a shared Beam. A third r
 
 Add `"angle": 32.5` to a rotor or hinge link for a fractional starting angle in degrees. Rotors accept −360 to 360, defaulting to zero. Hinges accept 0 to 180, with 90 straight by default. Pistons accept `extension` in metres in 0.25 m steps, defaulting to zero. Optional `velocity` and `force` use native values bounded by the installed definition.
 
-Only the initial pose is checked. Clearance uses oriented catalogue boxes, allows overlap between mating parts and approximates the centre of a bent hinge as rounded. It cannot prove mesh clearance or safe travel. Check the reimported preview. Piston stages use the native extension and measured SDK mesh bounds, sharing travel equally. Reimport older scenes to obtain the extension field. A scene without this field shows retracted pistons.
+Creation and editing check the initial pose. Clearance uses oriented catalogue boxes, allows overlap between mating parts and approximates the centre of a bent hinge as rounded. It cannot prove mesh clearance or safe travel. Check the reimported preview. Piston stages use the native extension and measured SDK mesh bounds, sharing travel equally. Reimport older scenes to obtain the extension field. A scene without this field shows retracted pistons.
 
 In-game attachment, toolbar operation, motion, charge, power distribution, item retention and transfer still need live verification. Geometry-only conversion cannot recover this configuration. Keep both authoring files.
+
+## Simulate mechanical motion
+
+Start from an intact binary import with known, on-cell blocks. Read the base addresses in `equipment.json`. Run one scenario per path or timing combination. The command uses the matching local game and SDK definitions and writes a new private report folder. It never writes to the blueprint.
+
+```powershell
+gridforge blueprint motion local/original/blueprint.json --game $game --sdk $sdk --scenario local/lift.json --output local/trial
+```
+
+For the [three-rotor beam](#joint-starting-positions), save this as `local/lift.json`. It raises all three offsets to 100 mm in two seconds and returns over two seconds. The 900 kg mass and off-centre load are example assumptions.
+
+```json
+{
+  "seconds": 4,
+  "steps": 40,
+  "fixed": [0, 2],
+  "tracks": [
+    {"base": [0, 0], "vertical_offset": [0, 0.1, 0]},
+    {"base": [1, 1], "vertical_offset": [0, 0.1, 0]},
+    {"base": [2, 0], "vertical_offset": [0, 0.1, 0]}
+  ],
+  "supports": "pinned",
+  "loads": [{"grid": 1, "mass_kg": 900, "center_m": [0.75, 0.625, 0.125]}]
+}
+```
+
+Open `replay.html` locally to play, scrub, orbit or zoom. The replay shows catalogue boxes and sampled poses. Read `motion.json` for interval times, zero-based block pairs, shaft labels, speed violations, grid transforms, reactions and peak demands. The command reports findings even when a scenario fails. Inspect `summary.review_required`, coverage and any conflict before relying on the result. A conflict at the first pose yields only JSON.
+
+### Timing and clearance
+
+- Each track has an original `[grid, block]` motor address and one of `angle` in degrees, `extension` or `vertical_offset` in metres. Use an array of equally timed values or `"full"` to sweep the allowed range once. An unrestricted rotor sweeps 0 to 360 degrees. Untracked properties retain their imported settings. The first key defines the initial simulated pose.
+- Set optional `start` and `end` times in seconds per track. Values interpolate linearly, hold outside the window and can reverse. To test a lag, add `"start": 0.25` to the last track. All tracks use the same clock. Requested rates beyond installed angular or piston speed limits are flagged in rad/s or m/s. The simulation follows the requested timing. Offset changes are geometric inputs without an assumed motor speed.
+- Static grids stay fixed. By default grids without incoming motors are fixed too. Supply `fixed` to choose supports explicitly. Each remaining floating assembly anchors its first grid. The solver checks loop closure at each sampled pose and stops at a detected conflict. The default 32 intervals are supplemented with key times and intervals of at most 5 degrees or 0.1 m per track. Increase `steps` for finer synchronization and load sampling.
+- The sweep checks between poses. With fixed orientation it intersects projected overlap times. For rotating boxes it bounds corner travel between endpoints and subdivides ambiguous intervals up to six levels. A collision denotes proxy overlap. Rotating event times bracket the observation. Unresolved intervals require inspection. A short event can occur between replay frames.
+- Mating pairs are exempt. Shafts use the full piston cross-section and are checked against other blocks, including blocks on their own grid. Rounded hinge parts, slopes and hollow shapes can trigger conservative box hits. This tests the requested path, not every combination of independent axes. It cannot prove mesh clearance, simulate impacts or certify operation in SE2.
+
+### Load assumptions
+
+Omit `loads` for geometry alone. Load estimates require NumPy, included in the render extra. Supply the total mass including contents and local centre of mass in metres for each free grid. Default world gravity is `"gravity_m_s2": [0, -9.81, 0]`. Use `"supports": "pinned"` for point reactions without moments or `"rigid"` (default) to allow joint moments.
+
+At each sampled pose the solver balances force and moment on each free grid. Redundant systems use the minimum-norm solution with a 1 m reference arm for moments. Reactions are world forces on the head and opposite forces on the base. Shares are signed contributions against each grid's own weight. A grid supporting additional loads can exceed 100%. An unbalanced result means the chosen support model cannot sustain the stated loads.
+
+Axial piston force and hinge or rotor torque are compared with configured drive limits when available and installed maxima. A null limit means the saved drive limit is unknown. A balanced result does not establish bearing capacity. Load sharing depends on the assumed supports and masses. The model omits inertia, friction, compliance, controller lag and contact forces. It does not derive actual mass or stiffness from block geometry.
 
 ## Edit an existing blueprint
 

@@ -69,7 +69,7 @@ def align(parent, base, head, distance, turn):
     return offset, child
 
 
-def solve(frames, constraints, anchors):
+def solve(frames, constraints, anchors, *, paths=None):
     """Propagate rigid poses in both directions and check every closing edge.
 
     Positions use quarter-metre cells. Allow 0.1 mm translation and roughly
@@ -77,12 +77,12 @@ def solve(frames, constraints, anchors):
     """
 
     graph = defaultdict(list)
-    for parent, child, base, head, distance, turn in constraints:
+    for index, (parent, child, base, head, distance, turn) in enumerate(constraints):
         offset, q = align(((0, 0, 0), IDENTITY), base, head, distance, turn)
         inv = (-q[0], -q[1], -q[2], q[3])
         reverse = apply(matrix(inv), tuple(-x for x in offset))
-        graph[parent].append((child, offset, q))
-        graph[child].append((parent, reverse, inv))
+        graph[parent].append((child, offset, q, index))
+        graph[child].append((parent, reverse, inv, index))
     result = {name: frames[name] for name in frames if name in anchors}
     queue = deque(result)
     # A closed component can have no incoming fixed grid. Keep one original
@@ -94,12 +94,14 @@ def solve(frames, constraints, anchors):
         while queue:
             node = queue.popleft()
             origin, rotation = result[node]
-            for other, offset, relative in graph[node]:
+            for other, offset, relative, index in graph[node]:
                 p = tuple(
                     a + b for a, b in zip(origin, apply(matrix(rotation), offset))
                 )
                 q = product(rotation, relative)
                 if other not in result:
+                    if paths is not None:
+                        paths[other] = (node, index)
                     result[other] = (p, q)
                     queue.append(other)
                     continue
