@@ -3,6 +3,7 @@
 import os
 import shutil
 from hashlib import sha256
+from uuid import UUID
 
 from ._edit_equipment import edit_controls, inventories
 from ._edit_geometry import geometry
@@ -29,7 +30,7 @@ class Editor:
         self.removed = set()
         self.moved = set()
         self.pcu = 0
-        self.heads = set()
+        self.transfers = {}
         oid = 0
         original = {}
         for i, (grid, source) in enumerate(
@@ -59,11 +60,9 @@ class Editor:
                 raise ValueError("Unsupported external entity alias")
             self.addresses[proxy] = original[alias]
         self.proxies = {v: k for k, v in self.addresses.items()}
-        for obj in self.entities.values():
-            for row in obj["ObjectBuilders"]:
-                value = row["Value"]
-                if short(value) in ("HingeObjectBuilder", "PistonObjectBuilder"):
-                    self.heads.add(self.addresses.get(value["ConnectedEntity"]))
+
+    def destination(self, key):
+        return self.transfers.get(key, key[0])
 
     def grid(self, i):
         if type(i) != int or not 0 <= i < len(self.grids):
@@ -90,33 +89,51 @@ class Editor:
         return self.proxies[key]
 
     def final_index(self, ref):
-        return self.order[ref[0]].index(ref)
+        return self.order[self.destination(ref)].index(ref)
 
     def apply(self, patch, custom):
-        fields(patch, (), ("blocks", "groups", "devices", "inventory", "toolbar"))
+        fields(
+            patch, (), ("blocks", "groups", "devices", "inventory", "toolbar", "links")
+        )
         if any(
             not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows)
             for rows in patch.values()
         ):
             raise ValueError("Expected arrays of edit objects")
-        geometry(self, patch.get("blocks", []))
+        geometry(self, patch.get("blocks", []), patch.get("links", []))
         self.order = [[] for g in self.grids]
         for key in self.entities:
-            if key not in self.removed:
+            if key not in self.removed and key not in self.transfers:
                 self.order[key[0]].append(key)
+        for key, dest in self.transfers.items():
+            self.order[dest].append(key)
         edit_controls(self, patch)
         return inventories(self, patch.get("inventory", []), custom)
 
     def finish(self):
         # Keep child GUIDs and proxy IDs stable. $ObjectId is the serializer's
         # traversal ordinal and changes when earlier children are inserted or removed.
+        entries = {
+            id(row["Value"]): row for children in self.children for row in children
+        }
         oid = 0
         for i, grid in enumerate(self.grids):
             grid["$ObjectId"] = oid
             oid += 1
-            self.children[i][:] = [
-                r for j, r in enumerate(self.children[i]) if (i, j) not in self.removed
-            ]
+            rows = [entries[id(self.entities[key])] for key in self.order[i]]
+            used = set()
+            for key, row in zip(self.order[i], rows):
+                if row["Key"] in used:
+                    if key not in self.transfers:
+                        raise ValueError("Duplicate child key")
+                    n = len(rows)
+                    while (
+                        guid := str(UUID(bytes=bytes(8) + n.to_bytes(8, "little")))
+                    ) in used:
+                        n += 1
+                    row["Key"] = guid
+                used.add(row["Key"])
+            self.children[i][:] = rows
             self.scene["grids"][i]["blocks"] = [
                 self.blocks[key] for key in self.order[i]
             ]
@@ -132,29 +149,30 @@ class Editor:
         self.bundle["Builders"] = [*self.grids, *aliases.values()]
 
 
-def keep_manifest(original, edited):
+def keep_manifest(original, edited, order):
     """Tell the helper which component slots can reuse original binary objects."""
     rows = []
 
-    def keep(i, old, new, before, after):
+    def keep(i, old, new, before, after, dest):
         slots = []
         for k, r in enumerate(before["ObjectBuilders"]):
             if old < 0 and short(r["Value"]) == "HierarchyComponentObjectBuilder":
                 continue
             if after is None or r == after["ObjectBuilders"][k]:
                 slots.append(k)
-        rows.append([i, old, new, *slots])
+        rows.append([i, old, new, dest, *slots])
 
+    locations = {}
     for i in range(original["Roots"]):
-        source = original["Builders"][i]
         dest = edited["Builders"][i]
-        keep(i, -1, -1, source, dest)
-        by_key = {row["Key"]: (j, row["Value"]) for j, row in enumerate(children(dest))}
-        if len(by_key) != len(children(dest)):
-            raise ValueError("Duplicate child key")
-        for j, row in enumerate(children(source)):
-            index, entity = by_key.get(row["Key"], (-2, None))
-            keep(i, j, index, row["Value"], entity)
+        keep(i, -1, -1, original["Builders"][i], dest, i)
+        for j, row in enumerate(children(dest)):
+            key = order[i][j]
+            locations[key] = (i, j, row["Value"])
+    for i in range(original["Roots"]):
+        for j, row in enumerate(children(original["Builders"][i])):
+            dest, index, entity = locations.get((i, j), (i, -2, None))
+            keep(i, j, index, row["Value"], entity, dest)
     return rows
 
 
@@ -204,7 +222,7 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
         stage.mkdir()
         dump(stage / "grid.json", grid)
         dump(stage / "snapshot.json", schema)
-        dump(stage / "keep.json", keep_manifest(source, editor.bundle))
+        dump(stage / "keep.json", keep_manifest(source, editor.bundle, editor.order))
         dump(stage / "ids.json", editor.bundle["Entities"])
         execute(
             [
@@ -243,7 +261,18 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
             shutil.copyfile(native / SIDECAR, out / SIDECAR)
         else:
             dump(out / SIDECAR, payload(out, notes))
-    if "icon.png" in files:
+    refresh = changed and not args.no_thumbnail
+    if refresh:
+        from .blueprint_write import render_icon
+
+        render_icon(
+            read(temp / "reread.json"),
+            bridge,
+            temp,
+            out,
+            args.sdk or os.environ.get("GRIDFORGE_SDK"),
+        )
+    elif "icon.png" in files:
         shutil.copyfile(native / "icon.png", out / "icon.png")
     if ".container-info" in files:
         info = read(native / ".container-info")
@@ -273,5 +302,6 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
         "verified": "offline native fields and snapshot"
         if changed
         else "original binary pair copied",
-        "original_icon": "icon.png" in files,
+        "thumbnail": refresh,
+        "original_icon": not refresh and "icon.png" in files,
     }

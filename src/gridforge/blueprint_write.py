@@ -296,6 +296,44 @@ def create_bundle(plans, bridge, schema, root, name, lib, grid_rows, config):
     return grid, dict(roots=len(plans), grids=grids)
 
 
+def render_icon(actual, bridge, temp, out, sdk):
+    from .render import render
+
+    convert(actual, bridge.catalog, bridge.index, bridge.sources)
+    actual.update(
+        format="gridforge-blueprint-1",
+        catalogue=fingerprint(bridge.catalog),
+        report={"catalogue": bridge.status},
+    )
+    dump(temp / "preview.json", actual)
+    render(
+        temp / "preview.json",
+        temp / "views",
+        catalog=bridge.catalog,
+        sdk=sdk,
+        views=[(35, 22)],
+        width=600,
+        resolution=256,
+    )
+    from PIL import Image, ImageChops, ImageOps
+
+    with Image.open(temp / "views/view-01.png") as image:
+        rgb = image.convert("RGB")
+        background = rgb.getpixel((0, 0))
+        mask = ImageChops.difference(
+            rgb, Image.new("RGB", rgb.size, background)
+        ).convert("L")
+        bounds = mask.point(lambda x: 255 if x > 4 else 0).getbbox()
+        if not bounds:
+            raise ValueError("Empty blueprint thumbnail")
+        subject = ImageOps.contain(
+            rgb.crop(bounds), (270, 270), Image.Resampling.LANCZOS
+        )
+        icon = Image.new("RGB", (300, 300), background)
+        icon.paste(subject, ((300 - subject.width) // 2, (300 - subject.height) // 2))
+        icon.resize((200, 200), Image.Resampling.LANCZOS).save(out / "icon.png")
+
+
 def write_native(args, temp):
     from .installation import identity
 
@@ -433,30 +471,7 @@ def write_native(args, temp):
             if old.get("BlockCount") == count and type(old.get("PCU")) is int:
                 meta["PCU"] = old["PCU"]
         if thumbnail:
-            from .render import render
-
-            convert(actual, bridge.catalog, bridge.index, bridge.sources)
-            actual.update(
-                format="gridforge-blueprint-1",
-                catalogue=fingerprint(bridge.catalog),
-                report={"catalogue": bridge.status},
-            )
-            dump(temp / "preview.json", actual)
-            render(
-                temp / "preview.json",
-                temp / "views",
-                catalog=bridge.catalog,
-                sdk=args.sdk,
-                views=[(35, 22)],
-                width=300,
-                resolution=256,
-            )
-            from PIL import Image
-
-            with Image.open(temp / "views/view-01.png") as image:
-                icon = Image.new("RGB", (300, 300), "#0f141c")
-                icon.paste(image, (0, (300 - image.height) // 2))
-                icon.resize((200, 200), Image.Resampling.LANCZOS).save(out / "icon.png")
+            render_icon(actual, bridge, temp, out, args.sdk)
         dump(
             out / ".container-info",
             {

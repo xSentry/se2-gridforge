@@ -1,6 +1,7 @@
 """Private equipment reports and GridForge-only stack annotations."""
 
 from hashlib import sha256
+from math import degrees
 
 from ._outfit import component, fields
 from ._prefabs import short
@@ -76,6 +77,7 @@ def equipment(bundle, rows):
         "groups": [],
         "toolbar_groups": [],
         "toolbar": [],
+        "links": [],
         "items": [],
     }
     proxies = dict(
@@ -91,6 +93,18 @@ def equipment(bundle, rows):
             inventory = 0
             for part in entity["ObjectBuilders"]:
                 value = part["Value"]
+                if short(value) in ("HingeObjectBuilder", "PistonObjectBuilder"):
+                    link = {
+                        "base": [i, j],
+                        "head": value.get("ConnectedEntity"),
+                        "velocity": value.get("Velocity"),
+                        "force": value.get("Force"),
+                    }
+                    if "Angle" in value:
+                        link["angle"] = degrees(value["Angle"])
+                    else:
+                        link["extension"] = value.get("CurrentPosition")
+                    result["links"].append(link)
                 if short(value) == "InventoryObjectBuilder":
                     for k, s in enumerate(value["Items"] or []):
                         key = i, j, k
@@ -134,6 +148,9 @@ def equipment(bundle, rows):
                                     }
                                 )
     attach(rows, stacks)
+    for link in result["links"]:
+        oid = proxies.get(link["head"])
+        link["head"] = addresses.get(oid) if type(oid) == int else None
     for tile in result["toolbar"]:
         target = tile["reference"]
         oid = proxies.get(target.get("Block"))

@@ -110,7 +110,7 @@ def outside_bearing(bearing, other):
     return distance >= min(math.hypot(*edge) for edge in bearing[2]) - 1e-7
 
 
-def clearance(plans, frames, pairs, bearings=()):
+def clearance(plans, frames, pairs, bearings=(), *, changed=None):
     previous = []
     for plan in plans:
         origin, q = frames[plan.name]
@@ -120,6 +120,8 @@ def clearance(plans, frames, pairs, bearings=()):
             ref = (plan.name, i)
             shape = box(part, origin, rows)
             for other, other_shape in previous:
+                if changed is not None and ref not in changed and other not in changed:
+                    continue
                 if overlap(shape, other_shape) and frozenset((ref, other)) not in pairs:
                     if (
                         (ref, other[0]) in bearings

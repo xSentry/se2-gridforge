@@ -111,7 +111,10 @@ class EditTests(unittest.TestCase):
     def test_control_and_reuse(self):
         self.apply()
         self.assertEqual(self.bundle, self.before)
-        self.assertIn([0, 2, 2, 0, 1, 2, 3], keep_manifest(self.before, self.bundle))
+        self.assertIn(
+            [0, 2, 2, 0, 0, 1, 2, 3],
+            keep_manifest(self.before, self.bundle, self.edit.order),
+        )
 
     def test_move_rotated_asymmetric_and_retarget(self):
         self.edit.bridge.catalog["CargoContainerTest"]["size"] = [1, 2, 1]
@@ -122,7 +125,10 @@ class EditTests(unittest.TestCase):
         self.assertEqual(
             self.tiles[0]["Reference"]["OccupiedCell"], dict(X=0, Y=-1, Z=0)
         )
-        self.assertIn([0, 2, 2, 0, 1, 3], keep_manifest(self.before, self.bundle))
+        self.assertIn(
+            [0, 2, 2, 0, 0, 1, 3],
+            keep_manifest(self.before, self.bundle, self.edit.order),
+        )
 
     def test_reject_overlap_disconnect_or_invalid_target(self):
         for x in (0, 4):
@@ -205,3 +211,147 @@ class EditTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(ValueError, "mass limit"):
                 self.apply(inventory=[dict(block=[0, 0], stack=0, amount=3)])
+
+    def second_grid(self):
+        head = deepcopy(self.edit.entities[0, 1])
+        head["$ObjectId"] = 5
+        head["ObjectBuilders"].extend(
+            entity(0, MechanicalBlock={"ConnectedEntity": None})["ObjectBuilders"]
+        )
+        child = entity(
+            4,
+            HierarchyComponent={"Children": [{"Key": "0", "Value": head}]},
+            BuildingInfoComponent={},
+            CubeGrid={"DisplayName": "Boom"},
+            CubeGridGroupsComponent={"Groups": []},
+            WorldTransformComponent={"TransformWithEulerHint": {"Transform": {}}},
+        )
+        self.bundle.update(
+            Roots=2, Entities=[0, 1, 2, 3], Builders=[self.edit.grids[0], child, 1, 3]
+        )
+        self.tiles[0]["Reference"]["Block"] = 3
+        self.group["SubGroups"][0]["Blocks"] = [3]
+        scene = self.edit.scene
+        scene["grids"][0]["motion"] = "Dynamic"
+        scene["grids"].append(
+            dict(
+                blocks=[deepcopy(self.edit.blocks[0, 0])],
+                motion="Dynamic",
+                p=[0, 5, 0],
+                q=[0, 0, 0, 1],
+            )
+        )
+        self.before = deepcopy(self.bundle)
+        self.edit = Editor(
+            self.edit.bridge,
+            scene,
+            self.bundle,
+            self.edit.schema,
+            (self.lib, [], None, None),
+        )
+
+    def test_move_inventory_across_grids_with_duplicate_child_guid(self):
+        self.second_grid()
+        notes = self.edit.apply(
+            dict(blocks=[dict(move=[0, 0], grid=1, lower=[1, 0, 0])]),
+            [dict(grid=0, block=0, stack=1, custom="marker")],
+        )
+        self.edit.finish()
+        report = equipment(self.bundle, notes)
+        self.assertEqual(report["items"][1]["custom"], "marker")
+        self.assertEqual(report["toolbar"][0]["owner"], [1, 1])
+        self.assertEqual(report["toolbar"][0]["target"], [0, 1])
+        self.assertEqual(len({r["Key"] for r in self.edit.children[1]}), 2)
+        manifest = keep_manifest(self.before, self.bundle, self.edit.order)
+        self.assertIn([0, 0, 1, 1, 0, 1, 3, 4, 5], manifest)
+
+    def test_transfer_target_and_reassign_group(self):
+        self.second_grid()
+        self.apply(
+            blocks=[dict(move=[0, 2], grid=1, lower=[1, 0, 0])],
+            groups=[
+                dict(grid=0, path="Engines", remove=True),
+                dict(grid=1, path="Aux", members=[[0, 2]]),
+            ],
+            toolbar=[dict(block=[0, 0], slot=2, page=1, clear=True)],
+        )
+        report = equipment(self.bundle, [])
+        self.assertEqual(report["groups"][0]["members"], [[1, 1]])
+        self.assertEqual(report["toolbar"][0]["target"], [1, 1])
+        self.assertEqual(self.tiles[0]["Reference"]["GridName"], "Boom")
+
+    def test_reject_stale_source_membership(self):
+        self.second_grid()
+        with self.assertRaisesRegex(ValueError, "source group"):
+            self.apply(blocks=[dict(move=[0, 2], grid=1, lower=[1, 0, 0])])
+
+    def joint_fixture(self):
+        self.second_grid()
+        self.lib.definition = lambda path: {"Guid": "top"}
+        for k in (0, 1):
+            self.edit.entities[0, k]["ObjectBuilders"].extend(
+                entity(0, Piston={"ConnectedEntity": None, "CurrentPosition": 0.125})[
+                    "ObjectBuilders"
+                ]
+            )
+        component(self.edit.entities[0, 0], "Piston")["ConnectedEntity"] = (
+            self.edit.proxy((1, 0))
+        )
+        component(self.edit.entities[1, 0], "MechanicalBlock")["ConnectedEntity"] = (
+            self.edit.proxy((0, 0))
+        )
+
+    def test_rewire_both_directions_preserve_native_travel(self):
+        self.joint_fixture()
+        with patch("gridforge._assembly.definition", return_value={"TopPrefab": "top"}):
+            self.apply(
+                links=[dict(base=[0, 1], head=[1, 0]), dict(base=[0, 0], head=None)]
+            )
+        report = equipment(self.bundle, [])
+        self.assertIsNone(report["links"][0]["head"])
+        self.assertEqual(report["links"][1]["head"], [1, 0])
+        self.assertEqual(self.edit.scene["grids"][1]["p"], [0.25, 0.375, 0])
+        back = component(self.edit.entities[1, 0], "MechanicalBlock")["ConnectedEntity"]
+        self.assertEqual(self.edit.addresses[back], (0, 1))
+        self.assertFalse(
+            component(self.edit.entities[0, 0], "Piston")["AttachSpawnTopOnSpawn"]
+        )
+
+    def test_two_parents_rejected(self):
+        self.joint_fixture()
+        with self.assertRaisesRegex(ValueError, "one parent"):
+            self.apply(links=[dict(base=[0, 1], head=[1, 0])])
+
+    def test_cycle_rejected(self):
+        self.joint_fixture()
+        self.edit.entities[1, 0]["ObjectBuilders"].extend(
+            entity(0, Piston={"ConnectedEntity": None})["ObjectBuilders"]
+        )
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            self.apply(links=[dict(base=[1, 0], head=[0, 1])])
+
+    def test_detach_keeps_pose_and_clears_head(self):
+        self.joint_fixture()
+        self.apply(links=[{"base": [0, 0], "head": None}])
+        self.assertIsNone(
+            component(self.edit.entities[1, 0], "MechanicalBlock")["ConnectedEntity"]
+        )
+        self.assertEqual(self.edit.scene["grids"][1]["p"], [0, 5, 0])
+
+    def test_local_hinge_limits(self):
+        self.joint_fixture()
+        motor = component(self.edit.entities[0, 0], "Piston")
+        motor.update(
+            {
+                "$Type": "Test.HingeObjectBuilder",
+                "EnableLocalLimits": True,
+                "LocalMinLimit": 1.57,
+                "LocalMaxLimit": 3.14,
+            }
+        )
+        with patch(
+            "gridforge._assembly.definition",
+            return_value={"TopPrefab": "top", "Limits": {"X": 0, "Y": 180}},
+        ):
+            with self.assertRaisesRegex(ValueError, "local joint limits"):
+                self.apply(links=[dict(base=[0, 0], head=[1, 0], angle=30)])

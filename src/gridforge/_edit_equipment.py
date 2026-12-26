@@ -106,7 +106,9 @@ def edit_group(edit, row):
             raise ValueError("Expected member list")
         members = []
         for index in row["members"]:
-            ref = edit.target([i, index])
+            ref = edit.target(index if isinstance(index, list) else [i, index])
+            if edit.destination(ref) != i:
+                raise ValueError("Group member belongs to another grid")
             component(edit.entities[ref], "FunctionalBlock", "PowerableBlock")
             members.append(edit.proxy(ref))
         node["Blocks"] = members
@@ -123,27 +125,33 @@ def target_reference(edit, target):
         indices = []
         for proxy in member_ids(group):
             address = edit.addresses.get(proxy)
-            if not address or address[0] != i or address in edit.removed:
+            if not address or edit.destination(address) != i or address in edit.removed:
                 raise ValueError("Invalid group member")
-            indices.append(address[1])
+            indices.append(address)
         if not indices:
             raise ValueError("Empty target group")
     else:
         ref = edit.target(target)
-        i, j = ref
-        indices = [j]
+        i = edit.destination(ref)
+        indices = [ref]
     plan = SimpleNamespace(name=i, catalog=edit.bridge.catalog, parts={})
     for index in indices:
-        b = edit.blocks[i, index]
+        b = edit.blocks[index]
         if not b.get("pose"):
             raise ValueError("Unknown toolbar target geometry")
         plan.parts[index] = SimpleNamespace(kind=b["kind"], lower=b["lower"])
     if isinstance(target, dict):
         return group_reference(
-            edit.lib, plan, path, indices, edit.entities, edit.grids[i], i
+            edit.lib,
+            plan,
+            path,
+            indices,
+            {(i, key): edit.entities[key] for key in indices},
+            edit.grids[i],
+            i,
         )
     return reference(
-        edit.lib, plan, j, edit.entities[ref], edit.grids[i], i, edit.proxy(ref)
+        edit.lib, plan, ref, edit.entities[ref], edit.grids[i], i, edit.proxy(ref)
     )
 
 
@@ -176,11 +184,18 @@ def edit_controls(edit, patch):
                 [{k: v for k, v in row.items() if k != "block"}],
                 lambda t: target_reference(edit, t),
             )
-    if patch.get("groups") or edit.removed:
+    if patch.get("groups") or edit.removed or edit.transfers:
         for i, grid in enumerate(edit.grids):
             used = set()
             for group in groups(grid).get("Groups") or []:
                 for proxy in member_ids(group):
+                    if (
+                        edit.addresses.get(proxy) in edit.transfers
+                        and edit.transfers[edit.addresses[proxy]] != i
+                    ):
+                        raise ValueError(
+                            "Update source group membership for transferred block"
+                        )
                     if proxy in used or edit.addresses.get(proxy) in edit.removed:
                         raise ValueError(
                             f"Duplicate or removed member in grid {i}. Edit group membership."
@@ -202,13 +217,18 @@ def edit_controls(edit, patch):
                 raise ValueError(
                     "Clear or replace toolbar slots targeting a removed block"
                 )
+            if target in edit.transfers:
+                i = edit.destination(target)
+                ref.update(
+                    Grid=i, GridName=component(edit.grids[i], "CubeGrid")["DisplayName"]
+                )
             if target in edit.moved:
                 ref["OccupiedCell"] = dict(zip("XYZ", edit.blocks[target]["lower"]))
 
 
 def inventories(edit, rows, custom):
     # Keep annotations with the specific stack through removals and reindexing.
-    if not rows and not edit.removed:
+    if not rows and not edit.removed and not edit.transfers:
         return custom
     devices = {}
 
@@ -327,7 +347,7 @@ def inventories(edit, rows, custom):
             if (ref, index) in notes:
                 result.append(
                     {
-                        "grid": ref[0],
+                        "grid": edit.destination(ref),
                         "block": edit.final_index(ref),
                         "stack": len(kept),
                         "custom": notes[ref, index],

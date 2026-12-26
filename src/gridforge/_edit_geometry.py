@@ -3,9 +3,9 @@
 import math
 from uuid import UUID
 
+from ._edit_links import connections, reframe
 from ._joints import box, overlap, quaternion
 from ._outfit import component, fields
-from ._prefabs import short
 from .blueprint import matrix
 from .plan import Plan
 from .rotation import BY_DIRECTION
@@ -121,8 +121,8 @@ def resolve_part(edit, block):
     )[1]
 
 
-def geometry(edit, rows):
-    if not rows:
+def geometry(edit, rows, links):
+    if not rows and not links:
         return
     changed = set()
     affected = set()
@@ -135,7 +135,7 @@ def geometry(edit, rows):
         else:
             moving = "move" in row
             action = "move" if moving else "remove"
-            fields(row, (action,), ("lower", "pose") if moving else ())
+            fields(row, (action,), ("lower", "pose", "grid") if moving else ())
             key = edit.target(row[action])
             if key in changed or key in edit.removed:
                 raise ValueError("Duplicate block edit")
@@ -143,15 +143,13 @@ def geometry(edit, rows):
             block = edit.blocks[key]
             if not block.get("pose"):
                 raise ValueError("Cannot edit unknown or off-cell geometry")
-            if (
-                any(
-                    short(c["Value"]) in ("PistonObjectBuilder", "HingeObjectBuilder")
-                    and c["Value"].get("ConnectedEntity") is not None
-                    for c in entity["ObjectBuilders"]
-                )
-                or key in edit.heads
-            ):
-                raise ValueError("Cannot move or remove an attached joint endpoint")
+            if moving and "grid" in row:
+                dest = edit.grid(row["grid"])
+                if dest != key[0]:
+                    if "lower" not in row:
+                        raise ValueError("Supply destination lower for a grid transfer")
+                    edit.transfers[key] = dest
+                    affected.add(dest)
             info = component(edit.grids[key[0]], "BuildingInfoComponent")
             tr = transform(entity)
             if same_transform(info.get("PivotTransform"), tr):
@@ -178,15 +176,17 @@ def geometry(edit, rows):
         if key not in edit.removed:
             changed.add(key)
 
+    state = connections(edit, links)
+    all_parts = {}
     shapes = {}
     for i, grid in enumerate(edit.scene["grids"]):
-        if i not in affected and not changed:
+        if i not in affected and not changed and state is None:
             continue
         origin = tuple(v * 4 for v in grid["p"])
         rotation = matrix(grid["q"])
         parts = {}
         for key, b in edit.blocks.items():
-            if key[0] != i or key in edit.removed:
+            if edit.destination(key) != i or key in edit.removed:
                 continue
             if not b.get("pose"):
                 raise ValueError(
@@ -194,18 +194,24 @@ def geometry(edit, rows):
                 )
             part = placement(edit, b["kind"], b["lower"], b["pose"]).parts[0]
             parts[key] = part
-            if len(edit.grids) > 1:
+            all_parts[key] = part
+            if state is None and len(edit.grids) > 1:
                 shapes[key] = box(part, origin, rotation)
         if i in affected:
             connected(parts, changed)
         if i in pivots:
             pivot = pivots[i]
             info = component(edit.grids[i], "BuildingInfoComponent")
-            if pivot in edit.removed:
+            if pivot in edit.removed or pivot in edit.transfers:
                 pivot = next(iter(parts))
                 info["PivotBlock"] = resolve_part(edit, edit.blocks[pivot])
             info["PivotTransform"] = transform(edit.entities[pivot])
+    if state is not None:
+        reframe(edit, state, all_parts, changed)
+        return
     for key in changed:
         for other, shape in shapes.items():
-            if key[0] != other[0] and overlap(shapes[key], shape):
+            if edit.destination(key) != edit.destination(other) and overlap(
+                shapes[key], shape
+            ):
                 raise ValueError(f"Subgrid overlap between {key} and {other}")

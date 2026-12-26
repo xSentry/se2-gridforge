@@ -221,9 +221,45 @@ All sections are optional. GridForge applies them in the order shown. Use zero-b
 - **Devices** accept partial [settings](#configure-devices-cargo-and-joints). Existing terminal groups stay manual. A group path can be a name or an array such as `["Flight", "Port"]`. In listed order, set `members` to replace direct membership or create a group, set `show_in_terminal`, rename the last path segment, or use `"remove": true` to delete a subtree. Renames update nested toolbar paths. Adding members to a targeted group requires clearing or reassigning the affected [slots](#toolbar-slots) to validate the action.
 - **Inventory** edits require a single inventory component. Use original stack indices. Set a stackable amount, change [typed metadata](#stock-and-special-items), replace `custom`, use `"clear_custom": true`, remove a stack or add one supported item stack. Installed resource cells have removal restrictions. Keep the companion file for [custom annotations](#custom-item-metadata).
 
-The editor checks final box clearance and face connectivity on affected grids. It allows retained overlaps. It rejects geometry changes when required bounds or poses are unknown, attached joint endpoint moves or removals, and unsupported entity layouts. Equipment-only edits can retain unresolved blocks. There is no joint rewiring, legacy JSON editing or cross-grid move. Box checks cannot prove mount compatibility or moving clearance.
+The editor checks final box clearance and face connectivity on affected grids. It allows retained overlaps. It rejects geometry changes when required bounds or poses are unknown and rejects unsupported entity layouts. Equipment-only edits can retain unresolved blocks. Editing requires a binary import. Box checks cannot prove mount compatibility or moving clearance.
 
-An empty patch copies the native pair byte for byte. For changed grids the bridge reuses unchanged native components, checks a control serialization for edited components, then rereads the result and compares the snapshot and fields with float tolerance. The binary encoding can change. Omit `--name` to keep the container name. The editor copies the original icon even when geometry changes. Keep private copies of the original and the patch. A successful reread does not prove that the game will load or operate the refit.
+An empty patch copies the native pair byte for byte. For changed grids the bridge reuses unchanged native components, checks a control serialization for edited components, then rereads the result and compares the snapshot and fields with float tolerance. The binary encoding can change. Omit `--name` to keep the container name. Keep private copies of the original and the patch. A successful reread does not prove that the game will load or operate the refit.
+
+When the native grid changes, the editor renders a new 200 × 200 PNG from the verified result. Install the render extra or use `--no-thumbnail` to copy the original icon if present. A failed render stops the edit before publishing the output folder. Name-only and annotation-only changes retain the icon.
+
+### Transfer blocks and rewire joints
+
+Use the `links` list in the imported `equipment.json` to identify motor bases and their current heads. Here an armour block and a light trade places across grids, a replacement rotor takes over the existing head, the piston extends to two metres and the hinge starts at 75 degrees. The addresses and clearances depend on your ship.
+
+```json
+{
+  "blocks": [
+    {"move": [0, 111], "grid": 3, "lower": [2, 2, 0]},
+    {"move": [3, 2], "grid": 0, "lower": [10, 4, 8], "pose": "U"},
+    {"move": [0, 114], "lower": [0, 6, 12]},
+    {"grid": 0, "add": "replacement", "kind": "Rotor50", "lower": [2, 6, 14]}
+  ],
+  "links": [
+    {"base": [0, 114], "head": null},
+    {"base": [0, "replacement"], "head": [1, 0], "angle": 45, "velocity": 0, "force": 100000},
+    {"base": [1, 1], "head": [2, 0], "extension": 2},
+    {"base": [2, 1], "head": [3, 0], "angle": 75}
+  ],
+  "groups": [
+    {"grid": 3, "path": "Work lights", "remove": true},
+    {"grid": 0, "path": "Deck lights", "members": [[3, 2]]},
+    {"grid": 0, "path": "Rotors", "members": [114, "replacement"]}
+  ],
+  "toolbar": [
+    {"block": [0, 0], "page": 2, "slot": 3, "target": {"grid": 0, "group": "Deck lights"}, "action": "toggle"}
+  ]
+}
+```
+
+- A move with `grid` uses that destination's local minimum corner and pose. Omit `pose` to retain the local orientation. Use the original address throughout this patch. Transfers append after resident blocks and additions. The editor carries device state, inventory and annotations over, remaps direct toolbar references and resolves duplicate child keys.
+- Groups are grid-local. Explicitly remove the transferred member from its source group or delete the group. In a destination group use a full original address, for example `"members": [[0, 111]]` for a functional block. Update affected group toolbar slots. Both grids must remain nonempty and connected.
+- Set `head` to a compatible block on a different dynamic grid, or to `null` to detach and leave the child in place. Detaching disables automatic top spawning. A replacement head overwrites the previous link. Detach an old motor when reusing its head. Remove a connected base in a subsequent patch after detaching. Use one entry per motor. Cycles, multiple parents and nonzero vertical offsets on joints being realigned are unsupported.
+- The editor updates both endpoints and positions the affected descendants. Supply optional [joint settings](#joint-starting-positions) in degrees and metres. Omitted settings on existing motors retain the stored values, including fractional piston travel. New angle and travel requests must satisfy local limits. Check detached clearances and the whole motion path separately. Connector docking is outside this operation.
 
 ## Convert or stage a local copy
 

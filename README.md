@@ -46,7 +46,9 @@ gridforge blueprint import local/refit --game $game --equipment --output local/r
 gridforge render local/review/blueprint.json --sdk $sdk --output local/views
 ```
 
-Edits go to a new folder. Keep the original import and its private `native/` files together. The editor checks changed archives offline and keeps the original thumbnail. Review the new render separately. GridForge does not install the result. In-game loading remains unverified.
+You can also [transfer blocks between grids and rewire joints](docs/blueprints.md#transfer-blocks-and-rewire-joints). GridForge realigns the affected subgrids and checks their starting clearance.
+
+Edits go to a new folder. Keep the original import and its private `native/` files together. After a native grid change, GridForge verifies the archive offline and renders a new 200 × 200 thumbnail with the render extra. Use `--no-thumbnail` to retain the original icon. GridForge does not install the result. In-game loading remains unverified.
 
 ## Built with GridForge
 

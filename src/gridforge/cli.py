@@ -305,6 +305,11 @@ def main():
                 help="edits addressed to the original import",
             )
             sub.add_argument("--name", help="optional new local display name")
+            sub.add_argument(
+                "--no-thumbnail",
+                action="store_true",
+                help="keep the original icon instead of rendering",
+            )
         if action == "import":
             sub.add_argument(
                 "--equipment",

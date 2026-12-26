@@ -94,7 +94,7 @@ void Run()
             {
                 var src = original.Builders[row[0]];
                 var control = shadow.Builders[row[0]];
-                var dst = bundle.Builders[row[0]];
+                var dst = bundle.Builders[row[3]];
                 if (row[1] >= 0)
                 {
                     src = src.ObjectBuilders.OfType<HierarchyComponentObjectBuilder>().Single().Children[row[1]];
@@ -102,7 +102,7 @@ void Run()
                     if (row[2] >= 0)
                         dst = dst.ObjectBuilders.OfType<HierarchyComponentObjectBuilder>().Single().Children[row[2]];
                 }
-                foreach (var slot in row.Skip(3))
+                foreach (var slot in row.Skip(4))
                 {
                     control.ObjectBuilders[slot] = src.ObjectBuilders[slot];
                     if (row[2] != -2) dst.ObjectBuilders[slot] = src.ObjectBuilders[slot];

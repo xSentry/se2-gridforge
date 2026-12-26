@@ -9,7 +9,7 @@ from ._toolbar import group_reference, reference, toolbar
 from .systems import number
 
 
-def connect(lib, plan, base, entity, head_server, link):
+def connect(lib, plan, base, entity, head_server, link, *, retain=False):
     motor = component(entity, "Piston", "Hinge")
     server = lib.content / plan.catalog[base.kind]["source"]
     piston = motor["$Type"].endswith(".PistonObjectBuilder")
@@ -31,24 +31,40 @@ def connect(lib, plan, base, entity, head_server, link):
     if piston:
         if "angle" in link:
             raise ValueError("Pistons do not rotate")
-        extension = number(
-            link.get("extension", 0),
-            "extension",
-            spec["DistanceMin"],
-            spec["DistanceMax"],
+        keep_position = (
+            retain and "extension" not in link and "CurrentPosition" in motor
         )
-        if 4 * extension != int(4 * extension):
+        extension = (
+            motor["CurrentPosition"]
+            if keep_position
+            else number(
+                link.get("extension", 0),
+                "extension",
+                spec["DistanceMin"],
+                spec["DistanceMax"],
+            )
+        )
+        if not keep_position and 4 * extension != int(4 * extension):
             raise ValueError("Use 0.25 m piston extension increments")
         motor["CurrentPosition"] = extension
-        distance = plan.catalog[base.kind]["size"][1] + int(4 * extension)
+        distance = plan.catalog[base.kind]["size"][1] + 4 * extension
     else:
         if "extension" in link:
             raise ValueError("Only pistons support extension")
+        keep_angle = retain and "angle" not in link and "Angle" in motor
         if spec.get("WrapAngle"):
-            angle = radians(number(link.get("angle", 0), "rotor degrees", -360, 360))
+            angle = (
+                motor["Angle"]
+                if keep_angle
+                else radians(number(link.get("angle", 0), "rotor degrees", -360, 360))
+            )
             turn = (0, -sin(angle / 2), 0, cos(angle / 2))
         elif spec.get("Limits") == {"X": 0, "Y": 180}:
-            angle = radians(number(link.get("angle", 90), "hinge degrees", 0, 180))
+            angle = (
+                motor["Angle"]
+                if keep_angle
+                else radians(number(link.get("angle", 90), "hinge degrees", 0, 180))
+            )
             half = (angle - pi / 2) / 2
             turn = (0, 0, sin(half), cos(half))
         else:
@@ -153,6 +169,7 @@ def assemble(plans, builders, lib, config):
             bearings.update(((a, b[0]), (b, a[0])))
         # Entity proxies index the bundle. Tail entries reference existing object IDs.
         motor["ConnectedEntity"] = references(b)
+        component(children[b], "MechanicalBlock")["ConnectedEntity"] = references(a)
         edges.setdefault(parent.name, []).append(
             (child.name, base, head, distance, turn)
         )

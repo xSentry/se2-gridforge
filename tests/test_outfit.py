@@ -134,7 +134,8 @@ class Assembly(unittest.TestCase):
         self.lib.definition.return_value = {"Guid": "top"}
         self.link = {"base": ["Base", 0], "head": ["Arm", 0], "extension": 0.5}
         self.builder = entity(Piston={})
-        self.builders = [grid(self.builder), grid(entity())]
+        self.top = entity(MechanicalBlock={})
+        self.builders = [grid(self.builder), grid(self.top)]
         self.spec = {
             "TopPrefab": "top",
             "DistanceMin": 0,
@@ -156,6 +157,8 @@ class Assembly(unittest.TestCase):
         self.assertEqual(self.builders[2], 3)
         motor = self.builder["ObjectBuilders"][0]["Value"]
         self.assertEqual(motor["ConnectedEntity"], 2)
+        self.assertEqual(self.top["ObjectBuilders"][0]["Value"]["ConnectedEntity"], 3)
+        self.assertEqual(self.builders[3], 1)
         self.assertEqual(motor["CurrentPosition"], 0.5)
         with self.assertRaisesRegex(ValueError, "overlap"):
             clearance(
