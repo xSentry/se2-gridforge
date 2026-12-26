@@ -1,6 +1,6 @@
 #Requires -Version 7.3
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$GameDir, [string]$IntegrationScripts, [string]$ConsumerRevision)
+param([Parameter(Mandatory)][string]$GameDir, [string]$IntegrationScripts, [string]$ConsumerRevision, [ref]$Evidence)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -159,6 +159,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
 
 Assert-Idle
 New-Item -ItemType Directory -Path $stage | Out-Null
+if ($Evidence) { $Evidence.Value = $stage }
 Write-Host "SE2 $version evidence $stage"
 Push-Location $stage
 try {
