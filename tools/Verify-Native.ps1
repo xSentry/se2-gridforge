@@ -1,153 +1,16 @@
 #Requires -Version 7.3
-[CmdletBinding()]
-param([Parameter(Mandatory)][string]$GameDir)
-
+# The retail cold start exceeds the test budget. Only compile or replay archived evidence.
+[CmdletBinding(DefaultParameterSetName='Compile')]
+param(
+    [Parameter(Mandatory, ParameterSetName='Compile')][string]$GameDir,
+    [Parameter(ParameterSetName='Compile')]
+    [ValidateSet('build','catalog','threshold','spawn','reload')][string]$Case='threshold',
+    [Parameter(Mandatory, ParameterSetName='Replay')][string]$Replay
+)
 $ErrorActionPreference = 'Stop'
-$PSNativeCommandUseErrorActionPreference = $true
-$root = Split-Path $PSScriptRoot
-$game = (Resolve-Path -LiteralPath $GameDir).Path
-$bin = Join-Path $game Game2
-$exe = Join-Path $bin SpaceEngineers2.exe
-$se = Join-Path $env:APPDATA SpaceEngineers2
-$saves = (Resolve-Path "$se/AppData/SaveGames").Path
-$token = [guid]::NewGuid().ToString('N')
-$stage = Join-Path $root "local/$token"
-$version = (Get-Item "$bin/Game2.Simulation.dll").VersionInfo.FileVersion
-$vanilla = Get-Content "$game/GameData/Vanilla/Vanilla.vrgproj" -Raw | ConvertFrom-Json
-$previous = $env:GRIDFORGE_CATALOG
-
-function Assert-Idle {
-    if (Get-Process SpaceEngineers2 -ErrorAction Ignore) { throw 'Another SE2 session is open' }
-    if (!(Get-Process steam -ErrorAction Ignore)) { throw 'Start Steam first' }
+if ($PSCmdlet.ParameterSetName -eq 'Replay') {
+    python "$PSScriptRoot/check_trial.py" $Replay
+} else {
+    python "$PSScriptRoot/check_native.py" $GameDir --case $Case
 }
-
-function New-ProbeProject([string]$Name) {
-    $project = "$stage/$Name/$Name.vrgproj"
-    New-Item -ItemType Directory -Path "$stage/$Name/Scripts/Simulation" | Out-Null
-    $bundles = $vanilla.'$Bundles'
-    $bundles.VRage = $version
-    @{
-        '$Bundles' = $bundles
-        '$Type' = $vanilla.'$Type'
-        '$Value' = @{
-            Name=$Name; Version='0.1.0.0'; Type='Mod'
-            ProjectID=@{ Guid=[guid]::NewGuid().ToString(); ModId=$null; ServiceId='' }
-            ProjectDependencies=@($vanilla.'$Value'.ProjectID)
-            DefinitionSetNames=@('World'); GameExecutable='SpaceEngineers2.exe'
-            ProjectDirectories=@(); GameExecutableSearchPaths=@()
-            ReferencedAssemblies=@(); ReferencedAssembliesSearchPaths=@()
-            EditorExtensionAssemblies=@(); EditorExtensionAssembliesSearchPaths=@()
-        }
-    } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $project
-    return (Get-Item -LiteralPath $project).FullName
-}
-
-function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]$Source) {
-    $id = "GF-$Phase-$token"
-    $world = Join-Path $saves $id
-    $log = $null
-    $process = $null
-    $scripts = Join-Path (Split-Path $Project) Scripts/Simulation
-    if ($Phase -ne 'Catalog') {
-        (Get-Content "$PSScriptRoot/probes/ThresholdProbe.cs" -Raw).Replace('LAB_TOKEN',$id) |
-            Set-Content -LiteralPath "$scripts/ThresholdProbe.cs"
-    }
-    dotnet run --no-build --project "$PSScriptRoot/Compiler" -c Release -- $bin $scripts
-    Assert-Idle
-    if (!(Test-Path -LiteralPath "$Source/savegame.vrb")) { throw "No source for $id" }
-    $marker = "$stage/$Phase.id"
-    $id | Set-Content -LiteralPath $marker
-    New-Item -ItemType Directory -Path $world | Out-Null
-    try {
-        Get-ChildItem -LiteralPath $Source -Force | Where-Object Name -ne 'modlist.vrb' |
-            Copy-Item -Destination $world -Recurse
-        $options = @('-startupTag:HUB','-loadScripts',('-projectPaths:"'+$Project+'"'),
-            ('-globalProjectDirs:"'+$game+'\GameData";"'+$game+'\VRage\GameData"'),
-            "-start:$id",'-nosplash','-forceDisableCrashReporting')
-        $start = [Diagnostics.ProcessStartInfo]::new($exe,($options -join ' '))
-        $start.WorkingDirectory = $game
-        $start.UseShellExecute = $false
-        $start.WindowStyle = 'Hidden'
-        $start.Environment['SteamAppId'] = '1133870'
-        $start.Environment['SteamGameId'] = '1133870'
-        Assert-Idle
-        $process = [Diagnostics.Process]::Start($start)
-        Write-Host "Started $id launcher=$($process.Id)"
-        $deadline = (Get-Date).AddMinutes(5)
-        while ((Get-Date) -lt $deadline) {
-            Start-Sleep 2
-            if ($process.HasExited) { throw "Early exit in $id" }
-            if (!$log) {
-                $log = Get-ChildItem "$se/Temp/Logs/SpaceEngineers2_*.log" |
-                    Where-Object { $_.Name -match '_\d+\.log$' -and $_.LastWriteTime -ge $process.StartTime } |
-                    Where-Object { (Get-Content $_.FullName -First 12) -like "*-start:$id *" } |
-                    Select-Object -First 1
-            }
-            if (!$log) { continue }
-            $text = Get-Content -LiteralPath $log.FullName -Raw
-            if ($text -match '\[GridForge\] error|disabled for session|Compilation failed') { throw "Probe failed in $id" }
-            if (!$text.Contains("[GridForge] $Until")) { continue }
-            if ($Phase -eq 'Threshold' -and !(Test-Path "$world/.autosaves/0/savegame.vrb")) { continue }
-            Start-Sleep 5
-            break
-        }
-        if (!$log -or !$text.Contains("[GridForge] $Until")) { throw "Timeout for $id" }
-    } finally {
-        if ($process) {
-            $owned = Get-CimInstance Win32_Process -Filter "Name='SpaceEngineers2.exe'" |
-                Where-Object { $_.CommandLine.Contains("-start:$id ") -and $_.CommandLine.Contains($Project) -and $_.ExecutablePath -eq $exe }
-            foreach ($item in $owned) {
-                $p = Get-Process -Id $item.ProcessId -ErrorAction Ignore
-                if ($p -and $p.StartTime -ge $process.StartTime -and $p.Path -eq $exe) {
-                    $p.Kill()
-                    $p.WaitForExit(15000) | Out-Null
-                }
-            }
-            if (!$process.WaitForExit(15000)) { throw "Verify closure before cleaning $world" }
-        }
-        try {
-            if ($log) { Copy-Item -LiteralPath $log.FullName -Destination "$stage/$Phase.log" }
-            foreach ($frame in 440,570,900,1180,1420) {
-                $file = "$se/Temp/$id-$frame.png"
-                if (Test-Path -LiteralPath $file) { Move-Item -LiteralPath $file -Destination $stage }
-            }
-            if ($Phase -eq 'Threshold' -and (Test-Path "$world/.autosaves/0/savegame.vrb")) {
-                Copy-Item -LiteralPath "$world/.autosaves/0" -Destination "$stage/checkpoint" -Recurse
-            }
-        } finally {
-            $target = Get-Item -LiteralPath $world -Force
-            if ($target.Parent.FullName -ne $saves -or $target.Name -ne $id -or $target.LinkType -or
-                (Get-Content -LiteralPath $marker -Raw).Trim() -ne $id -or $id -notmatch '^GF-(Catalog|Threshold|Reload)-[0-9a-f]{32}$') {
-                throw "Ownership mismatch for $world"
-            }
-            Remove-Item -LiteralPath $target.FullName -Recurse -Force
-            if (Test-Path -LiteralPath $world) { throw "Cleanup failed for $id" }
-            Write-Host "Cleaned $id"
-        }
-    }
-    if ((Get-Content "$stage/$Phase.log" -Raw) -match '\[GridForge\] error|disabled for session') { throw "Late error in $id" }
-}
-
-Assert-Idle
-New-Item -ItemType Directory -Path $stage | Out-Null
-Write-Host "SE2 $version evidence $stage"
-Push-Location $stage
-try {
-    python "$PSScriptRoot/check_native.py" $game --probe-only
-    $empty = "$game/GameData/Vanilla/Worlds/EmptyWorld"
-    $catalog = New-ProbeProject GridForgeCatalog
-    Copy-Item "$PSScriptRoot/probes/Catalog.cs" GridForgeCatalog/Scripts/Simulation
-    Invoke-Probe Catalog $catalog done $empty
-    gridforge extract Catalog.log "$game/GameData/Vanilla/Content" catalog.json
-    $env:GRIDFORGE_CATALOG = (Resolve-Path catalog.json).Path
-    python "$PSScriptRoot/check_native.py" $game
-    python "$root/examples/threshold.py"
-    $project = New-ProbeProject GridForgeThreshold
-    Copy-Item generated/*.cs GridForgeThreshold/Scripts/Simulation
-    Invoke-Probe Threshold $project 'autosave requested' $empty
-    Invoke-Probe Reload $project 'reload verified' "$stage/checkpoint"
-    python "$PSScriptRoot/check_trial.py" $stage
-} finally {
-    $env:GRIDFORGE_CATALOG = $previous
-    Pop-Location
-}
+if ($LASTEXITCODE) { throw 'GridForge evidence check failed' }

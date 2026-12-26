@@ -1,5 +1,6 @@
 """Recheck one standalone Threshold run from local native evidence."""
 
+import hashlib
 import json
 import math
 import re
@@ -19,7 +20,10 @@ def messages(path):
 
 
 def snapshot(rows):
-    line = next(row for row in rows if row.startswith("snapshot "))
+    entries = [row for row in rows if row.startswith("snapshot ")]
+    if len(entries) != 1:
+        raise ValueError("Expected exactly one snapshot")
+    line = entries[0]
     pose, paint = line.split(" paint=")
     values = [float(v) for v in re.findall(r"[XYZW]:([^ }]+)", pose)]
     if len(values) != 7 or len(paint.split(",")) != 33:
@@ -29,7 +33,9 @@ def snapshot(rows):
 
 def check(before, after):
     spawn = "spawn returned roots=1 blocks=33"
-    if before.count(spawn) != 1 or before.count("autosave requested") != 1:
+    if [r for r in before if r.startswith("spawn")] != [spawn] or before.count(
+        "autosave requested"
+    ) != 1:
         raise ValueError("Expected one spawn and checkpoint")
     if any(row.startswith("spawn") for row in after) or not {
         "skipped occupied world",
@@ -40,6 +46,12 @@ def check(before, after):
         (before, (480, 600, 720, 840, 960, 1080, 1200, 1500)),
         (after, (360,)),
     ):
+        samples = [row for row in rows if row.startswith("tick=")]
+        observed = [int(row.split()[0].split("=")[1]) for row in samples]
+        if observed != list(ticks) and not (
+            rows is before and observed == [360, *ticks]
+        ):
+            raise ValueError("Missing, repeated or out-of-order power observations")
         for tick in ticks:
             power = tick not in (840, 960)
             opened = rows is after or tick in (600, 1200, 1500)
@@ -55,7 +67,41 @@ def check(before, after):
         raise ValueError("Orientation changed on reload")
 
 
+def archive(stage):
+    """Match phase IDs, hashes and source revision within one recorded build."""
+    meta = json.loads((stage / "manifest.json").read_text(encoding="utf-8"))
+    token = meta["run"]
+    if (
+        meta["build"] != "4.1.1.97"
+        or not re.fullmatch("[a-f0-9]{32}", token)
+        or not re.fullmatch("[a-f0-9]{40}", meta["revision"])
+    ):
+        raise ValueError("Unknown build or invalid run identity")
+    names = ["catalog.json", "generated/Forge.cs", "generated/Layout_Threshold.cs"]
+    for phase in ("Catalog", "Threshold", "Reload"):
+        label = f"GF-{phase}-{token}"
+        log = stage / f"{phase}.log"
+        if (stage / f"{phase}.id").read_text().strip() != label:
+            raise ValueError(f"{phase} marker mismatch")
+        with log.open(encoding="utf-8-sig") as stream:
+            if not any(f"-start:{label} " in stream.readline() for _ in range(12)):
+                raise ValueError(f"{phase} log belongs to another run")
+        names.append(log.name)
+    names.extend(
+        f"GF-Threshold-{token}-{frame}.png" for frame in (440, 570, 900, 1180, 1420)
+    )
+    for name in names:
+        if hashlib.sha256((stage / name).read_bytes()).hexdigest() != meta["files"].get(
+            name
+        ):
+            raise ValueError(f"Evidence changed: {name}")
+    return meta
+
+
 def verify(stage):
+    meta = archive(stage)
+    if "done" not in messages(stage / "Catalog.log"):
+        raise ValueError("Missing completed catalogue")
     catalog = json.loads((stage / "catalog.json").read_text(encoding="utf-8"))
     if len(catalog) != 361:
         raise ValueError("Review catalogue changes from SE2 4.1.1.97")
@@ -66,7 +112,7 @@ def verify(stage):
             if stream.read(8) != b"\x89PNG\r\n\x1a\n":
                 raise ValueError(f"Invalid frame {frame}")
     print(
-        "PASS: 361 prefabs, one 33-block grid, door cycle, power cut, recovery and reload. Inspect captures separately."
+        f"REPLAY {meta['revision']}: 361 prefabs, one 33-block grid, door cycle, power cut, recovery and reload. Inspect captures separately."
     )
 
 

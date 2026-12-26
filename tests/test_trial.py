@@ -33,6 +33,12 @@ class NativeEvidence(unittest.TestCase):
             "reload verified",
         ]
 
+    def test_reject_conflicting_observations(self):
+        with self.assertRaises(ValueError):
+            check(self.before + [self.before[-1]], self.after)
+        with self.assertRaises(ValueError):
+            check(self.before, self.after + [self.after[2]])
+
     def test_trial(self):
         check(self.before, self.after)
 
