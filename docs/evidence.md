@@ -2,6 +2,10 @@
 
 ## Offline checks
 
+On retail 4.1.1.97 the [template-free writer](blueprints.md#create-a-ship-from-scratch) serialized an offline catalogue fixture containing each of the 361 block kinds once. The helper reread all authored fields and the component snapshot. The fixture tests serialization only. A comparison of 107 shared composite schemas with previously saved examples found two differences in component membership, on a seat and an atmospheric thruster. Component ordering also varies. The writer uses the installed defaults. Runtime migration, pasting and equipment initialization remain unverified.
+
+A separate 114-block courier was created without opening any saved design. The plan included a cockpit, battery, cargo container, gyroscope and 22 ion thrusters. Offline reimport and SDK rendering showed the completed grid. Both the checkout and an isolated wheel produced byte-identical grid and snapshot files. The plan passed the mount and operations screens for a hypothetical 5,000 kg load in vacuum at zero gravity, 30% initial charge and a 600-second duty cycle. These assumptions have not been measured in SE2.
+
 The [blueprint bridge](blueprints.md) imported 22 distinct binary pairs and one legacy JSON grid across retail 4.1.1.97 and Playtest 4.2.0.1565. It rendered four views of each with local SDK meshes. These 59 grids contained 112,171 blocks across all 24 cardinal poses and 32 packed colours. The Playtest preview used retail catalogue bounds. Review of the overview and selected views found matching major features and paint regions on a fighter. A geometry-only conversion of that fighter passed placement but reported unserved conveyor equipment. No live transfer was tested.
 
 An offline cross-check applied the source quaternion directly to eight catalogue corners and the forward and up vectors for 112,142 placements. All three comparisons agreed with the imported pose and minimum cell. Maximum corner-derived minimum error was below 0.000005 cell. This uses the same catalogue bounds and cannot establish their physical accuracy.

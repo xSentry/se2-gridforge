@@ -204,7 +204,16 @@ class BlueprintTests(unittest.TestCase):
                 "Test.CubeBlockObjectBuilder",
             ]
             specs = {
-                PREFAB: {"Components": ["h"], "ObjectBuilders": [names[1]]},
+                PREFAB: {
+                    "Components": ["h", "world", "grid", "physics", "building"],
+                    "ObjectBuilders": [
+                        names[1],
+                        "Test.WorldTransformComponentObjectBuilder",
+                        "Test.CubeGridObjectBuilder",
+                        "Test.GridPhysicsObjectBuilder",
+                        "Test.BuildingInfoComponentObjectBuilder",
+                    ],
+                },
                 COMPOSITE: {"Components": keys, "ObjectBuilders": names},
                 "unused": {},
             }

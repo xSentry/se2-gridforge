@@ -57,13 +57,18 @@ void Run()
     {
         using var snapshot = File.OpenRead(Path.Combine(folder, "snapshot.vrb"));
         var schemas = Read<EOBUpdateContext>(snapshot);
-        if (args.Length > 4 && args[4] == "schema")
+        if (args.Length > 4 && args[4] is "schema" or "verify")
         {
             using var context = Context(new FileStream(args[5], FileMode.CreateNew));
             new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EOBUpdateContext>().Serialize(context, schemas);
         }
         using var input = File.OpenRead(binary);
         bundle = Read<EntityBundle>(input);
+        if (args.Length > 4 && args[4] == "verify")
+        {
+            using var context = Context(new FileStream(args[6], FileMode.CreateNew));
+            new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EntityBundle>().Serialize(context, bundle);
+        }
     }
     else
     {

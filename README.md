@@ -33,7 +33,7 @@ structures into the mod. Preserve the existing encounter and save logic.
 
 GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod.
 
-You can also [import and render an existing SE2 blueprint offline](docs/blueprints.md). The experimental bridge stages paint edits and simple structural grids in new folders. In-game loading is unverified.
+You can also [create a native SE2 ship blueprint from a plan](docs/blueprints.md#create-a-ship-from-scratch), import and render an existing ship or stage a repaint. The offline writer uses local game and Mod SDK definitions for equipment. No saved blueprint is required. In-game loading is unverified.
 
 ## Built with GridForge
 

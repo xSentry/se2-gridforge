@@ -25,19 +25,34 @@ Repeat `--game` to select the oldest supplied build at least as recent as the me
 
 `blueprint catalog` reports changed catalogue entries and server files outside the catalogue. Those include subparts. A server file alone does not establish a placeable block. If an unknown ID has candidate server files, verify the bounds with a matching [completed probe](native.md) and reimport. If no source matches, retain the native payload and look for the original version or mod. Do not assign another block by similarity. An offline run cannot refresh engine-only bounds without an existing extraction. The regular setup path can refresh them only when a game launch is allowed.
 
+## Create a ship from scratch
+
+Start with a [schema 1 plan](contract.md) containing one connected, fully built grid. Set `dynamic` to true for a ship. Supply a matching retail catalogue, game installation and Mod SDK. Run from the installed CLI. None of the following commands reads a blueprint library or starts the game.
+
+```powershell
+gridforge validate local/ship.json --sdk $sdk --mounts --require-operations
+gridforge blueprint create local/ship.json --game $game --sdk $sdk --output local/new-ship
+gridforge blueprint import local/new-ship --game $game --output local/reopened
+gridforge render local/reopened/blueprint.json --sdk $sdk --output local/review
+```
+
+The first command checks an embedded [operations profile](operations.md). The writer itself checks geometry and serialization. A successful export alone says nothing about thrust, charge or power balance. Use `--no-thumbnail` on create to run without the optional rendering dependencies. Alternatively, set `GRIDFORGE_SDK` and omit `--sdk` to use the SDK only for definitions.
+
+The writer resolves the grid prefab and each placed block from the installation. SDK partial definitions identify the base prefabs. Component keys identify inherited defaults and overrides even where the component order changes. Each instance gets independent equipment data. The writer applies the plan's transforms and colours, sets completed construction and produces a matching component snapshot. Block PCU values come from the corresponding installed block definition or its parent. The new folder contains grid.json.vrb, snapshot.vrb, .container-info and an optional icon.png.
+
+Equipment uses installed defaults. An operations profile does not stock cargo, set charge, configure toolbars or apply power modes. Mechanically linked grids, incomplete builds and per-instance equipment overrides are outside the creation path. Customizing these in a game remains unverified. The optional legacy `--template` mode is restricted to plain structural blocks.
+
 ## Convert or stage a local copy
 
 ```powershell
 gridforge blueprint plan local/ship/blueprint.json --output local/geometry.json
 gridforge blueprint export local/ship/edited.json --game $game --name Repaint --sdk $sdk --output local/repaint
-gridforge blueprint create local/structure.json --game $game --template local/ship/blueprint.json --sdk $sdk --output local/structure
 ```
 
 - **Plan** projects one grid into schema 1 with the nearest preset in RGB space. It drops equipment state. It refuses unknown blocks, non-cardinal poses, fractional cell pivots and overlapping boxes. Keep the native import as the reference. Validate a converted plan before using it.
 - **Export** requires a binary import. Copy blueprint.json to edited.json beside it. Change only block `hsv` arrays, for example `[0.55, 0.7, 0.9, 1]`. The packed value records the original. Other grid edits fail. The bridge reopens the hashed original, applies changes to native builders and copies its snapshot. With no changes it copies both payloads byte for byte. The original owner or equipment data may still exist in the grid. Never redistribute these files automatically.
-- **Create** builds one complete, connected structural grid from a plan. The template supplies component schemas for the grid and every requested block kind. No template entities are copied. Complex equipment, absent schemas and subgrids are unsupported. The bridge writes a reduced snapshot and fresh local metadata without Workshop links. It omits unverified PCU values. Both writers accept an optional `--sdk` to render a private thumbnail.
 
-Both writers require matching versions and a new staging directory. A separate process rereads the output and compares grid transforms, motion, block IDs, poses, positions, paint and progress. This cannot prove that the game will accept the container. Neither command installs it in your library.
+Both writers require matching versions and a new staging directory. A separate process rereads the output and compares grid transforms, motion, block IDs, poses, positions, paint and progress. Creation also compares the snapshot and every authored field, including nested equipment data, allowing native defaults and floating-point rounding. This cannot prove that the game will accept the container. Neither command installs it in your library.
 
 ## Offline experiment
 

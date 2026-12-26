@@ -286,7 +286,11 @@ def main():
         if action != "plan":
             sub.add_argument("--game", type=Path, action="append", required=True)
         if action in ("create", "export"):
-            sub.add_argument("--sdk", type=Path, help="render a private thumbnail")
+            sub.add_argument(
+                "--sdk",
+                type=Path,
+                help="Mod SDK root for prefab inheritance and thumbnail rendering",
+            )
         if action == "import":
             sub.add_argument(
                 "--preview",
@@ -294,7 +298,16 @@ def main():
                 help="allow different catalogue build for viewing only",
             )
         if action == "create":
-            sub.add_argument("--template", type=Path, required=True)
+            sub.add_argument(
+                "--no-thumbnail",
+                action="store_true",
+                help="skip the optional SDK renderer",
+            )
+            sub.add_argument(
+                "--template",
+                type=Path,
+                help="legacy structural-only schema source (omit for equipment)",
+            )
         if action == "export":
             sub.add_argument("--name", required=True)
     commands.add_parser("schema", help="emit the JSON project schema")

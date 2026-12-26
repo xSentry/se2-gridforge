@@ -2,6 +2,7 @@
 
 import itertools
 import math
+import os
 import shutil
 import tempfile
 from functools import lru_cache
@@ -9,6 +10,7 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 
+from ._prefabs import BLOCK_TYPES, Prefabs, instantiate, short, snapshot
 from .blueprint import Bridge, convert, dump, execute, game_code, matrix, select_game
 from .catalog import fingerprint
 from .project import parse, read
@@ -55,40 +57,73 @@ def quaternion(axes):
     raise ValueError("Unsupported rotation")
 
 
-def builders(schema, values):
-    rows = []
-    for key, kind in zip(schema["Components"], schema["ObjectBuilders"], strict=True):
-        name = kind.split(".")[-1] if kind else None
-        value = {"$Type": kind, **values[name]} if name in values else None
-        rows.append({"Key": key, "Value": value})
-    return rows
+def structural_rows(spec):
+    return {
+        key: {"$Type": kind} if kind else None
+        for key, kind in zip(spec["Components"], spec["ObjectBuilders"], strict=True)
+    }
 
 
-def create_grid(plan, bridge, schema, root, name):
-    """Use only the component schemas from a local example, never its entities."""
+def factory(bridge, sdk):
+    if not sdk:
+        raise ValueError("Supply the Mod SDK with --sdk or GRIDFORGE_SDK")
+    lib = Prefabs(bridge.game, sdk)
+    grid_path = "System/Grid/Grid_Server.def"
+    root = lib.definition(lib.content / grid_path)["_entity"]["Definition"]
+    grid, _ = lib.resolve(grid_path, "Grid_ServerComposite.def", root)
+    schema = {
+        "$Bundles": {
+            "Game2": bridge.version,
+            "VRage": bridge.version,
+            "System.Runtime": "1.0.0.0",
+        },
+        "$Type": "VRage:Keen.VRage.DCS.Serialization.EOBUpdateContext",
+        "$Value": {"Snapshots": {root: snapshot(root, grid)}},
+    }
+    return lib, grid, schema, root
+
+
+def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
+    """Build fresh entities from installed defaults or a legacy structural schema."""
     templates = schema["$Value"]["Snapshots"]
     lookup = {name: key for key, name in bridge.index.items()}
     blocks = []
     expected = []
     pivot = None
+    cache = {}
     for i, p in enumerate(plan.parts):
         key = lookup[p.kind]
-        if key not in templates:
-            raise ValueError(f"Template lacks component schema for {p.kind}")
-        spec = templates[key]
-        kinds = {t.split(".")[-1] for t in spec["ObjectBuilders"] if t}
-        if kinds != {
-            "ChildTransformComponentObjectBuilder",
-            "HierarchyComponentObjectBuilder",
-            "CubeBlockObjectBuilder",
-        }:
-            raise ValueError(
-                f"New builds support plain structural blocks only: {p.kind}"
-            )
+        if key not in cache:
+            if lib is not None:
+                rows, definition = lib.resolve(
+                    bridge.catalog[p.kind]["source"],
+                    p.kind + "_ServerComposition.def",
+                    key,
+                )
+                if not definition:
+                    raise ValueError(f"No block component in {p.kind}")
+                templates[key] = snapshot(key, rows)
+            else:
+                if key not in templates:
+                    raise ValueError(f"Template lacks component schema for {p.kind}")
+                rows = structural_rows(templates[key])
+                if {short(v) for v in rows.values() if v} != {
+                    "ChildTransformComponentObjectBuilder",
+                    "HierarchyComponentObjectBuilder",
+                    "CubeBlockObjectBuilder",
+                }:
+                    raise ValueError(
+                        "Templates support structural blocks only. Omit --template and supply the SDK for equipment."
+                    )
+                definition = None
+            cache[key] = rows, definition
+        rows, definition = cache[key]
+        block_type = next(short(v) for v in rows.values() if short(v) in BLOCK_TYPES)
         q = quaternion(BY_DIRECTION[p.forward, p.up])
         pos = [n * 0.25 for n in p.pivot]
         tr = {"Position": dict(zip("XYZ", pos)), "Orientation": dict(zip("XYZW", q))}
-        if not i:
+        if not i and lib is None:
+            spec = templates[key]
             server = (
                 bridge.game
                 / "GameData/Vanilla/Content"
@@ -114,14 +149,16 @@ def create_grid(plan, bridge, schema, root, name):
             ]
             if len(defs) != 1:
                 raise ValueError("Cannot identify pivot block")
-            pivot = {"PivotBlock": defs[0], "PivotTransform": tr}
+            definition = defs[0]
+        if not i:
+            pivot = {"PivotBlock": definition, "PivotTransform": tr}
         color = [*PAINT[p.paint], 1]
         values = {
             "ChildTransformComponentObjectBuilder": {
                 "TransformWithEulerHint": {"Transform": tr}
             },
             "HierarchyComponentObjectBuilder": {"Children": []},
-            "CubeBlockObjectBuilder": {
+            block_type: {
                 "Color": {"Values": dict(zip("XYZW", color))},
                 "BuildProgress": 1,
                 "HealthIntegrity": 1,
@@ -130,7 +167,7 @@ def create_grid(plan, bridge, schema, root, name):
         entity = {
             "$ObjectId": i + 1,
             "Definition": key,
-            "ObjectBuilders": builders(spec, values),
+            "ObjectBuilders": instantiate(rows, values),
         }
         blocks.append(
             {
@@ -163,7 +200,9 @@ def create_grid(plan, bridge, schema, root, name):
     grid = {
         "$ObjectId": 0,
         "Definition": root,
-        "ObjectBuilders": builders(templates[root], values),
+        "ObjectBuilders": instantiate(
+            grid_rows or structural_rows(templates[root]), values
+        ),
     }
     schema["$Value"]["Snapshots"] = {
         key: templates[key] for key in sorted({root, *(b["id"] for b in expected)})
@@ -200,45 +239,89 @@ def verify(expected, actual):
                 raise ValueError("Block paint changed")
 
 
+def verify_fields(expected, actual, path="grid"):
+    """Compare every authored field. Native serializers can add defaults."""
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        for key, value in expected.items():
+            if key not in actual:
+                raise ValueError(f"Native reread lost {path}.{key}")
+            verify_fields(value, actual[key], f"{path}.{key}")
+        return
+    if isinstance(expected, list) and isinstance(actual, list):
+        if len(expected) != len(actual):
+            raise ValueError(f"Native reread changed length of {path}")
+        for index, (a, b) in enumerate(zip(expected, actual)):
+            verify_fields(a, b, f"{path}[{index}]")
+        return
+    if (
+        type(expected) in (float, int)
+        and type(actual) in (float, int)
+        and float in (type(expected), type(actual))
+        and math.isclose(expected, actual, rel_tol=1e-6, abs_tol=1e-7)
+    ):
+        return
+    if type(expected) != type(actual) or expected != actual:
+        raise ValueError(f"Native reread changed {path}")
+
+
 def write_native(args, temp):
     from .installation import identity
 
     create = args.action == "create"
-    source = args.template if create else args.file
-    data = read(source)
-    native = source.parent / "native"
-    for file in ("grid.json.vrb", "snapshot.vrb"):
-        if (
-            file not in data["files"]
-            or sha256((native / file).read_bytes()).hexdigest() != data["files"][file]
-        ):
-            raise ValueError("An intact binary import is required")
+    thumbnail = args.sdk and not getattr(args, "no_thumbnail", False)
     if args.output.exists():
         raise ValueError("Choose a new staging folder")
-    game = select_game(args.game, {}, data["build"])
-    bridge = Bridge(game, args.catalog, temp)
-    if (
-        bridge.key != data["installation"]
-        or fingerprint(bridge.catalog) != data["catalogue"]
-    ):
-        raise ValueError("Installation or catalogue changed since import")
-    execute(
-        [*bridge.cmd, native, temp / "original.json", "schema", temp / "snapshot.json"]
-    )
-    original = read(temp / "original.json")
-    schema = read(temp / "snapshot.json")
+    lib = grid_rows = None
+    if create and not args.template:
+        game = select_game(args.game, {})
+        bridge = Bridge(game, args.catalog, temp)
+        lib, grid_rows, schema, root = factory(
+            bridge, args.sdk or os.environ.get("GRIDFORGE_SDK")
+        )
+    else:
+        source = args.template if create else args.file
+        data = read(source)
+        native = source.parent / "native"
+        for file in ("grid.json.vrb", "snapshot.vrb"):
+            if (
+                file not in data["files"]
+                or sha256((native / file).read_bytes()).hexdigest()
+                != data["files"][file]
+            ):
+                raise ValueError("An intact binary import is required")
+        game = select_game(args.game, {}, data["build"])
+        bridge = Bridge(game, args.catalog, temp)
+        if (
+            bridge.key != data["installation"]
+            or fingerprint(bridge.catalog) != data["catalogue"]
+        ):
+            raise ValueError("Installation or catalogue changed since import")
+        execute(
+            [
+                *bridge.cmd,
+                native,
+                temp / "original.json",
+                "schema",
+                temp / "snapshot.json",
+            ]
+        )
+        original = read(temp / "original.json")
+        schema = read(temp / "snapshot.json")
     args.output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         out = Path(tmp)
         if create:
             name, plans, _ = parse(read(args.file), bridge.catalog)
             if len(plans) != 1 or plans[0].progress:
-                raise ValueError("Supply one completed structural grid")
+                raise ValueError("Supply one completed grid")
             plans[0].validate()
-            if not original["grids"]:
-                raise ValueError("No grid schema in template")
-            root = original["grids"][0]["id"]
-            grid, blocks = create_grid(plans[0], bridge, schema, root, name)
+            if lib is None:
+                if not original["grids"]:
+                    raise ValueError("No grid schema in template")
+                root = original["grids"][0]["id"]
+            grid, blocks = create_grid(
+                plans[0], bridge, schema, root, name, lib=lib, grid_rows=grid_rows
+            )
             stage = temp / "input"
             stage.mkdir()
             dump(stage / "grid.json", grid)
@@ -278,9 +361,18 @@ def write_native(args, temp):
                 )
             else:
                 shutil.copyfile(native / "grid.json.vrb", out / "grid.json.vrb")
-        execute([*bridge.cmd, out, temp / "reread.json"])
+        check = [*bridge.cmd, out, temp / "reread.json"]
+        if create:
+            check.extend(
+                ["verify", temp / "verified-schema.json", temp / "verified-grid.json"]
+            )
+        execute(check)
         actual = read(temp / "reread.json")
         verify(expected, actual)
+        if create:
+            if schema["$Value"] != read(temp / "verified-schema.json")["$Value"]:
+                raise ValueError("Native snapshot changed on reread")
+            verify_fields(grid["$Value"], read(temp / "verified-grid.json")["$Value"])
         count = sum(len(g["blocks"]) for g in actual["grids"])
         version, build = game_code(bridge.version)
         meta = {
@@ -289,7 +381,9 @@ def write_native(args, temp):
             "GameBuildNumber": build,
             "BlockCount": count,
         }
-        info = native / ".container-info"
+        if lib is not None:
+            meta["PCU"] = sum(lib.costs[b["id"]] for b in blocks)
+        info = native / ".container-info" if not create else None
         if (
             not create
             and info.is_file()
@@ -298,13 +392,13 @@ def write_native(args, temp):
             old = read(info)["$Value"]["Meta"]
             if old.get("BlockCount") == count and type(old.get("PCU")) is int:
                 meta["PCU"] = old["PCU"]
-        if args.sdk:
+        if thumbnail:
             from .render import render
 
             convert(actual, bridge.catalog, bridge.index, bridge.sources)
             actual.update(
                 format="gridforge-blueprint-1",
-                catalogue=data["catalogue"],
+                catalogue=fingerprint(bridge.catalog),
                 report={"catalogue": bridge.status},
             )
             dump(temp / "preview.json", actual)
@@ -337,8 +431,10 @@ def write_native(args, temp):
     return {
         "blocks": count,
         "output": str(args.output),
-        "verified": "offline reread only",
-        "thumbnail": bool(args.sdk),
+        "verified": "offline grid fields and snapshot"
+        if create
+        else "offline reread only",
+        "thumbnail": bool(thumbnail),
         "pcu": meta.get("PCU"),
         "note": "Experimental local payload. Game acceptance untested.",
     }
