@@ -7,7 +7,9 @@
 
 ![GridForge for Space Engineers 2. Isometric cutaway of a control room between a parked vehicle and a landing pad.](docs/media/gridforge.svg)
 
-Give a coding agent a building brief. GridForge lets it lay out **Space Engineers 2** blocks, render a cutaway, find the row behind an obstruction and revise the design **without launching the game**. The same tools work from Python or the command line.
+Give a coding agent a building brief. GridForge lets it compare silhouettes, render **Space Engineers 2** blocks from the local Mod SDK, inspect a cutaway and revise the design **without launching the game**. The same tools work from Python or the command line.
+
+[Design guide and Workshop studies](docs/design.md) · [Set up the optional SDK renderer](docs/render.md)
 
 [Agent setup](#work-with-an-agent) · [First project](#build-your-first-project) · [Mod integration](docs/integration.md) · [Verification](docs/evidence.md) · [Roadmap](ROADMAP.md)
 
@@ -21,19 +23,24 @@ python ..\se2-gridforge\tools\setup_agent.py . --catalog $catalog
 .\.gridforge\gridforge.cmd query SlidingDoor
 ```
 
+For textured renders, install the [render extra](docs/render.md) and pass `--sdk` to setup using that environment. The standard setup includes silhouette comparison, the design guide and occupied-volume previews.
+
 **2. Open the mod folder in your coding agent.** Start a fresh session so agents with project skill discovery can find GridForge. The first line below also works for agents that need an explicit file path. [Setup details and troubleshooting](docs/integration.md#agent-setup)
 
 ```text
 Read .agents/skills/gridforge/SKILL.md and use GridForge from the mod root.
 Build a freight checkpoint with a public loading bay, a restricted control
 room and a parked utility vehicle. Keep the vehicle clear of the entrance.
-Check the walking route, battery access and vehicle exit. Render the layout,
-inspect the images and fix problems until the checks pass. Return the plan,
+Compare three distinct silhouettes with the same payload and routes.
+Develop the strongest one and explain its trade-off. Show the approach
+at eye height and the weakest view before and after revision. Use the SDK
+renderer when available. Check walking, battery access and vehicle exit.
+Inspect the images and fix problems until the checks pass. Return the plan,
 preview, report and staged C# files. List anything that needs an SE2 trial.
 Keep this pass offline.
 ```
 
-**3. Review the result.** Open `sheet.png` for four views or `preview.html` to orbit and select blocks. Ask for changes in the same conversation.
+**3. Review the result.** Open the comparison PNG, the renderer's eight-view `sheet.png` and the separate inspection folder's four-view `sheet.png`. Use `preview.html` to orbit and select occupied boxes. Ask for changes in the same conversation.
 
 ```text
 Keep the public entrance and vehicle in place. Move the battery to the
@@ -53,12 +60,14 @@ gridforge npc with --replay shift.html. Show me the timeline and conflicts.
 
 Scrub the timeline offline in **shift.html**. [Try the worked example](docs/npc.md) · [Example shift](examples/shift.json). This checks planned movement, roles and timing. Your mod supplies native AI, inventory actions and spawning.
 
-The editable blueprint is **GridForge JSON**. Your agent can also write Python layouts and export C# builders for a scripted encounter. GridForge has [no native blueprint importer or writer](docs/blueprints.md). The drawings show occupied volumes. Verify the final appearance, interaction and physics in SE2. Your mod controls NPCs, objectives and persistence.
+The editable blueprint is **GridForge JSON**. Your agent can also write Python layouts and export C# builders for a scripted encounter. GridForge has [no native blueprint importer or writer](docs/blueprints.md). Inspection shows occupied volumes. SDK rendering uses local meshes and textures with approximate shading. Verify the final appearance, interaction and physics in SE2. Your mod controls NPCs, objectives and persistence.
 
 ## Choose a starting point
 
 | I want to… | Start here |
 | --- | --- |
+| Develop a ship, rover or station silhouette | [Design guide](docs/design.md) and [courier alternatives](examples/courier.py) |
+| See the actual cockpit, slopes, wheels and paint | [Studio renders and eye-level cameras](docs/render.md) |
 | Generate a site with a parked vehicle | [Seeded layouts and component options](docs/components.md) |
 | Place each block myself | [Python example](#author-a-plan-in-python) and [Threshold, a powered doorway](examples/threshold.py) |
 | Give an agent a design brief and review its changes | [Agent workflow](#work-with-an-agent) and [JSON contract](docs/contract.md) |

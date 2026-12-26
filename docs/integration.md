@@ -15,6 +15,8 @@ python ..\se2-gridforge\tools\setup_agent.py . --catalog $catalog
 .\.gridforge\gridforge.cmd query SlidingDoor
 ```
 
+For [mesh and material previews](render.md), install the optional render extra first. Run setup with that Python and add `--sdk <absolute-sdk-folder>`. Repeat the flag on refresh. The [design guide](design.md), courier example and silhouette comparison work in both configurations.
+
 | Project file | Purpose |
 | --- | --- |
 | `.agents/skills/gridforge/SKILL.md` | Instructions a project-aware agent can discover when asked to design an SE2 grid |

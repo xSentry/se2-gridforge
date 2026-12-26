@@ -65,6 +65,24 @@ def run(args):
         ]
         return result
     data = load_catalog(args.catalog)
+    if command == "render":
+        from .render import render
+
+        return render(
+            args.file,
+            args.output,
+            catalog=data,
+            sdk=args.sdk,
+            root=args.root,
+            views=args.view,
+            width=args.width,
+            resolution=args.texture,
+            look=args.look,
+        )
+    if command == "compare":
+        from .comparison import compare
+
+        return compare(args.files, args.output, catalog=data, root=args.root)
     if command == "npc":
         from .npc import simulate
 
@@ -162,6 +180,39 @@ def main():
     compare = commands.add_parser("diff", help="compare two local catalogue snapshots")
     for field in ("before", "after"):
         compare.add_argument(field, type=Path)
+    board = commands.add_parser(
+        "compare", help="compare silhouettes and paint at matched scales"
+    )
+    board.add_argument("files", nargs="+", type=Path, help="one to four projects")
+    board.add_argument("--root", help="show only this exact root in every project")
+    board.add_argument("--output", required=True, type=Path, help="new PNG file")
+    studio = commands.add_parser(
+        "render", help="render installed Mod SDK meshes to PNG offline"
+    )
+    studio.add_argument("file", type=Path)
+    studio.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
+    studio.add_argument("--root", help="show only this exact root")
+    studio.add_argument("--output", required=True, type=Path, help="new directory")
+    studio.add_argument("--width", type=int, default=960)
+    studio.add_argument(
+        "--texture", type=int, default=1024, choices=[256, 512, 1024, 2048]
+    )
+    camera = studio.add_mutually_exclusive_group()
+    camera.add_argument(
+        "--view",
+        type=float,
+        nargs=2,
+        action="append",
+        metavar=("YAW", "ELEVATION"),
+        help="repeat for custom angles in degrees, front at 0 0",
+    )
+    camera.add_argument(
+        "--look",
+        type=float,
+        nargs=6,
+        metavar=("X", "Y", "Z", "TX", "TY", "TZ"),
+        help="perspective from eye to target in cell coordinates",
+    )
     query = commands.add_parser("query")
     query.add_argument("text", nargs="?", default="")
     query.add_argument(

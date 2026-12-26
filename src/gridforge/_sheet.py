@@ -5,8 +5,10 @@ from struct import pack
 from zlib import compress, crc32
 
 WIDTH, HEIGHT = 1200, 800
-# Five rows of three-bit strokes per glyph for the four view captions.
+# Five rows of three-bit strokes per glyph for the view captions.
 _FONT = {
+    "A": "25755",
+    "/": "11244",
     "F": "74744",
     "R": "65655",
     "O": "75557",
@@ -44,13 +46,14 @@ def _chunk(kind, payload):
 
 
 class Sheet:
-    def __init__(self):
-        self.rows = [bytearray(b"\x11\x1a\x24" * WIDTH) for _ in range(HEIGHT)]
+    def __init__(self, width=WIDTH, height=HEIGHT):
+        self.width = width
+        self.rows = [bytearray(b"\x11\x1a\x24" * width) for _ in range(height)]
 
     def _span(self, x, y, n, color):
         self.rows[y][x * 3 : (x + n) * 3] = color * n
 
-    def _label(self, x, y, text):
+    def label(self, x, y, text):
         for char in text:
             for j, row in enumerate(_FONT[char]):
                 for i, bit in enumerate((4, 2, 1)):
@@ -62,9 +65,9 @@ class Sheet:
     def tile(self, index, name, cut):
         self.x = 600 * (index % 2)
         self.y = 400 * (index // 2)
-        self._label(self.x + 18, self.y + 15, name.upper())
+        self.label(self.x + 18, self.y + 15, name.upper())
         level = f"Y={cut}"
-        self._label(self.x + 582 - 12 * len(level), self.y + 15, level)
+        self.label(self.x + 582 - 12 * len(level), self.y + 15, level)
         for j in (0, 399):
             self._span(self.x, self.y + j, 600, b"\x39\x4c\x5f")
         for j in range(400):
@@ -73,6 +76,9 @@ class Sheet:
     def face(self, points, color, stroke, edges):
         # Geometry has already been framed inside the 1200 x 800 SVG.
         vertices = [(self.x + x / 2, self.y + y / 2) for x, y in points]
+        self.polygon(vertices, color, stroke, edges)
+
+    def polygon(self, vertices, color, stroke="#000000", edges=()):
         spans = list(zip(vertices[-1:] + vertices[:-1], vertices))
         rgb = bytes.fromhex(color[1:])
         ink = bytes.fromhex(stroke[1:])
@@ -99,7 +105,7 @@ class Sheet:
                 )
 
     def png(self):
-        header = pack(">IIBBBBB", WIDTH, HEIGHT, 8, 2, 0, 0, 0)
+        header = pack(">IIBBBBB", self.width, len(self.rows), 8, 2, 0, 0, 0)
         data = b"".join(b"\0" + row for row in self.rows)
         return (
             b"\x89PNG\r\n\x1a\n"

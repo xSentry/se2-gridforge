@@ -52,6 +52,12 @@ class ProjectSetup(unittest.TestCase):
         plan = {"name": "Lab", "blocks": [{"kind": "Plate", "x": 0, "y": 0, "z": 0}]}
         (self.project / "plan.json").write_text(json.dumps(plan))
         self.invoke("inspect", "plan.json", "--output", "review")
+        self.invoke("compare", "plan.json", "--output", "choices.png")
+        self.assertTrue((self.project / "choices.png").is_file())
+        for name in ("docs/design.md", "docs/render.md", "examples/courier.py"):
+            self.assertEqual(
+                (self.managed / name).read_bytes(), (ROOT / name).read_bytes()
+            )
         self.assertTrue((self.project / "review/sheet.png").is_file())
         self.invoke("export", "plan.json")
         self.assertTrue((self.project / "generated/Forge.cs").is_file())

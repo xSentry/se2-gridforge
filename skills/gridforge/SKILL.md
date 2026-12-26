@@ -1,6 +1,6 @@
 ---
 name: gridforge
-description: Use GridForge for Space Engineers 2 and SE2 mod requests involving blueprints, buildings, vehicles, stations, NPC schedules, patrols, encounter layouts, block placement, cutaways or offline renderings. Build Python or JSON plans, inspect images and diagnostics, correct geometry and export simulation C#.
+description: Use GridForge for Space Engineers 2 and SE2 requests involving ship design, rovers, stations, buildings, blueprints, NPC schedules, patrols, encounter layouts, block placement, cutaways or offline renders. Compare shapes, render local SDK meshes, inspect images and diagnostics, revise plans and export simulation C#.
 ---
 
 ## Find the project tools
@@ -9,7 +9,7 @@ Work from the consuming mod root. Read its project instructions and identify exi
 
 If the wrapper is absent, use the project's installed `gridforge` command with `GRIDFORGE_CATALOG` or `--catalog <file>` before the command. In a checkout next to the mod, setup is `python ..\se2-gridforge\tools\setup_agent.py . --catalog <absolute-path>` from the mod root. Use a matching, authorized local catalogue. If none exists, explain the missing input and use only synthetic tests. Never manufacture GUIDs or infer dimensions from names.
 
-Treat an offline blueprint request as an editable GridForge plan unless the user specifically requires a native file. No SE2 blueprint importer or writer is available. The tool produces occupied-volume drawings, diagnostics and C# builders. The host owns NPCs, objectives, identity, placement and reload behavior.
+Treat an offline blueprint request as an editable GridForge plan unless the user specifically requires a native file. No SE2 blueprint importer or writer is available. The tool produces occupied-volume drawings, optional local SDK renders, diagnostics and C# builders. The host owns NPCs, objectives, identity, placement and reload behavior.
 
 ## Start with the player's route
 
@@ -17,9 +17,18 @@ Identify approach direction, gate, work position, maintenance side and exit. Res
 
 Run `gridforge poses` and `gridforge schema`. Use `gridforge query <substring> --face Up` for exact keys, including trailing spaces. Compare versions with `gridforge diff old.json new.json`. Check the active environment and tool version if commands are missing.
 
+## Design before detailing
+
+Read `.gridforge/docs/design.md` and `.gridforge/docs/render.md` in a managed project or `docs/design.md` and `docs/render.md` in the checkout. For a new design, translate the brief and references into an identifiable unpainted silhouette, a structural rule, the largest deliberate gap and the first place the player should look. Name the worst viewing angle. Keep the payload, clearances and player task fixed.
+
+Build three different arrangements of the main volumes before finishing one. Compare existing and revised plans for a focused edit. Run `gridforge compare local/a.json local/b.json local/c.json --output local/choices.png` and **open the PNG**. Read the silhouettes before colour. A new seed, stripe or tiny antenna rarely changes the design. Say what wins and what each alternative sacrifices. Revise the weakest view with a structural change, then use slopes, corners, recesses, service detail and restrained colour to reinforce it. Keep working faces legible and large surfaces quiet. Respect a user-specified shape or scope.
+
+With the optional renderer configured, run `gridforge render local/winner.json --output local/mesh-01`. Inspect the eight views and `render.json`. Use `--root` for small vehicles. Repeat `--view 35 22 --view 145 22` for matched comparisons and `--look 0 4 36 0 3 23` with actual eye and target cells for the player approach, work and exit. Look for wrong slope direction, floating details, blocked windows, wheel clipping and unfinished backs. Repair visible misses, repeat the cameras, and keep before/after evidence. Explain any unresolved fallback. Never call a box preview a mesh render or an SDK render an in-game screenshot.
+
 ## Choose a starting point
 
-- For a seeded control room, storage, landing pad and parked vehicle, use `gridforge generate Plant local/plant.json --seed 23`. Options include bays, depth, pad, axles (0, 2 or 3), paint and declared ratings. Inspect the result before editing. See `docs/components.md` in the checkout.
+- For a custom ship, station, encounter or vehicle start from the required machinery and routes. The courier studies in `examples/courier.py` illustrate the process. Do not treat them as flight-ready or reuse the same silhouette for unrelated briefs.
+- For a seeded control room, storage, landing pad and parked vehicle, use `gridforge generate Plant local/plant.json --seed 23` as a functional baseline. Its seed varies service side, doors and accent. Compose the final architecture separately. See `docs/components.md`.
 - For custom structures use `from gridforge import Plan`. N faces −Z with +Y up. One metre spans four cells. `p.deck(x,-1,z,width,depth)` counts 10-cell tiles. Place equipment at Y = 0. `p.put(kind,x,y,z,"Steel","N")` takes the minimum occupied corner and computes the native pivot.
 - Schema 1 projects have a name, ordered roots and optional checks. Each root has a unique name, optional dynamic flag and ordered blocks. Use `gridforge.project.document(name, plans, checks)` and `parse(data, catalog)` for JSON round trips. Power, access, sweeps, damage and openings require explicit assumptions. See `docs/engineering.md`.
 

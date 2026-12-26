@@ -7,8 +7,10 @@ import os
 import runpy
 import shutil
 import stat
+import sysconfig
 import tempfile
 import venv
+from importlib.util import find_spec
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +45,7 @@ def inventory(directory):
     return files
 
 
-def prepare(directory, catalog):
+def prepare(directory, catalog, sdk=None):
     env = directory / "venv"
     venv.EnvBuilder(with_pip=False, symlinks=False).create(env)
     package = env / "Lib/site-packages/gridforge"
@@ -51,16 +53,35 @@ def prepare(directory, catalog):
         target = package / source.relative_to(PACKAGE)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    for asset in ("examples/shift.json", "docs/npc.md", "docs/preview.md"):
+    for asset in (
+        "examples/shift.json",
+        "examples/courier.py",
+        "docs/npc.md",
+        "docs/preview.md",
+        "docs/design.md",
+        "docs/render.md",
+        "docs/engineering.md",
+        "docs/components.md",
+    ):
         target = directory / asset
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / asset, target)
     (directory / ".gitignore").write_bytes(b"*\n")
     # Keep private paths out of the command interpreter, including %, ! and Unicode.
+    extra = ""
+    if sdk:
+        # Reuse the optional packages of the installing environment for
+        # render only. Keep the project's private copy of GridForge first.
+        extra = (
+            f"os.environ['GRIDFORGE_SDK'] = {str(sdk)!a}\n"
+            "if 'render' in sys.argv[1:4]:\n"
+            f"    sys.path.append({sysconfig.get_path('purelib')!a})\n"
+        )
     (directory / "run.py").write_text(
-        "import os, runpy\n"
+        "import os, runpy, sys\n"
         f"os.environ['GRIDFORGE_CATALOG'] = {str(catalog)!a}\n"
-        "runpy.run_module('gridforge', run_name='__main__', alter_sys=True)\n",
+        + extra
+        + "runpy.run_module('gridforge', run_name='__main__', alter_sys=True)\n",
         encoding="ascii",
     )
     (directory / "gridforge.cmd").write_bytes(
@@ -70,13 +91,25 @@ def prepare(directory, catalog):
     )
 
 
-def install(project, catalog):
+def install(project, catalog, sdk=None):
     if os.name != "nt":
         raise ValueError("Project setup currently requires Windows")
     project = project.resolve(strict=True)
     if not project.is_dir():
         raise ValueError("Choose an existing project directory")
     catalog = catalog.resolve(strict=True)
+    if sdk:
+        sdk = sdk.resolve(strict=True)
+        if not (sdk / "GameData/Vanilla/Assets/Blocks").is_dir():
+            raise ValueError(
+                "Choose the Mod SDK folder containing GameData/Vanilla/Assets/Blocks"
+            )
+        if not all(
+            find_spec(name) for name in ("assimp_py", "numpy", "moderngl", "PIL")
+        ):
+            raise ValueError(
+                "Run setup with the environment containing GridForge's render extra"
+            )
     blocks = runpy.run_path(str(PACKAGE / "catalog.py"))["load_catalog"](catalog)
     directory = project / ".gridforge"
     skill = project / SKILL
@@ -108,7 +141,7 @@ def install(project, catalog):
     with tempfile.TemporaryDirectory(dir=project, prefix=".gf-install-") as tmp:
         staged = Path(tmp) / "new"
         previous = Path(tmp) / "previous"
-        prepare(staged, catalog)
+        prepare(staged, catalog, sdk)
         record = {"gridforge": 1, "files": inventory(staged), "skill": digest(source)}
         (staged / MARKER).write_text(
             json.dumps(record, sort_keys=True), encoding="utf-8"
@@ -138,8 +171,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
     parser.add_argument("--catalog", type=Path, required=True)
+    parser.add_argument(
+        "--sdk", type=Path, help="enable optional rendering from this installed Mod SDK"
+    )
     args = parser.parse_args()
     try:
-        print(json.dumps(install(args.project, args.catalog)))
+        print(json.dumps(install(args.project, args.catalog, args.sdk)))
     except (OSError, ValueError, KeyError) as error:
         parser.error(str(error))

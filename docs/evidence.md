@@ -1,5 +1,13 @@
 # Extraction record
 
+## Offline design and SDK rendering
+
+On Windows with the local 4.1.1.97 catalogue, the installed Mod SDK and an offscreen OpenGL context, a geometry sweep resolved source models and loaded vertices for all 361 catalogue entries in four batches. This checked asset lookup and geometry loading. It did not render or visually approve every block. Visual bounds sometimes extend beyond or fall inside the solid placement boxes, particularly for moving assemblies. The renderer leaves the placement model unchanged.
+
+The four courier studies passed the declared clearance and direction checks. Swift has 357 placements. Review of the Yoke and Swift images led to a lower nose, sloped cheeks and taller fins. The revised ship keeps its aft hatch between the drives. These are form studies with unverified flight, power, exhaust, suit movement and cargo interaction. The synthetic obstruction test blocks the declared aft approach.
+
+The project wrapper rendered Swift and the isolated Plant rover at eight angles and Plant from a doorway approach at six cells of eye height. The images showed the cockpit, aft hatch, suspension wheels and closed door. There were fallback channels for the charge indicator and plastic. Armor uses approximate tiling, glass and lighting use studio shaders, and subparts use static poses. See [renderer limits](render.md). No SE2 session, native comparison, independent review, consumer migration or publication took place.
+
 ## Walking, driving and crew
 
 The Windows 4.1.1.97 batch at GridForge `642eed1` and Hostile Frontiers `8eb3b9d` passed. It loaded 67 production scripts plus five generated or test scripts. The agent workflow generated Plant from seed 23. Its 145-block structure and 53-block vehicle shared a coordinate frame. The four-view drawing uses solid proxies. Native views show the glazed approach, cargo and rover from player height. The retained seven captures, logs, exact sources, hashes and failed attempts stay local.

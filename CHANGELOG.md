@@ -2,6 +2,8 @@
 
 ## Unreleased · 0.1.0.dev1
 
+- Added matched-scale silhouette comparison, an optional [Mod SDK renderer](docs/render.md) with arbitrary angles and perspective cameras, and a [design workflow](docs/design.md) with four courier studies. Existing projects can opt in by refreshing setup with the render dependencies and `--sdk`.
+
 - Added local agent installation, four-view PNG inspection, shift scenarios and timeline replay.
 - Verified retail walking, crew movement, a physical split, lighting, stock access and occupied rover driving in the Hostile Frontiers lab. Moved window lamps onto ceiling mounts. Regenerate affected sites from their seeds.
 - Added a host-supplied builder target compiled on two engine versions. The existing spawn target remains the retail default.

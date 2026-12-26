@@ -11,6 +11,17 @@ Open `preview.html` directly. It embeds all scene data and runs offline. Drag to
 
 The cut includes cells through Y = `cut` and clips through tall blocks. The slider can restore the full model. Static SVGs keep the full-model framing to make section comparisons easier. Cyan outlines mark requested highlights. Red marks overlapping placements, and the red overlay shows the intersecting region even when occluded. Selecting an overlap repeatedly alternates its two placements and restores every root and Y layer.
 
+## Compare shapes at a common scale
+
+```powershell
+gridforge compare local/a.json local/b.json local/c.json --output local/choices.png
+gridforge compare local/a.json local/b.json --root Truck --output local/trucks.png
+```
+
+Supply one to four projects in row order and a new filename. Each column holds its scale across rows. The front, right side and top strip away seams and paint. Two opposite three-quarter views restore proxy paint. The JSON result includes dimensions in cells and the nearest visible cell count per paint for each orthographic view. `same_silhouette_as` is the first earlier **one-based** row with an identical occupied projection after translation, or null. Changing paint, burying a detail or splitting a slab cannot change that outline. Differences can be tiny. Inspect the board and explain whether they matter. No aesthetic score is implied.
+
+The command validates geometry for every root before filtering. It skips engineering scenarios and mount checks. See [design exercises](design.md) and [SDK mesh renders](render.md) for the next steps.
+
 ## Inspect a revision before export
 
 ```powershell

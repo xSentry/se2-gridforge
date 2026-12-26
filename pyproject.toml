@@ -9,6 +9,9 @@ description = "Plan and validate Space Engineers 2 grids and emit native C# buil
 requires-python = ">=3.10"
 classifiers = ["Private :: Do Not Upload"]
 
+[project.optional-dependencies]
+render = ["assimp-py>=1.1,<2", "numpy>=1.26,<3", "moderngl>=5.12,<6", "Pillow>=11.3,<13"]
+
 [project.scripts]
 gridforge = "gridforge.cli:main"
 
