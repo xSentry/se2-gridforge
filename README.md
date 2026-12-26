@@ -2,33 +2,9 @@
 
 Describe a ship, rover or station to your AI coding agent. GridForge lets it build with real SE2 blocks, show you the design from any angle and generate code to spawn it in a mod.
 
-**[Give this to your agent](#give-this-to-your-agent)** · [Add an encounter](#add-an-encounter-to-my-mod) · [Design your own build](#design-a-standalone-ship-rover-or-base) · [Setup](#setup-notes)
-
-## Built with GridForge
-
-These are offline renders made with the Space Engineers 2 Mod SDK. **Mule, Deepwell and Stillwater** come from work in progress on *Sentry’s Hostile Frontiers*. Lighting and materials may look different in game.
-
-### Ships
-
-| [Dart](examples/dart.py) · Rescue cutter | [Sounder](docs/evidence.md#connected-designs-with-the-41197-catalogue) · Survey ship | [Lark](docs/evidence.md#contour-studies-with-the-41197-catalogue) · Skimmer |
-| :---: | :---: | :---: |
-| ![White cutter with red-tipped fins](docs/media/dart.png) | ![Survey vessel with twin cylindrical pods](docs/media/sounder.png) | ![Purple and white skimmer with swept engine rails](docs/media/lark.png) |
-
-### Ground vehicles
-
-| Mule · Four-wheel rover | [Brindle](examples/brindle.py) · Yard tug | [Marmot](examples/marmot.py) · Hydrogen tender |
-| :---: | :---: | :---: |
-| ![Yellow rover with a wide wheel stance](docs/media/mule.png) | ![Orange tug with a tall glazed cab](docs/media/brindle.png) | ![Six-wheel tender carrying a tank behind the cab](docs/media/marmot.png) |
-
-### Bases and stations
-
-| Deepwell · Industrial site | [Meridian](examples/beacon.py) · Exchange station | Stillwater · Solar outpost |
-| :---: | :---: | :---: |
-| ![Orange truss gantry above an open work area](docs/media/deepwell.png) | ![Two-level exchange with a sheltered approach](docs/media/meridian.png) | ![Purple and white outpost with rooftop solar panels](docs/media/stillwater.png) |
-
 ## Give this to your agent
 
-Pick a prompt, replace the build description with your own idea and paste the whole message into a coding agent that can work with files on your PC. Your agent can handle setup.
+Pick a prompt, replace the build description with your own idea and paste the whole message into a coding agent that can work with files on your PC. Your agent can handle [setup](#setup-notes).
 
 ### Add an encounter to my mod
 
@@ -83,6 +59,24 @@ spawns the finished ship once in a disposable world. Explain how to try
 it in SE2 and what remains unverified. Ask before launching the game.
 Do not touch my existing worlds or publish anything.
 ```
+
+## Built with GridForge
+
+These offline renders use the Space Engineers 2 Mod SDK. **Mule, Deepwell and Stillwater** are works in progress from *Sentry’s Hostile Frontiers*. Each build is framed separately. Lighting and materials may look different in game.
+
+### Ships
+
+![Dart rescue cutter, Sounder survey ship and Lark skimmer](docs/media/ships.png)
+
+### Ground vehicles
+
+![Mule rover, Brindle yard tug and Marmot hydrogen tender](docs/media/vehicles.png)
+
+### Bases and stations
+
+![Deepwell industrial site, Meridian exchange station and Stillwater solar outpost](docs/media/bases.png)
+
+[Build Dart](examples/dart.py) · [Build Brindle](examples/brindle.py) · [Build Marmot](examples/marmot.py) · [Build Meridian](examples/beacon.py) · [Design studies](docs/evidence.md)
 
 ## Setup notes
 
