@@ -5,6 +5,7 @@ import math
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from gridforge.blueprint import (
@@ -17,7 +18,13 @@ from gridforge.blueprint import (
     scene,
     select_game,
 )
-from gridforge.blueprint_write import paint_changes, quaternion, verify
+from gridforge.blueprint_write import (
+    paint_changes,
+    quaternion,
+    repair_names,
+    verify,
+    verify_fields,
+)
 from gridforge.catalog import checked, fingerprint
 from gridforge.project import parse
 from gridforge.rotation import POSE
@@ -173,7 +180,6 @@ class BlueprintTests(unittest.TestCase):
             paint_changes(self.data, original)
 
     def test_create_uses_schemas_only(self):
-        from types import SimpleNamespace
 
         from gridforge.blueprint_write import create_grid
         from gridforge.plan import Plan
@@ -219,12 +225,41 @@ class BlueprintTests(unittest.TestCase):
             }
             schema = {"$Bundles": {}, "$Value": {"Snapshots": specs}}
             out, expected = create_grid(plan, bridge, schema, PREFAB, "Synthetic")
+            grid = out["$Value"]["Builders"][0]
+            self.assertEqual(grid["DebugName"], "Grid_ServerComposite")
+            block = grid["ObjectBuilders"][0]["Value"]["Children"][0]["Value"]
+            self.assertEqual(block["DebugName"], "Odd _ServerComposition")
+            with self.assertRaisesRegex(ValueError, "DebugName"):
+                verify_fields(block, dict(block, DebugName=None))
             self.assertEqual(expected[0]["p"], [1, -1, 2])
             self.assertEqual(out["$Value"]["Entities"], [0])
             self.assertNotIn("unused", schema["$Value"]["Snapshots"])
             names[2] = "Test.FunctionalBlockObjectBuilder"
             with self.assertRaisesRegex(ValueError, "structural"):
                 create_grid(plan, bridge, schema, PREFAB, "Synthetic")
+
+    def test_repair_only_missing_native_names_across_grids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = Path(tmp)
+            path = game / "GameData/Vanilla/Content/System/Grid/Grid_Server.def"
+            path.parent.mkdir(parents=True)
+            dump(path, {"$Value": {"_entity": {"Definition": PREFAB}}})
+            bridge = SimpleNamespace(game=game, index=self.index)
+            grids = self.data["grids"]
+            grids[0]["blocks"] = [self.block] * 678
+            grids.append({"id": "unknown", "blocks": [{"id": "unknown"}, self.block]})
+            names = {f"0/{i}": None for i in range(678)}
+            names.update({"0": "", "1": "Custom", "1/0": "Keep", "1/1": " "})
+            repairs = repair_names(self.data, names, bridge)
+            self.assertEqual(len(repairs), 680)
+            self.assertEqual(repairs["0"], "Grid_ServerComposite")
+            for i in range(678):
+                self.assertEqual(repairs[f"0/{i}"], "Odd _ServerComposition")
+            self.assertEqual(repairs["1/1"], "Odd _ServerComposition")
+            self.assertEqual(repair_names(self.data, names | repairs, bridge), {})
+            for key in ("1", "1/0"):
+                with self.assertRaisesRegex(ValueError, "DebugName"):
+                    repair_names(self.data, names | {key: None}, bridge)
 
     def test_incomplete_pair_leaves_no_import(self):
         from gridforge.blueprint import Bridge

@@ -2,6 +2,8 @@
 
 ## Offline checks
 
+A player reported SE2 rejected a GridForge blueprint with 678 unnamed blocks. A synthetic 678-block grid on retail 4.1.1.97 reproduced the omission by stripping all 679 entity names from a fresh build. Both an empty edit and export restored the original named grid and snapshot byte for byte. Repeating on the intact input reported zero repairs. Separate native rereads checked every name on a new seven-grid, 52-block assembly and a repaired four-grid, 122-block assembly with custom items. These checks cover serialization. In-game placement of the fixed output remains untested.
+
 [Motion screening](blueprints.md#simulate-mechanical-motion) used two native imports offline. Both smooth-motion studies required SDK coverage and used estimated or declared masses. These are scenario results. No game session or physical calibration was involved.
 
 - The 122-block four-grid mast swept a rotor, piston and hinge together for 12 seconds. The coarse box study had flagged two overlapping pairs around the hinge. SDK collision pieces and armour envelopes gave zero rigid hits and zero unresolved intervals. With estimated free-grid masses of 82.43, 41.13 and 74.22 kg, 20 MN/m and 1 MNm/rad supports, 5 units of sliding resistance and 1 unit of viscous resistance per drive in SI units, the deflected poses showed contacts in 10 of 301 frames near 0° and 180°. Limiting the hinge to 1°–179° gave zero contacts in 303 frames. The peak grid-origin shift was 1.54 mm in both runs.

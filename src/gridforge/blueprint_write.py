@@ -19,6 +19,32 @@ from .project import parse, read
 from .render import PAINT
 from .rotation import BY_DIRECTION
 
+GRID_DEBUG_NAME = "Grid_ServerComposite"
+
+
+def block_debug_name(kind):
+    return kind + "_ServerComposition"
+
+
+def repair_names(scene, names, bridge):
+    """Resolve missing native entity names without changing existing names."""
+    repairs = {}
+    for i, grid in enumerate(scene["grids"]):
+        if not (names[str(i)] or "").strip():
+            path = bridge.game / "GameData/Vanilla/Content/System/Grid/Grid_Server.def"
+            if grid["id"] != read(path)["$Value"]["_entity"]["Definition"]:
+                raise ValueError(f"Unknown grid DebugName at {i}")
+            repairs[str(i)] = GRID_DEBUG_NAME
+        for j, block in enumerate(grid["blocks"]):
+            key = f"{i}/{j}"
+            if (names[key] or "").strip():
+                continue
+            kind = bridge.index.get(block["id"])
+            if not kind:
+                raise ValueError(f"Unknown block DebugName at {key}")
+            repairs[key] = block_debug_name(kind)
+    return repairs
+
 
 def paint_changes(data, original):
     changes = {}
@@ -58,7 +84,7 @@ def factory(bridge, sdk):
     lib = Prefabs(bridge.game, sdk)
     grid_path = "System/Grid/Grid_Server.def"
     root = lib.definition(lib.content / grid_path)["_entity"]["Definition"]
-    grid, _ = lib.resolve(grid_path, "Grid_ServerComposite.def", root)
+    grid, _ = lib.resolve(grid_path, GRID_DEBUG_NAME + ".def", root)
     schema = {
         "$Bundles": {
             "Game2": bridge.version,
@@ -85,7 +111,7 @@ def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
             if lib is not None:
                 rows, definition = lib.resolve(
                     bridge.catalog[p.kind]["source"],
-                    p.kind + "_ServerComposition.def",
+                    block_debug_name(p.kind) + ".def",
                     key,
                 )
                 if not definition:
@@ -117,7 +143,7 @@ def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
                 / "GameData/Vanilla/Content"
                 / bridge.catalog[p.kind]["source"]
             )
-            composite = read(server.with_name(p.kind + "_ServerComposition.def"))[
+            composite = read(server.with_name(block_debug_name(p.kind) + ".def"))[
                 "$Value"
             ]
             if composite["Guid"] != key:
@@ -155,6 +181,7 @@ def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
         entity = {
             "$ObjectId": i + 1,
             "Definition": key,
+            "DebugName": block_debug_name(p.kind),
             "ObjectBuilders": instantiate(rows, values),
         }
         blocks.append(
@@ -188,6 +215,7 @@ def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
     grid = {
         "$ObjectId": 0,
         "Definition": root,
+        "DebugName": GRID_DEBUG_NAME,
         "ObjectBuilders": instantiate(
             grid_rows or structural_rows(templates[root]), values
         ),
@@ -343,6 +371,7 @@ def write_native(args, temp):
     if args.output.exists():
         raise ValueError("Choose a new staging folder")
     lib = grid_rows = None
+    repairs = {}
     if create and not args.template:
         game = select_game(args.game, {})
         bridge = Bridge(game, args.catalog, temp)
@@ -412,11 +441,14 @@ def write_native(args, temp):
             if not name:
                 raise ValueError("Supply a local display name")
             convert(original, bridge.catalog, bridge.index, bridge.sources)
+            names = original.pop("debugNames")
+            repairs = repair_names(original, names, bridge)
             changes = paint_changes(data, original)
             dump(temp / "paint.json", changes)
             expected = original
             shutil.copyfile(native / "snapshot.vrb", out / "snapshot.vrb")
-            if changes:
+            if changes or repairs:
+                dump(temp / "names.json", repairs)
                 execute(
                     [
                         *bridge.cmd,
@@ -425,6 +457,7 @@ def write_native(args, temp):
                         "paint",
                         out,
                         temp / "paint.json",
+                        temp / "names.json",
                     ]
                 )
             else:
@@ -434,10 +467,14 @@ def write_native(args, temp):
             check.extend(
                 ["verify", temp / "verified-schema.json", temp / "verified-grid.json"]
             )
-        elif custom:
-            check.extend(["equipment", temp / "verified-grid.json"])
+        else:
+            check.append("named")
+            if custom:
+                check.append(temp / "verified-grid.json")
         execute(check)
         actual = read(temp / "reread.json")
+        if not create and actual.pop("debugNames") != names | repairs:
+            raise ValueError("Native reread changed entity DebugName")
         verify(expected, actual)
         if create:
             if schema["$Value"] != read(temp / "verified-schema.json")["$Value"]:
@@ -485,6 +522,7 @@ def write_native(args, temp):
         out.rename(args.output)
     return {
         "blocks": count,
+        "repaired_debug_names": len(repairs),
         "roots": actual["roots"],
         "custom_items": len(custom),
         "output": str(args.output),

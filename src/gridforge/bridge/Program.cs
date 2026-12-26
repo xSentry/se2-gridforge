@@ -118,7 +118,7 @@ void Run()
             Save("snapshot.vrb", new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EOBUpdateContext>().Deserialize(schema));
         }
     }
-    if (mode is "verify" or "equipment" or "baseline" or "review")
+    if (mode is "verify" or "equipment" or "baseline" or "review" || mode == "named" && args.Length > 5)
     {
         var proxies = new EntityProxySerializationContext();
         if (mode == "review")
@@ -129,21 +129,30 @@ void Run()
             for (int i = 0; i < ids.Length; i++)
                 proxies.EntityToId.Add(bundle.Entities[i], ids[i]);
         }
-        using var context = Context(new FileStream(mode == "equipment" ? args[5] : args[6], FileMode.CreateNew), proxies);
+        using var context = Context(new FileStream(mode is "equipment" or "named" ? args[5] : args[6], FileMode.CreateNew), proxies);
         new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EntityBundle>().Serialize(context, bundle);
     }
     var paint = args.Length > 4 && args[4] == "paint" ?
         JsonSerializer.Deserialize<Dictionary<string, float[]>>(File.ReadAllText(args[6])) : null;
+    var repairs = mode == "paint" ?
+        JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(args[7])) : null;
+    var debugNames = new Dictionary<string, string>();
     var grids = new List<object>();
     foreach (var grid in bundle.Builders)
     {
         if (!grid.ObjectBuilders.OfType<CubeGridObjectBuilder>().Any()) continue;
+        var address = grids.Count.ToString();
+        if (repairs != null && repairs.Remove(address, out var gridName)) grid.DebugName = gridName;
+        if (mode is "schema" or "named") debugNames[address] = grid.DebugName;
         var world = grid.ObjectBuilders.OfType<WorldTransformComponentObjectBuilder>().Single().Transform;
         var blocks = new List<object>();
         foreach (var child in grid.ObjectBuilders.OfType<HierarchyComponentObjectBuilder>().SelectMany(h => h.Children))
         {
             var block = child.ObjectBuilders.OfType<CubeBlockObjectBuilder>().Single();
-            if (paint != null && paint.Remove($"{grids.Count}/{blocks.Count}", out var color))
+            var key = $"{address}/{blocks.Count}";
+            if (repairs != null && repairs.Remove(key, out var blockName)) child.DebugName = blockName;
+            if (mode is "schema" or "named") debugNames[key] = child.DebugName;
+            if (paint != null && paint.Remove(key, out var color))
                 block.Color = new ColorHSV(color[0], color[1], color[2], color[3]);
             var tr = child.ObjectBuilders.OfType<ChildTransformComponentObjectBuilder>().Single().Transform;
             var c = block.Color;
@@ -170,9 +179,12 @@ void Run()
         });
     }
     if (paint?.Count > 0) throw new InvalidDataException("Unknown paint target");
+    if (repairs?.Count > 0) throw new InvalidDataException("Unknown DebugName target");
     if (paint != null || mode is "create" or "edit") Save("grid.json.vrb", bundle);
     using var output = new FileStream(args[3], FileMode.CreateNew);
-    JsonSerializer.Serialize(output, new { roots = bundle.Roots, grids });
+    if (mode is "schema" or "named")
+        JsonSerializer.Serialize(output, new { roots = bundle.Roots, grids, debugNames });
+    else JsonSerializer.Serialize(output, new { roots = bundle.Roots, grids });
 }
 
 class Resolver : DefinitionSerializationContext

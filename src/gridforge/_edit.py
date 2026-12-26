@@ -177,7 +177,13 @@ def keep_manifest(original, edited, order):
 
 
 def stage_edit(args, bridge, temp, native, data, original, schema, out):
-    from .blueprint_write import factory, paint_changes, verify, verify_fields
+    from .blueprint_write import (
+        factory,
+        paint_changes,
+        repair_names,
+        verify,
+        verify_fields,
+    )
     from .installation import identity
 
     files = data["files"]
@@ -220,7 +226,17 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
     notes = editor.apply(patch, custom)
     editor.finish()
     source = read(raw)["$Value"]
-    changed = source != editor.bundle
+    edited = source != editor.bundle
+    entities = {str(i): grid for i, grid in enumerate(editor.grids)}
+    for i, rows in enumerate(editor.children):
+        for j, row in enumerate(rows):
+            entities[f"{i}/{j}"] = row["Value"]
+    repairs = repair_names(
+        original, {key: obj.get("DebugName") for key, obj in entities.items()}, bridge
+    )
+    for key, name in repairs.items():
+        entities[key]["DebugName"] = name
+    changed = edited or bool(repairs)
     count = sum(len(r) for r in editor.order)
     if not changed:
         shutil.copyfile(native / "grid.json.vrb", out / "grid.json.vrb")
@@ -269,7 +285,7 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
             shutil.copyfile(native / SIDECAR, out / SIDECAR)
         else:
             dump(out / SIDECAR, payload(out, notes))
-    refresh = changed and not args.no_thumbnail
+    refresh = edited and not args.no_thumbnail
     if refresh:
         from .blueprint_write import render_icon
 
@@ -305,6 +321,7 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
     return {
         "output": str(args.output),
         "blocks": count,
+        "repaired_debug_names": len(repairs),
         "roots": len(editor.grids),
         "custom_items": len(notes),
         "verified": "offline native fields and snapshot"

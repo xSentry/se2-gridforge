@@ -46,6 +46,8 @@ gridforge blueprint import local/refit --game $game --equipment --output local/r
 gridforge render local/review/blueprint.json --sdk $sdk --output local/views
 ```
 
+If SE2 rejects an older GridForge blueprint with missing `DebugName` fields, use an empty patch (`{}`) in the refit workflow above. Check `repaired_debug_names` in the result. The original stays untouched.
+
 You can also [transfer blocks between grids and rewire joints](docs/blueprints.md#transfer-blocks-and-rewire-joints). Creation and editing support [closed mechanical loops, multiple supports per grid and rotor offsets](docs/blueprints.md#joint-starting-positions). GridForge checks that every support agrees on the starting pose and checks clearance before writing the blueprint.
 
 Use [blueprint motion](docs/blueprints.md#simulate-mechanical-motion) on an import to sweep rotors, hinges and pistons together. Review synchronized motion, SDK collision pieces, drive power and support deflection in the local report. Use `loads: "auto"` in a scenario for estimated mass and inertia, or supply measurements. The replay shows box previews. Live SE2 stability remains unverified.
