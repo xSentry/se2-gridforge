@@ -53,17 +53,35 @@ class Components(unittest.TestCase):
     def test_lamps_above_windows_have_ceiling_support(self):
         for seed in range(4):
             site = self.design(seed=seed)[0][0]
-            lamps = [part for part in site.parts if part.kind == LIGHT and part.lower[2] == 0]
+            lamps = [
+                part for part in site.parts if part.kind == LIGHT and part.lower[2] == 0
+            ]
             self.assertEqual(len(lamps), 4)
             for lamp in lamps:
                 x, y, z = lamp.lower
-                wall = site.parts[site.cells[x,y,z-1]]
+                wall = site.parts[site.cells[x, y, z - 1]]
                 if wall.kind == GLASS:
                     self.assertEqual(lamp.forward, "Down")
-                    self.assertEqual(site.parts[site.cells[x,y+1,z]].kind, FLOOR)
+                    self.assertEqual(site.parts[site.cells[x, y + 1, z]].kind, FLOOR)
                 else:
                     self.assertEqual(wall.kind, DOOR)
                     self.assertEqual(lamp.forward, "Backward")
+
+    def test_builder_target(self):
+        from gridforge import export
+
+        plans = self.design(seed=23)[0]
+        output = self.catalog.parent / "builder"
+        code = export("Plant", plans, output, target="builder").read_text()
+        self.assertIn("Fill_Plant", code)
+        self.assertIn("roots[1]", code)
+        self.assertNotIn("Spawn_Plant", code)
+        self.assertNotIn("BuildOne", (output / "Forge.cs").read_text())
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            export("Plant", plans, output)
+        plans[0].progress[1] = 0.4
+        with self.assertRaisesRegex(ValueError, "complete blocks"):
+            export("Plant", plans, output, target="builder")
 
     def test_seed_determinism(self):
         def generate(seed):

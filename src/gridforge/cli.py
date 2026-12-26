@@ -69,7 +69,7 @@ def run(args):
         from .npc import simulate
 
         _, plans, checks = parse(read(args.file), data)
-        report = simulate(plans, checks, read(args.scenario))
+        report = simulate(plans, checks, read(args.scenario), replay=args.replay)
         if not report["ok"]:
             raise PlanError("npc", "Review NPC diagnostics", **report)
         return report
@@ -138,7 +138,11 @@ def run(args):
         write(args.output, layout)
         result["path"] = str(args.output)
     if command == "export":
-        result["path"] = str(export(name, plans, args.output, namespace=args.namespace))
+        result["path"] = str(
+            export(
+                name, plans, args.output, namespace=args.namespace, target=args.target
+            )
+        )
     return result
 
 
@@ -171,6 +175,9 @@ def main():
     npc = commands.add_parser("npc", help="simulate declared NPC scenarios offline")
     npc.add_argument("file", type=Path)
     npc.add_argument("scenario", type=Path)
+    npc.add_argument(
+        "--replay", type=Path, help="write a local shift inspector to a fresh HTML file"
+    )
     gen = commands.add_parser("generate", help="create a seeded industrial project")
     gen.add_argument("name")
     gen.add_argument("output", type=Path)
@@ -199,6 +206,7 @@ def main():
         if command == "export":
             sub.add_argument("--output", type=Path, default=Path("generated"))
             sub.add_argument("--namespace", default="GridForge.Generated")
+            sub.add_argument("--target", choices=["spawn", "builder"], default="spawn")
     args = parser.parse_args()
     try:
         print(json.dumps(run(args), sort_keys=True, allow_nan=False))

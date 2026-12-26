@@ -56,7 +56,7 @@ def validate_roots(plans, *, isolated=False):
         occupied.update(dict.fromkeys(plan.cells, plan))
 
 
-def source(name, plans, namespace, start=0):
+def source(name, plans, namespace, start=0, *, target="spawn"):
     identifier(name)
     for segment in namespace.split("."):
         identifier(segment)
@@ -79,7 +79,25 @@ def source(name, plans, namespace, start=0):
     ]
     for index, plan in enumerate(plans):
         lines.extend(_method(plan, f"Add_{name}_{index}", start))
-    if not start:
+    if target == "builder":
+        if start or any(p.progress for p in plans):
+            raise ValueError("Builder export requires complete blocks and whole roots")
+        lines.extend(
+            [
+                f"    internal static void Fill_{name}(Keen.Game2.Simulation.Utils.GridBuilder[] roots)",
+                "    {",
+                f'        if (roots == null || roots.Length != {len(plans)}) throw new System.ArgumentException("Expected {len(plans)} builders");',
+            ]
+        )
+        for i, plan in enumerate(plans):
+            lines.append(
+                f"        // {plan.name} ({'dynamic' if plan.dynamic else 'static'})"
+            )
+            lines.append(f"        new Forge(roots[{i}]).Add_{name}_{i}();")
+        lines.append("    }")
+    elif target != "spawn":
+        raise ValueError("Choose spawn or builder export")
+    elif not start:
         lines.extend(
             [
                 f"    internal static Entity[] Spawn_{name}(Session host, Vector3D position, Vector3 forward, Vector3 up)",
@@ -128,11 +146,32 @@ def runtime_source(namespace="GridForge.Generated"):
     return template.replace("namespace GridForge.Generated;", f"namespace {namespace};")
 
 
-def export(name, plans, output="generated", *, namespace="GridForge.Generated"):
-    code = source(name, list(plans), namespace)
+def export(
+    name, plans, output="generated", *, namespace="GridForge.Generated", target="spawn"
+):
+    code = source(name, list(plans), namespace, target=target)
     directory = Path(output)
     directory.mkdir(parents=True, exist_ok=True)
     runtime = runtime_source(namespace)
+    if target == "builder":
+        # Reuse the retail palette, emit only the two exposed grid operations.
+        header, marker, _ = runtime.partition("    internal Forge(")
+        if not marker:
+            raise ValueError("Missing runtime palette boundary")
+        runtime = (
+            header
+            + """    internal Forge(GridBuilder builder) { grid = builder; }
+
+    void Block(string id, int x, int y, int z, D forward, D up, ColorHSV paint)
+    {
+        if (!Singleton<DefinitionManager>.Instance.TryGetDefinition(new Guid(id), out PrefabDefinition prefab))
+            throw new InvalidOperationException("Missing server prefab " + id);
+        int i = grid.AddBlock(new Vector3I(x,y,z), new IntegerOrientation(forward,up), prefab);
+        grid.SetBlockColor(i,paint);
+    }
+}
+"""
+        )
     path = directory / "Forge.cs"
     if path.exists() and path.read_text(encoding="utf-8") != runtime:
         raise ValueError(

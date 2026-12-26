@@ -5,12 +5,16 @@ A gate operator must leave a panel during an alarm, cover the gate and return to
 ```powershell
 $env:GRIDFORGE_CATALOG = (Resolve-Path local/catalog.json).Path
 gridforge generate Plant local/plant-shift.json --seed 23
-gridforge npc local/plant-shift.json examples/shift.json
+gridforge npc local/plant-shift.json examples/shift.json --replay local/shift.html
 ```
 
 Generate once into a new file. Repeat the second command after editing the scenario. The Python entry point is `gridforge.npc.simulate(plans, checks, scenario)` with plans and checks from `gridforge.project.parse` and a scenario dictionary.
 
 ## Read the trace
+
+Open **local/shift.html** offline. Drag the time slider or jump to an event to see which worker is moving, working or inactive. Solid lines show past movement and dotted lines show planned movement. Obstacles are drawn at foot height. Route checks also consider headroom. The inspector uses a fresh filename and refuses to replace an earlier run.
+
+With project setup, use `.gridforge/gridforge.cmd` and the installed `.gridforge/examples/shift.json`. Copy the example outside the managed directory before editing.
 
 The operator starts work at tick 6. The alarm takes effect at tick 9, so three of eight work ticks have elapsed. The operator reaches the post at 15, leaves at 18 when the alarm clears and returns to the panel at 24. Five ticks of work remain. The operator leaves for the power bay at 29 and returns to the home post at 103. The porter becomes inactive at 29 and stays inactive through 150.
 

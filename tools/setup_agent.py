@@ -51,6 +51,10 @@ def prepare(directory, catalog):
         target = package / source.relative_to(PACKAGE)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
+    for asset in ("examples/shift.json", "docs/npc.md", "docs/preview.md"):
+        target = directory / asset
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / asset, target)
     (directory / ".gitignore").write_bytes(b"*\n")
     # Keep private paths out of the command interpreter, including %, ! and Unicode.
     (directory / "run.py").write_text(

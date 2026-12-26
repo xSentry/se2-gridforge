@@ -13,7 +13,7 @@ def integer(n, low, high):
     return n
 
 
-def simulate(plans, checks, scenario):
+def simulate(plans, checks, scenario, *, replay=None):
     _fields(scenario, ("ticks", "actors"), ("events", "expect"))
     ticks = integer(scenario["ticks"], 1, 10000)
     actors = scenario["actors"]
@@ -154,10 +154,16 @@ def simulate(plans, checks, scenario):
         )
         if any(test[k] != actual.get(k) for k in ("state", "task", "at") if k in test):
             issues.append({"code": "expectation", "expected": test, "actual": actual})
-    return {
+    report = {
         "ok": not issues,
         "model": "offline",
         "ticks": ticks,
         "actors": traces,
         "issues": issues,
     }
+    if replay is not None:
+        from .shift_view import save
+
+        save(replay, scene, samples, sizes, report)
+        report["replay"] = str(replay)
+    return report

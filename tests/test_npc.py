@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from gridforge import Plan
 from gridforge.catalog import checked
@@ -111,3 +113,16 @@ class Duty(unittest.TestCase):
         (issue,) = report["issues"]
         self.assertEqual(issue["code"], "expectation")
         self.assertEqual(issue["actual"]["at"], [1, 0, 0])
+
+    def test_replay_is_data_and_preserves_existing_files(self):
+        with TemporaryDirectory() as directory:
+            page = Path(directory) / "preview.html"
+            self.shift["actors"][0]["id"] = "</script><script>unexpected()"
+            report = simulate([self.plan], {}, self.shift, replay=page)
+            self.assertEqual(report["replay"], str(page))
+            text = page.read_text(encoding="utf-8")
+            self.assertNotIn("<script>unexpected()", text)
+            self.assertIn('id="time"', text)
+            with self.assertRaises(FileExistsError):
+                simulate([self.plan], {}, self.shift, replay=page)
+            self.assertEqual(page.read_text(encoding="utf-8"), text)

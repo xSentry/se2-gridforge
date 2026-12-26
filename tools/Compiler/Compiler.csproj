@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup>
-<TargetFramework>net9.0-windows</TargetFramework>
+<TargetFramework Condition="'$(Playtest)' != 'true'">net9.0-windows</TargetFramework>
+<TargetFramework Condition="'$(Playtest)' == 'true'">net10.0-windows</TargetFramework>
+<DefineConstants Condition="'$(Playtest)' == 'true'">$(DefineConstants);PLAYTEST</DefineConstants>
 <UseWPF>true</UseWPF>
 <OutputType>Exe</OutputType>
 <ImplicitUsings>enable</ImplicitUsings>

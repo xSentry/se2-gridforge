@@ -12,7 +12,7 @@ AppDomain.CurrentDomain.AssemblyResolve += (_, e) =>
 };
 if (args.Length != 2 || !Directory.EnumerateFiles(args[1], "*.cs", SearchOption.AllDirectories).Any()) throw new ArgumentException("Expected Game2 directory and non-empty simulation source directory");
 await Run();
-if (Environment.ExitCode == 0) Console.WriteLine("Retail compilation passed");
+if (Environment.ExitCode == 0) Console.WriteLine("Installed compiler checks passed");
 async Task Run()
 {
     Type[] game = [typeof(Keen.VRage.Core.Render.MeshBuilder),
@@ -23,10 +23,17 @@ async Task Run()
         typeof(Keen.Game2.Client.Input.InputGameComponent),
         typeof(Keen.VRage.Physics.IPhysics),
         typeof(Keen.VRage.Multiplayer.ClientId)];
+#if PLAYTEST
+    var c = new ScriptCompiler();
+    var desc = new ModCompilationDescriptor(ScriptingTarget.GameMod,
+        [.. game.Select(t => t.Assembly), typeof(System.Text.Json.JsonTokenType).Assembly,
+        typeof(System.Collections.Concurrent.ConcurrentDictionary<,>).Assembly, typeof(System.Dynamic.DynamicObject).Assembly]);
+#else
     GameWhitelistProvider<ModWhitelistProvider>.AllowedAssemblies = [typeof(int), typeof(Enumerable), typeof(System.Collections.Immutable.ImmutableArray), .. game];
     GameCompilationDescriptor.MetaDatas = [.. game, typeof(System.Text.Json.JsonTokenType), typeof(System.Collections.Concurrent.ConcurrentDictionary<,>), typeof(System.Dynamic.DynamicObject)];
     var c = new ScriptCompiler();
     var desc = new ModCompilationDescriptor();
+#endif
     desc.SetAssemblyBundle(new Keen.VRage.Library.Reflection.BundleInfo("GridForge", new Version(0, 0, 0, 0)));
     var scripts = Directory.GetFiles(args[1], "*.cs", SearchOption.AllDirectories).Select(f => new Script(Path.GetFileName(f), File.ReadAllText(f))).ToArray();
     // Reuse the installed parser and analyzers. This internal method can change with SE2 updates.

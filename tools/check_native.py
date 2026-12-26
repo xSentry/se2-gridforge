@@ -30,7 +30,12 @@ def stage(case, destination):
         example = runpy.run_path(str(ROOT / "examples/threshold.py"))["threshold"]()
         if len(example.parts) != 33 or len(example.cells) != 1629:
             raise ValueError("Threshold geometry differs from the reference catalogue")
-        example.export(destination)
+        if case == "builder":
+            from gridforge import export
+
+            export("Threshold", [example], destination, target="builder")
+        else:
+            example.export(destination)
         if case in ("spawn", "reload"):
             source = (probes / "ThresholdProbe.cs").read_text(encoding="utf-8")
             token = "GF-" + ("Reload" if case == "reload" else "Threshold") + "-Offline"
@@ -45,13 +50,17 @@ def main():
     parser.add_argument("game", type=Path)
     parser.add_argument(
         "--case",
-        choices=["build", "catalog", "threshold", "spawn", "reload"],
+        choices=["builder", "build", "catalog", "threshold", "spawn", "reload"],
         default="threshold",
     )
     parser.add_argument(
         "--probe-only", dest="case", action="store_const", const="catalog"
     )
+    parser.add_argument("--playtest", action="store_true")
     args = parser.parse_args()
+    dll = (
+        COMPILER / "bin/Release/net10.0-windows/Compiler.dll" if args.playtest else DLL
+    )
     binary = args.game.resolve() / "Game2"
     if not (binary / "Game2.Simulation.dll").is_file():
         parser.error("Missing retail Game2 directory")
@@ -59,11 +68,13 @@ def main():
         folder = Path(work)
         if args.case == "build":
             cmd = ["dotnet", "build", COMPILER, "-c", "Release", f"-p:GameDir={binary}"]
+            if args.playtest:
+                cmd.append("-p:Playtest=true")
         else:
-            if not DLL.exists():
+            if not dll.exists():
                 parser.error("First run --case build")
             stage(args.case, folder)
-            cmd = ["dotnet", DLL, binary, folder]
+            cmd = ["dotnet", dll, binary, folder]
         manifest = fingerprint(folder)
         subprocess.run(cmd, check=True, timeout=max(0, 9 - (time.monotonic() - start)))
     print(
