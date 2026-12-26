@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased · 0.1.0.dev1
+
+- Added all proper rotations, mount cells, versioned catalogue comparisons and delayed grid placement.
+- Added multi-root interchange, JSON Schema, seeded industrial plans, engineering scenarios and bounded overlap proposals.
+- Added interactive preview, static drawings, section controls and source-row mapping.
+- Split compiler checks into bounded cases. Replaced real-time launch testing with offline checks and replay validation.
+- Preserved the original placement aliases and single-root shorthand. New tooling uses the [contract guide](docs/contract.md) and [native workflow](docs/native.md).
+
 ## Unreleased · 0.1.0.dev0
 
 - Extracted Python plans, eight poses, grid checks, building patterns and a mirrored vehicle axle.

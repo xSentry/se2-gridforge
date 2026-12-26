@@ -2,7 +2,7 @@
 
 ## Origin and scope
 
-Read-only reference was Sentry’s Hostile Frontiers at 6a46b75. The internal tool began with catalogue and doorway work in 3f2ec5b. Later changes added reload and traversal checks (4bdb576), terrain approaches (9029a3e), damaged dynamic grids (19b40fc) and regional multi-root generation (6464db3). The parent mod retains its own implementation and can compare generated calls before any future migration.
+Read-only reference was Sentry’s Hostile Frontiers at 6a46b75. The internal tool began with catalogue and doorway work in 3f2ec5b. Later changes added reload and traversal checks (4bdb576), terrain approaches (9029a3e), damaged dynamic grids (19b40fc) and regional multi-root generation (6464db3). The parent initially retained its implementation. It now consumes the standalone library as recorded below.
 
 | Source area | Extracted | Deliberately left in the host |
 | --- | --- | --- |
@@ -41,4 +41,14 @@ The original layout comparison was a one-time extraction audit. Only the doorway
 
 A fresh single-branch clone built the Python wheel and installed it offline into a new CPython 3.10.6 environment. All 16 tests passed under isolated Python, including four synthetic checks of native evidence. The catalogue probe passed the retail compiler in the clone. The expanded Threshold probe also compiled against the existing local export during development.
 
-With SE2 already running, the [live runner](native.md) rejected launch before staging a world. The waiting command was cancelled at the user's request. No standalone game process or save was created. Fresh extraction, spawn, visual inspection, power switching, reload and cleanup after a live run remain unverified. Resume from the clean-checkout instructions in the native guide.
+With SE2 already running, the [live runner](native.md) rejected launch before staging a world. The waiting command was cancelled at the user's request. No standalone game process or save was created. Fresh extraction, spawn, visual inspection, power switching, reload and cleanup after a live run remain unverified. That launch path is historical and has been retired.
+
+## Offline roadmap and consumer verification · 0.1.0.dev1
+
+- Forty-seven Python tests exercised schema 1, all proper poses against independently reconstructed axes, mount patches, geometry, deterministic source, CLI repairs, route and damage counterexamples, preview coordinates, component construction and replay checks. No external game data needed.
+- The existing local 361-entry catalogue produced a seeded two-root industrial project (seed 23, 198 placements). Declared checks and opposing mount directions passed. Its custom namespace export compiled against 4.1.1.97. The generator made no measured power claim.
+- The retail compiler accepted the revised catalogue callback, unmodified Threshold export, spawn and reload callbacks, and an isolated blueprint validator call. These cases do not start a game.
+- An independent agent queried the door and deliberately placed Threshold row 32 over row 31. Applying the suggested correction recovered 33 blocks and 1,629 cells. Both generated files carried the chosen namespace. Follow-up fixes covered extreme ratings, source indices across roots and the installed command set.
+- Static front and isometric proxy views were visually inspected. A Node simulation exercised viewer controls with a mock canvas. No real browser interaction or current in-game visuals were verified.
+- Hostile Frontiers b1af0fa adopted the library. Its complete offline suite passed all twelve groups in 7.31 seconds. A separate consumer copy without a sibling source tree reproduced all regional source files, duties, Relay, Rime and Mule from the installed wheel. Local previews for twelve sites, both vehicles and the berth round-tripped without overlaps or disconnected direction graphs.
+- Only one retail build was available. No game, player world, asset redesign or publication was involved. Outstanding gates are listed in the [roadmap](../ROADMAP.md).

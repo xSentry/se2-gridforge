@@ -2,6 +2,22 @@
 
 The first alpha should answer one question. Can a developer with a licensed installation start from a clean checkout, build a local catalogue and spawn a checked doorway without another mod or private instructions? [Current evidence](docs/evidence.md) covers offline generation and compilation. Each milestone below requires its own verification.
 
+## Implementation ledger · 0.1.0.dev1
+
+This snapshot implements the offline features across the roadmap. Version numbers below represent acceptance gates. They are not shipped releases.
+
+| Gate | Available now | Evidence still required |
+| --- | --- | --- |
+| 0.1 | Wheel, Python, CLI, skill, compiler, catalogue join, example and replay checker | Fresh catalogue, usable powered doorway, reload, distribution decision |
+| 0.2 | All 24 rotations, versioned snapshots, mount cell ingestion and opposing-contact graph | Real cell coordinates, rotated attachment and native split trials |
+| 0.3 | [Interactive preview](docs/preview.md), four SVG views, cutaways and JSON mapping | Browser acceptance and same-revision native comparisons |
+| 0.4 | [Routes, service access, vehicle sweeps, failure graphs and declared power](docs/engineering.md) | Calibrated dimensions and controlled native observations |
+| 0.5 | [Seeded components](docs/components.md), parked chassis and authored checks | Fresh driving, entry and maintenance verification |
+| 0.6 | Temporary compilation stages, capture callbacks, archive identity checks and [exchange decision](docs/blueprints.md) | Accelerated native setup through cleanup within the time budget |
+| 1.0 | [Contract 1](docs/contract.md), schema, migration policy, independent walkthrough and production consumer | Second engine build, stability history, release and rights review |
+
+Each test includes startup and teardown in its 12-second limit. Current retail cold startup alone exceeds that limit. The earlier real-time runner is retired. Retain the live gates without scheduling a launch.
+
 ## 0.1.0 · First public alpha
 
 **Goal.** Support one documented Windows retail build and one small end-to-end example. Treat dynamic and multiple roots as experimental until separately verified.
@@ -14,9 +30,9 @@ The first alpha should answer one question. Can a developer with a licensed inst
 | Agent and human onboarding | Follow the README and skill independently from a fresh checkout. Resolve one invalid placement from JSON alone. Document catalogue location, project loading and cleanup on failure |
 | Distribution | Resolve [licensing questions](docs/distribution.md), choose a licence and channels, audit archive and wheel, record exact supported versions, publish only after explicit authorization |
 
-**Order and dependencies.** First prove the standalone probe and SDK provisioning with exclusive use of a disposable game session. Then freeze the catalogue and generated sources for the doorway pass. Repeat the documented sequence on a clean environment. Review rights in parallel. Require checkpoint evidence and zero leftover owned test worlds.
+**Order and dependencies.** First demonstrate a permitted focused probe within the time limit. Then freeze the catalogue and generated sources for the doorway pass. Repeat the documented sequence on a clean environment. Review rights in parallel. Require checkpoint evidence and zero leftover owned test worlds.
 
-**Risks.** Parser changes, partial joins, callback registration, transient spawn success, game updates and uncertain distribution rights can each block alpha. Keep the candidate private if any required gate is open. Defer a general launcher, full rotations, previews, physics predictions, procedural layouts and blueprint support.
+**Risks.** Parser changes, partial joins, callback registration, transient spawn success, game updates and uncertain distribution rights can each block alpha. Keep the candidate private if any required gate is open. Keep previews and generation experimental until their later acceptance gates. Defer a general launcher, physics predictions and blueprint writing.
 
 ## 0.2 · Geometry and compatibility
 

@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `tools/probes/Catalog.cs` | Native prefab definitions → local log | Read inclusive pivot bounds and mount group directions |
 | `src/gridforge/catalog.py` | Log plus Armors and Blocks server definitions → JSON | Join by prefab GUID and retain relative filenames |
-| `plan.py` | Catalogue and ordered placements → occupied cells | Rotate about pivots, reject overlaps, flood fill each root |
+| `plan.py` | Catalogue and ordered placements → occupied cells | Rotate about pivots, reject overlaps, join face-adjacent boxes |
 | `patterns.py` and `vehicle.py` | Plan and dimensions → more placements | Reuse the same checked placement path |
 | `export.py` | Plans → partial class and packaged runtime | Validate roots, emit in caller order and set the namespace |
 | `runtime/Forge.cs` inside the package | Session, world transform and block calls → native entity | Resolve server prefabs, paint, set progress and build one root |
@@ -29,7 +29,13 @@ Catalogue entries map the exact server filename stem to `prefab` (GUID), `min` (
 
 For each output axis select the corresponding input axis. If its inclusive interval is [m, m+n−1], the rotated minimum is m for a positive axis and 1−m−n for a negative axis. Subtract that minimum from the requested lower cell to obtain the native pivot. The orientation test independently reconstructs right as forward cross up and transforms every corner of an asymmetric block.
 
-`parts` stores placements in insertion order. `cells` maps a tuple to its part index. `progress` stores incomplete indices. Treat these and the loaded catalogue as read-only. A rejected `put` leaves state intact. Compound helpers may have placed earlier blocks before a failure, so rebuild from the input after editing. Flood fill uses six face neighbours and visits occupied cells in linear time. It treats the entire bounding box as solid.
+`parts` stores placements in insertion order. `cells` maps a tuple to its part index. `progress` stores incomplete indices. Treat these and the loaded catalogue as read-only. A rejected `put` leaves state intact. Compound helpers may have placed earlier blocks before a failure, so rebuild from the input after editing. A disjoint-set pass joins placements by probing positive exterior faces. Each box is internally connected. Edge and corner contact leave components separate. Occupancy memory scales with total box volume.
+
+The eight aliases above retain their original meaning. The other sixteen rotations use Forward_Up direction pairs such as `Right_Down`. Enumerate the exact keys using `gridforge poses`. The generator keeps only signed permutations with determinant +1. Opposing mount directions use the same signed axes as pivots. Per-face patches, when available, are arrays of pivot-relative integer cell triples under `mounts`. A contact can be blocked, possible or geometrically confirmed. Incomplete construction keeps compatible contacts uncertain.
+
+## Editor and analysis pipeline
+
+[Schema 1](docs/contract.md) bridges the library, agent commands and [procedural components](docs/components.md). The [engineering model](docs/engineering.md) evaluates declared openings and clearance volumes without changing plan geometry. [Preview](docs/preview.md) can retain collisions in separate diagnostic roots and maps them back to input rows. The host can copy the package runtime into its simulation assembly and inject individual methods with `from gridforge.export import method, runtime_source`. The shared runtime supports late placement through `SpawnAt`.
 
 ## Reuse and export
 
