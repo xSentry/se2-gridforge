@@ -25,6 +25,40 @@ The links below are visual references. Observations refer to cover images. Perfo
 | [Latitude](https://steamcommunity.com/sharedfiles/filedetails/?id=3861063480) and [LMTV](https://steamcommunity.com/sharedfiles/filedetails/?id=3796577122) | The window band and wheel openings read immediately. A plain cargo box works because the cab, chassis and exposed gear have distinct depths. | Locate axles and stance first. Step the cab forward of a detachable load, recess a dark sill and use the gap for a service step. Test both sides, cab sightline and tailgate. |
 | [Alpha Station](https://steamcommunity.com/sharedfiles/filedetails/?id=3860324962) and [Vulcan Station](https://steamcommunity.com/sharedfiles/filedetails/?id=3793326276) | One station narrows in stages below a broad crown. The other stretches above a void on discrete supports. Both have a visible structural order. | Choose a vertical hub or a lateral span to fit the approach. Separate public and utility volumes with an open throat. Carry the main load down through piers or back into a spine. Draw the underside before furnishing the roof. |
 
+### What survives a change of scale
+
+These additional covers appeared in the first three pages of the [SE2 top-rated Workshop list](https://steamcommunity.com/workshop/browse/?appid=1133870&browsesort=toprated&section=readytouseitems) during this review. The list changes. It includes props and mods as well as grids. Use it to find examples, never as proof of performance or a universal style preference.
+
+| Compare | Visible relationship | Test it on a new design |
+| --- | --- | --- |
+| [P.U.P. Scout One](https://steamcommunity.com/sharedfiles/filedetails/?id=3767882563) and [CV-11](https://steamcommunity.com/sharedfiles/filedetails/?id=3763396898) | The roof, dark windscreen and lower lamp band run across the cab. The body steps back above the wheels. | Cover the cargo area. Can you still read the face at tyre height? Look out from the seat before extending the visor. Shorten it if it hides the approach. |
+| [Rebar](https://steamcommunity.com/sharedfiles/filedetails/?id=3763508197) and [TOAD](https://steamcommunity.com/sharedfiles/filedetails/?id=3651167222) | A continuous painted lip groups several smaller mechanical parts. The outer profile stays simple across a dense undercarriage. | Fit a strip above a wheel bank or landing gear. Terminate it against a brace, cut it at moving joints and inspect from below. |
+| [VTOL Shuttle](https://steamcommunity.com/sharedfiles/filedetails/?id=3759515974) | Two large round openings interrupt a compact shell. The small illuminated equipment is gathered on a lower ledge. | Cut machinery into a shoulder. Leave room for thrust and service. Check whether the opening still reads at an oblique angle. |
+| [Polis-1](https://steamcommunity.com/sharedfiles/filedetails/?id=3438948225), [Darkspot Hangar](https://steamcommunity.com/sharedfiles/filedetails/?id=3488585509) and [Rioku Labs](https://steamcommunity.com/sharedfiles/filedetails/?id=3824365708) | Perimeter lamps outline a working floor. Repeated ceiling frames lead to a brighter destination in the narrow aisle. | Draw a path of light on the threshold, the turn and the task. Switch the lamps off in the preview. Keep the route readable by shape and contrast alone. |
+
+## Turn a reference into an edit
+
+Take notes before opening the block catalogue. Pick one formal relationship and a different reference for the working interface. Describe each in the player's language. “The wing ends turn up above a flat centre” can be tested from the front. “Sleek” gives the builder no way to detect a miss. Preserve the differences between a clean passenger car and an exposed industrial machine.
+
+1. **Draw sections through the machinery.** Write a short table of longitudinal position, half-width, floor, shoulder, roof and reserved opening in cells. For a station, take one section along the route and one across the load. Locate the biggest change in each. Move one section before adding a row of smaller blocks.
+2. **Build a short sample of the hardest join.** Include a flat, a slope, its corner, the matching inverted corner and the return on the other face. Place both hands next to a real window, engine or lamp. Render an oblique view and its reverse. Save the exact kinds and pose pairs. Half slopes and full slopes can face different ways under the same pose. Occupied boxes hide that mistake.
+3. **Carry a line through depth.** Let one large surface meet a setback, a reveal and a smaller facing. For example, end a roof on projecting eaves, inset the glass, then bring the sill back out to meet the pier. Continue one of those edges around the corner. Use a darker value where the surface actually recedes. Resolve both ends of a band before repeating it.
+4. **Give the eye a rest.** Keep one uninterrupted field beside the busiest group. Tie the group to a task, joint, power source or moving part. A repeated detail should stop or change spacing at a structural break. Try removing every second mark. Keep the quieter version if the function survives.
+5. **Run a critique after each change.** At thumbnail size, read the working end without the title. At normal distance trace the load to a support. At player height look through glass, approach a control and turn back. In a separate test scene, put two rows of contrasting posts outside the swept lane and a target beyond the stopping point. Verify you can see both edges and the target through the windscreen. An empty sky is a poor sightline test. Record the camera, observed defect, proposed edit, protected feature and result. Keep the last passing plan. A new light angle can expose a problem but cannot count as a geometry fix.
+
+When a separate reviewer is available, show the images before the rationale. Ask them to identify the front, purpose, entry and weakest junction. If the readings differ, change a physical cue and retest. End when the previous defect is resolved in both the matched camera and a second view, clearances survive and a second detail pass adds no readable information. State unresolved observations.
+
+### Diagnose a weak render
+
+| Symptom | Next edit | Check again |
+| --- | --- | --- |
+| Good top view, plank in profile | Move a major mass vertically. Align the break with a window, engine or load transfer. | Side, belly and berth height |
+| Stripe breaks into diamonds along a sweep | Run the main plane in one colour. Move the accent to a root or a terminal cap. | Top and low grazing view |
+| Stairs down the cheek or teeth along a fin | Pair corners with inverted corners at the change in section. Keep a solid trailing band and slope its end once. | Follow one continuous highlight under a second sun angle |
+| Wheels dwarf the cockpit or fenders look like wings | Raise the cab, recess the glazing, shorten the outermost fender strips and turn the fender into the tank supports. | Front, driver and both steering extremes under compression |
+| Bridge looks like a sign on a post | Add depth along the approach with a service wing. Repeat the roof bevel at the smaller kiosk and preserve the opening between them. | End elevation, arrival and reverse route |
+| Door opens onto visual clutter | Align the working face to the aperture and simplify the area around the control. | Same standing point with shut, half-open and open panels |
+
 ## Develop the chosen shape
 
 **Ships.** Sketch widths and heights at the nose, canopy, payload, engine shoulder and stern in cells. For a sample low courier, try widths of 4, 10, 14, 26 and 18. Place the actual cockpit and largest machinery first. Trace the underside, engine exit and docking line. Carry a single bevel through adjacent sections with compatible slope, corner and transition blocks. Verify handedness in SDK images from both sides. A full flight brief also needs control authority, all required thrust directions, energy or fuel, loaded mass, landing and exhaust allowances. Keep unverified capabilities explicit.
@@ -36,6 +70,25 @@ The links below are visual references. Observations refer to cover images. Perfo
 **Interiors.** Start at eye height. Show the next action from the threshold. Give controls a standing space and power equipment a removal path. Repeat a bay spacing until a decision point interrupts it. Leave an uninterrupted patch behind a panel so its outline survives. Place light at the action, not in every available socket. Inspect the closed and disabled cases. A cutaway cannot tell you what the doorway hides.
 
 **Finish.** Give the hull a broad quiet field, recesses a darker value and the accent a job. Follow the seam around a corner and end at a joint. Group vents, fasteners, status lights and warning marks at a functional interface. Change surface depth before adding another paint. Look at the back, belly, roof, supports and hand-off between modules. Remove a detail cluster. If orientation and function read as well without it, keep that space calm. A clean civilian vehicle and a battered refinery should have different levels of exposed machinery.
+
+## Run the studies
+
+With the catalogue configured, use a fresh directory per run. In a managed project, use `.gridforge/venv/Scripts/python.exe` and `.gridforge/examples/` for the generators, passing `--catalog <file>` explicitly. Use the wrapper for GridForge commands. Keep generated images local.
+
+```powershell
+python examples/dart.py local/dart.json
+python examples/marmot.py local/trucks
+python examples/beacon.py local/stations
+gridforge render local/dart.json --look -0.5 6 6 -0.5 4 -20 --output local/pilot
+gridforge render local/trucks/Marmot.json --steer 20 --compression 1 --output local/turn
+gridforge render local/stations/Meridian.json --look 1 6 0 20 5 0 --door-open 1 --output local/kiosk
+```
+
+- **Dart** carries nine jets, three batteries, a cockpit, gyros and a belly locker. The first wing looked clean from above but the cheek had steps. In [the generator](../examples/dart.py), each two-cell rise or outward step moves the cheek two cells aft along `z = x + y - 3`. Opposite corners close the return. Wing stripes broke up at the diagonal, so red moved to the fin caps, roots and spine. Check the lateral plume slots from below before widening a fin.
+- **Marmot** compares a vertical tank, a raised cab and a low saddle in `tenders.png`. [The final tender](../examples/marmot.py) keeps the raised seat, binds the tank with two hoops and tucks a service run under each. The wider step reached a tyre at 20° steering and one cell of compression. The revised step gives up tread area to keep both locks clear. Inspect `wheel_contacts` and the rear coupling.
+- **Meridian** develops the off-centre Boom in `beacons.png`. The bridge left a good front opening but almost vanished from the side. [The revised exchange](../examples/beacon.py) puts utility rooms along the crossing and a small roof over the public stop. The price is extra depth. Try `--look 0 6 -58 12 9 -3` on arrival. Close the kiosk in both the image and a copy of the route scenario. The public task should fail while the battery stays accessible. The gallery needs a separate crew access design.
+
+Run [mobility checks and negative cases](mobility.md) for Dart and Marmot. Inspect [render states](render.md) and [route checks](engineering.md) separately. Keep the exact mass, speed, lighting and poses with the review.
 
 ## Worked review
 

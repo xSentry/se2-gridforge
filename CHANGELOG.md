@@ -2,6 +2,8 @@
 
 ## Unreleased · 0.1.0.dev1
 
+- Added [Dart, Marmot and Meridian](docs/design.md#run-the-studies), a critique workflow and SDK-based [mobility checks](docs/mobility.md). Added local lighting, layered glazing, armor tile sets, sliding door positions, corrected wheel attachments and tyre contact diagnostics to the offline renderer. Refresh managed projects with the original setup flags to install the new guidance and examples.
+
 - Added matched-scale silhouette comparison, an optional [Mod SDK renderer](docs/render.md) with arbitrary angles and perspective cameras, and a [design workflow](docs/design.md) with four courier studies. Existing projects can opt in by refreshing setup with the render dependencies and `--sdk`.
 
 - Added local agent installation, four-view PNG inspection, shift scenarios and timeline replay.

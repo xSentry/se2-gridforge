@@ -9,7 +9,7 @@
 
 Give a coding agent a building brief. GridForge lets it compare silhouettes, render **Space Engineers 2** blocks from the local Mod SDK, inspect a cutaway and revise the design **without launching the game**. The same tools work from Python or the command line.
 
-[Design guide and Workshop studies](docs/design.md) · [Set up the optional SDK renderer](docs/render.md)
+[Design guide and Workshop studies](docs/design.md) · [Set up the optional SDK renderer](docs/render.md) · [Check flight and driving](docs/mobility.md)
 
 [Agent setup](#work-with-an-agent) · [First project](#build-your-first-project) · [Mod integration](docs/integration.md) · [Verification](docs/evidence.md) · [Roadmap](ROADMAP.md)
 
@@ -32,6 +32,8 @@ Read .agents/skills/gridforge/SKILL.md and use GridForge from the mod root.
 Build a freight checkpoint with a public loading bay, a restricted control
 room and a parked utility vehicle. Keep the vehicle clear of the entrance.
 Compare three distinct silhouettes with the same payload and routes.
+Check the truck with the wheels turned both ways under compression.
+Run a loaded drive estimate and repeat with low traction.
 Develop the strongest one and explain its trade-off. Show the approach
 at eye height and the weakest view before and after revision. Use the SDK
 renderer when available. Check walking, battery access and vehicle exit.
@@ -66,7 +68,8 @@ The editable blueprint is **GridForge JSON**. Your agent can also write Python l
 
 | I want to… | Start here |
 | --- | --- |
-| Develop a ship, rover or station silhouette | [Design guide](docs/design.md) and [courier alternatives](examples/courier.py) |
+| Build a ship, rover or station | [Design studies](docs/design.md#run-the-studies), [Dart rescue cutter](examples/dart.py), [Marmot tender](examples/marmot.py), [Meridian exchange](examples/beacon.py) |
+| Estimate loaded braking, thrust, traction and power | [Offline mobility checks](docs/mobility.md) and [wheel and door poses](docs/render.md#inspect-a-change-of-state) |
 | See the actual cockpit, slopes, wheels and paint | [Studio renders and eye-level cameras](docs/render.md) |
 | Generate a site with a parked vehicle | [Seeded layouts and component options](docs/components.md) |
 | Place each block myself | [Python example](#author-a-plan-in-python) and [Threshold, a powered doorway](examples/threshold.py) |

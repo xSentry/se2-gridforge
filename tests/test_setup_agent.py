@@ -54,7 +54,15 @@ class ProjectSetup(unittest.TestCase):
         self.invoke("inspect", "plan.json", "--output", "review")
         self.invoke("compare", "plan.json", "--output", "choices.png")
         self.assertTrue((self.project / "choices.png").is_file())
-        for name in ("docs/design.md", "docs/render.md", "examples/courier.py"):
+        for name in (
+            "docs/design.md",
+            "docs/render.md",
+            "docs/mobility.md",
+            "examples/courier.py",
+            "examples/dart.py",
+            "examples/beacon.py",
+            "examples/marmot.py",
+        ):
             self.assertEqual(
                 (self.managed / name).read_bytes(), (ROOT / name).read_bytes()
             )

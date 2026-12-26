@@ -17,13 +17,29 @@ Identify approach direction, gate, work position, maintenance side and exit. Res
 
 Run `gridforge poses` and `gridforge schema`. Use `gridforge query <substring> --face Up` for exact keys, including trailing spaces. Compare versions with `gridforge diff old.json new.json`. Check the active environment and tool version if commands are missing.
 
-## Design before detailing
+## Design and critique in passes
 
 Read `.gridforge/docs/design.md` and `.gridforge/docs/render.md` in a managed project or `docs/design.md` and `docs/render.md` in the checkout. For a new design, translate the brief and references into an identifiable unpainted silhouette, a structural rule, the largest deliberate gap and the first place the player should look. Name the worst viewing angle. Keep the payload, clearances and player task fixed.
 
 Build three different arrangements of the main volumes before finishing one. Compare existing and revised plans for a focused edit. Run `gridforge compare local/a.json local/b.json local/c.json --output local/choices.png` and **open the PNG**. Read the silhouettes before colour. A new seed, stripe or tiny antenna rarely changes the design. Say what wins and what each alternative sacrifices. Revise the weakest view with a structural change, then use slopes, corners, recesses, service detail and restrained colour to reinforce it. Keep working faces legible and large surfaces quiet. Respect a user-specified shape or scope.
 
-With the optional renderer configured, run `gridforge render local/winner.json --output local/mesh-01`. Inspect the eight views and `render.json`. Use `--root` for small vehicles. Repeat `--view 35 22 --view 145 22` for matched comparisons and `--look 0 4 36 0 3 23` with actual eye and target cells for the player approach, work and exit. Look for wrong slope direction, floating details, blocked windows, wheel clipping and unfinished backs. Repair visible misses, repeat the cameras, and keep before/after evidence. Explain any unresolved fallback. Never call a box preview a mesh render or an SDK render an in-game screenshot.
+For each reference, describe one visible relationship you can test in two views. For example, the roof of a truck projects beyond its glass, but stops before the wheel arch. Adapt that relationship to the new payload. Reserve the actual cockpit, machinery, power, exhaust or suspension space **before** choosing the silhouette. Make a short test assembly for an unfamiliar slope family or a glazed corner. Check both hands on the mesh before repeating it.
+
+With the optional renderer configured, run `gridforge render local/winner.json --output local/mesh-01`. Open the eight views and `render.json`. Use `--root` for a small vehicle, then include its surroundings. Repeat `--view 35 22 --view 145 22` for matched comparisons and `--look 0 4 36 0 3 23` with actual eye and target cells for the player approach, work and exit.
+
+1. **Read the shape before the explanation.** At thumbnail size identify the working end, what carries the load and the main gap. Compare the weakest elevation to the reference relationship. If an independent reviewer is available, show the unlabeled views first. Record the visible miss, the change to test and the feature to protect.
+2. **Resolve one junction at full size.** Trace a highlight from a major plane across the bevel into its end cap. Inspect the opposite side and underside for steps, slits and sawteeth. Use one solid band with a terminal slope, or connect slopes with matched corners and inverted corners. Wrap a second, smaller junction in the same way. Give a detail cluster a real joint or service recess and leave a quiet area beside it.
+3. **Test it in use.** Match the cameras, lighting and payload across edits. Check a second sun angle and `--lamps-off`. Compare a door at `--door-open 0` and `1` from the same standing point. Check through glass from inside and out. Review wheels at both steering extremes under compression and read `wheel_contacts`. Undo a change that only looks better from one flattering camera or costs access. Keep the last passing version. Repeat until observed defects are fixed or a concrete limitation is documented.
+
+### Require operating evidence for mobile designs
+
+Read `docs/mobility.md` (under `.gridforge/` in a managed project). Declare loaded mass, environment, test speed, stopping room and power assumptions. Run `gridforge mobility` on the actual finished plan and again after any equipment or shell change. Inspect equipment indices, missing loads and the weakest braking axis. Test a failed battery, blocked exhaust or low traction. If the SDK or ratings are unavailable, list the unanswered checks. Never infer flight from the number of nozzles, driveability from an empty sweep or native function from a render.
+
+- **Ion craft** need a dynamic root, forward control, gyro torque, power and six clear thrust directions. Test the pilot sightline, cargo withdrawal, service side and deceleration toward the berth. Study `examples/dart.py`.
+- **Rovers** need powered mirrored axles, driver visibility, ground allowance and a route for departure and return. Pose wheels with `--steer 20 --compression 1` and the opposite sign, adjusted to the brief. Check steps and fenders. Study `examples/marmot.py`.
+- **Stations** need an identifiable arrival, a task visible on opening the door, an exit and independent service space. Test the closed case and the view back. Study `examples/beacon.py`. Distinguish reachable rooms from exterior shells.
+
+Explain unresolved fallbacks and distinguish proxy, SDK and in-game views. Keep independent review separate from self-review. Never present an offline estimate as measured movement.
 
 ## Choose a starting point
 

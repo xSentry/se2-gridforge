@@ -1,6 +1,20 @@
 # Extraction record
 
-## Offline design and SDK rendering
+## Offline design iterations with the 4.1.1.97 catalogue
+
+Three agents developed original layouts, each from three arrangements. GridForge generated the comparison boards, SDK mesh sheets, player-height views and occupied-volume inspections. Cross-review by other agents identified the dim hatch, long rear mudguards and ambiguous public turn. The final edits added a hatch border and canopy corners, shortened the fenders and extended the kiosk header. The lead agent inspected the revisions. The cross-review covered the preceding versions. No independent human or in-game comparison took place.
+
+| Study | Observed offline | Remaining uncertainties |
+| --- | --- | --- |
+| Dart, 792 placements | Nine ion jets, six force directions, eight cells of box clearance per nozzle, three batteries, six gyros. Assuming 36 t in zero gravity at 10 m/s, worst estimated stop 21.82 m sideways. Peak demand 3,750 against 4,800 available in SDK rate units. Disabling battery row 1 left a deficit of 550. | Actual mass, control authority, battery state, exhaust damage, access and flight |
+| Marmot, 612 placements | Three wheel pairs. At 30 t, 9.81 m/s², 1.25 m assumed tyre radius and 0.6 traction coefficient, ideal stop from 10 m/s was 8.49 m. A coefficient of 0.1 failed the 30 m limit. Earlier steps intersected sampled tyres. No sampled contacts remained at rest or ±20° with one cell of compression. | Terrain contact, turning radius, tyre slip, suspension travel, cab entry, tank transfer and driving |
+| Meridian, 464 placements | Two supported routes and three clearances passed. Closing the declared aperture blocked the kiosk task while preserving battery access. The same view showed the closed panels and exposed terminal, with a second open render omitting the 17 local lights. | Upper gallery access, utility connections, power, door operation and actual walking |
+
+All three passed the opposing-direction mount and declared engineering checks. The mobile layouts also passed the [straight out-and-back estimates](mobility.md) with additional marker roots. The seat cameras showed the central target and paired guide posts. Markers were temporary visual references. These calculations use author-supplied loaded masses and interpreted SDK units. No measured acceleration, mass or power is claimed.
+
+The renderer now reads armor tile tables and wheel attachment anchors, poses sliding panels and wheels, accumulates transparent layers and lights nearby surfaces. Local shadows, tile transform conventions and displacement remain limitations. Some indicator and plastic maps use fallback channels. Gyros remain at rest. See [renderer limits](render.md). No SE2 launch, compilation, spawning, publication or consumer migration was involved in this pass.
+
+## Initial offline design and SDK rendering
 
 On Windows with the local 4.1.1.97 catalogue, the installed Mod SDK and an offscreen OpenGL context, a geometry sweep resolved source models and loaded vertices for all 361 catalogue entries in four batches. This checked asset lookup and geometry loading. It did not render or visually approve every block. Visual bounds sometimes extend beyond or fall inside the solid placement boxes, particularly for moving assemblies. The renderer leaves the placement model unchanged.
 

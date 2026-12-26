@@ -56,11 +56,15 @@ def prepare(directory, catalog, sdk=None):
     for asset in (
         "examples/shift.json",
         "examples/courier.py",
+        "examples/dart.py",
+        "examples/marmot.py",
+        "examples/beacon.py",
         "docs/npc.md",
         "docs/preview.md",
         "docs/design.md",
         "docs/render.md",
         "docs/engineering.md",
+        "docs/mobility.md",
         "docs/components.md",
     ):
         target = directory / asset

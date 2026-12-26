@@ -15,7 +15,7 @@ python ..\se2-gridforge\tools\setup_agent.py . --catalog $catalog
 .\.gridforge\gridforge.cmd query SlidingDoor
 ```
 
-For [mesh and material previews](render.md), install the optional render extra first. Run setup with that Python and add `--sdk <absolute-sdk-folder>`. Repeat the flag on refresh. The [design guide](design.md), courier example and silhouette comparison work in both configurations.
+For [mesh and material previews](render.md), install the optional render extra first. Run setup with that Python and add `--sdk <absolute-sdk-folder>`. Repeat the flag on refresh. The wrapper also supplies this location to [mobility checks](mobility.md). The [design guide and example generators](design.md#run-the-studies) and silhouette comparison work in both configurations.
 
 | Project file | Purpose |
 | --- | --- |
