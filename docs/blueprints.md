@@ -212,28 +212,40 @@ For the [three-rotor beam](#joint-starting-positions), save this as `local/lift.
     {"base": [1, 1], "vertical_offset": [0, 0.1, 0]},
     {"base": [2, 0], "vertical_offset": [0, 0.1, 0]}
   ],
-  "supports": "pinned",
+  "profile": "smooth",
+  "collision": "sdk",
+  "supports": "rigid",
+  "drives": [
+    {"base": [0, 0], "stiffness_n_m": 10000000, "stiffness_nm_rad": 1000000},
+    {"base": [1, 1], "stiffness_n_m": 10000000, "stiffness_nm_rad": 1000000},
+    {"base": [2, 0], "stiffness_n_m": 20000000, "stiffness_nm_rad": 1000000}
+  ],
   "loads": [{"grid": 1, "mass_kg": 900, "center_m": [0.75, 0.625, 0.125]}]
 }
 ```
 
-Open `replay.html` locally to play, scrub, orbit or zoom. The replay shows catalogue boxes and sampled poses. Read `motion.json` for interval times, zero-based block pairs, shaft labels, speed violations, grid transforms, reactions and peak demands. The command reports findings even when a scenario fails. Inspect `summary.review_required`, coverage and any conflict before relying on the result. A conflict at the first pose yields only JSON.
+Open `replay.html` locally to play, scrub, orbit or zoom. The replay shows catalogue boxes and sampled poses. Select a timeline mark to jump to the nearest sampled pose. Salmon marks indicate contacts under load. Read `motion.json` for interval times, zero-based block pairs, shaft labels, speed violations, grid transforms, reactions and peak demands. The command reports findings even when a scenario fails. Inspect `summary.review_required`, coverage and any conflict before relying on the result. A conflict at the first pose yields only JSON.
 
 ### Timing and clearance
 
 - Each track has an original `[grid, block]` motor address and one of `angle` in degrees, `extension` or `vertical_offset` in metres. Use an array of equally timed values or `"full"` to sweep the allowed range once. An unrestricted rotor sweeps 0 to 360 degrees. Untracked properties retain their imported settings. The first key defines the initial simulated pose.
-- Set optional `start` and `end` times in seconds per track. Values interpolate linearly, hold outside the window and can reverse. To test a lag, add `"start": 0.25` to the last track. All tracks use the same clock. Requested rates beyond installed angular or piston speed limits are flagged in rad/s or m/s. The simulation follows the requested timing. Offset changes are geometric inputs without an assumed motor speed.
+- Set optional `start` and `end` times in seconds per track. The default `"profile": "linear"` holds outside the window and changes speed instantly at keys. Use `"smooth"` for quintic moves that stop at each key with zero acceleration. Peak speed rises to 1.875 times the segment average. Set `delay_s` on a drive to delay both its tracks. An explicit end shifts too and must still fit. An omitted end stays at the scenario duration. All tracks use the same clock. Requested rates beyond installed angular or piston speed limits are flagged in rad/s or m/s. The simulation follows the requested timing. Offset changes are geometric inputs without an assumed motor speed.
 - Static grids stay fixed. By default grids without incoming motors are fixed too. Supply `fixed` to choose supports explicitly. Each remaining floating assembly anchors its first grid. The solver checks loop closure at each sampled pose and stops at a detected conflict. The default 32 intervals are supplemented with key times and intervals of at most 5 degrees or 0.1 m per track. Increase `steps` for finer synchronization and load sampling.
-- The sweep checks between poses. With fixed orientation it intersects projected overlap times. For rotating boxes it bounds corner travel between endpoints and subdivides ambiguous intervals up to six levels. A collision denotes proxy overlap. Rotating event times bracket the observation. Unresolved intervals require inspection. A short event can occur between replay frames.
-- Mating pairs are exempt. Shafts use the full piston cross-section and are checked against other blocks, including blocks on their own grid. Rounded hinge parts, slopes and hollow shapes can trigger conservative box hits. This tests the requested path, not every combination of independent axes. It cannot prove mesh clearance, simulate impacts or certify operation in SE2.
+- The default `"collision": "auto"` uses NumPy and local SDK data when available. `collision_sources` identifies each kind. Use `"sdk"` to reject any box fallback or `"boxes"` for a dependency-free coarse sweep. Fallback boxes trigger review. The SDK reader supports rigid box, cylinder and convex glTF primitives, selected Havok TAG0 20230100 convex bodies, moving piston stages and convex envelopes of armour plates. It retains separate bodies around openings. Rounded skins, cylinders and plate envelopes are conservative approximations. The replay draws boxes in every mode.
+- For linear translation the sweep intersects projected overlap times. For rotation and easing it bounds travel between poses, tightens direct hinge arcs in the base frame and subdivides ambiguous intervals up to six levels. Events for curved motion bracket observations. Short events can fall between replay frames. Inspect unresolved intervals. The sweep excludes paired bearings and each shaft's own endpoints. It tests other blocks, including the shaft's grid. Box mode uses the base cross-section for shafts.
+- Run separate scenarios for independent paths, actuator delays and reversals. The command checks the prescribed path. Closure, load peaks and deformed contacts are sampled. A speed limit or overload warns without clipping the motion.
 
 ### Load assumptions
 
-Omit `loads` for geometry alone. Load estimates require NumPy, included in the render extra. Supply the total mass including contents and local centre of mass in metres for each free grid. Default world gravity is `"gravity_m_s2": [0, -9.81, 0]`. Use `"supports": "pinned"` for point reactions without moments or `"rigid"` (default) to allow joint moments.
+Omit `loads` for geometry alone. Load estimates require NumPy, included in the render extra. Set `"loads": "auto"` to estimate free-grid masses using the installed minimum mass and density curves, catalogue cell counts and inventory quantities times item mass. Contents act at block centres. Hollow or partial blocks, fuel and construction state can change actual mass. Inspect `resolved_loads` and `inertia_kg_m2` in the report.
 
-At each sampled pose the solver balances force and moment on each free grid. Redundant systems use the minimum-norm solution with a 1 m reference arm for moments. Reactions are world forces on the head and opposite forces on the base. Shares are signed contributions against each grid's own weight. A grid supporting additional loads can exceed 100%. An unbalanced result means the chosen support model cannot sustain the stated loads.
+For measured loads, specify each free grid's total mass including contents and local centre in metres. Optional `inertia_kg_m2` is a diagonal triple or symmetric 3×3 tensor about that centre in grid axes. Otherwise the solver distributes mass across solid catalogue boxes by volume. Default world gravity is `[0, -9.81, 0]` m/s². Set `gravity_m_s2` explicitly for space or a different orientation.
 
-Axial piston force and hinge or rotor torque are compared with configured drive limits when available and installed maxima. A null limit means the saved drive limit is unknown. A balanced result does not establish bearing capacity. Load sharing depends on the assumed supports and masses. The model omits inertia, friction, compliance, controller lag and contact forces. It does not derive actual mass or stiffness from block geometry.
+The solver propagates linear and angular accelerations, including centripetal, Coriolis and gyroscopic terms. Linear key jumps exclude impulses. Reactions are world forces on the head and opposite forces on the base. Weight fractions may exceed 100% as a grid accelerates or carries another grid. Rigid supports carry forces and moments. Pinned supports carry forces alone. Review unbalanced cases and unconstrained degrees of freedom (`free_modes`) even when the forces balance.
+
+Without stiffness, redundant reactions use a minimum-norm solution with a 1 m moment arm. For elastic sharing supply positive translational stiffness on every joint and rotational stiffness on every rigid support as in the example. The solver minimizes spring energy and rechecks contacts at the displaced poses. `peak_deflection_m` measures grid-origin translation. `load.contacts` lists all overlaps in the deflected pose. Compare these with rigid events. This small-deflection calculation assumes isotropic springs. It does not feed contact forces back into the trajectory.
+
+Optional drive `friction` is sliding resistance in N or Nm and `viscous` adds resistance per m/s or rad/s. Both default to zero. Signed power uses the commanded piston or angular speed. Rotor offsets are geometric inputs. Compare demand against saved drive limits and installed maxima. A null saved limit means unknown. Bearing capacity, static friction, actuator control and impact response still require independent checks.
 
 ## Edit an existing blueprint
 

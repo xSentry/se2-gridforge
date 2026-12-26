@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 from ._assembly import joint_turn
+from ._dynamics import derivative, estimate, settings, tensors
 from ._edit_geometry import placement
 from ._edit_links import motors
 from ._joints import IDENTITY, solve
@@ -103,6 +104,11 @@ def mechanisms(edit):
 
 def schedule(joints, data):
     duration = number(data["seconds"], "seconds", 1e-6, 86400)
+    drives = settings(data.get("drives", []), joints)
+    profile = data.get("profile", "linear")
+    if profile not in ("linear", "smooth"):
+        raise ValueError("Expected linear or smooth profile")
+    smooth = profile == "smooth"
     tracks = data["tracks"]
     if not isinstance(tracks, list) or not tracks:
         raise ValueError("Supply at least one motion track")
@@ -134,7 +140,15 @@ def schedule(joints, data):
             raise ValueError("Duplicate or incompatible motion property")
         lo, hi = joint.limits[name]
         start = number(row.get("start", 0), "start", 0, duration)
-        end = number(row.get("end", duration), "end", 0, duration)
+        delay = drives.get(joint.key, {}).get("delay_s", 0)
+        start += delay
+        end = (
+            number(row["end"], "end", 0, duration) + delay if "end" in row else duration
+        )
+        if end > duration + 1e-9:
+            raise ValueError(
+                "Include actuator delay in scenario duration or shorten track end"
+            )
         values = row[name]
         if values == "full":
             values = (
@@ -148,7 +162,7 @@ def schedule(joints, data):
         if dt < 1e-9:
             raise ValueError("Motion segments must be at least one nanosecond")
         for k, (a, b) in enumerate(zip(values, values[1:])):
-            speed = (b - a) / dt
+            speed = (b - a) / dt * (1.875 if smooth else 1)
             if name == "angle":
                 speed = math.radians(speed)
             if (
@@ -164,24 +178,36 @@ def schedule(joints, data):
                         allowed=joint.speed,
                     )
                 )
-            n = max(1, math.ceil(abs(b - a) / (5 if name == "angle" else 0.1)))
+            n = max(
+                8 if smooth else 1,
+                math.ceil(
+                    abs(b - a)
+                    * (1.875 if smooth else 1)
+                    / (5 if name == "angle" else 0.1)
+                ),
+            )
             if n > 4096:
                 raise ValueError("Motion interval too large")
             times.update(start + dt * (k + x / n) for x in range(n))
         times.add(end)
-        curves[joint.key, name] = (start, dt, values)
+        curves[joint.key, name] = (
+            (start, dt, values, True) if smooth else (start, dt, values)
+        )
     if len(times) > 4097:
         raise ValueError("Too many motion frames")
     return sorted(times), curves, warnings
 
 
 def value(curve, t):
-    start, dt, values = curve
+    start, dt, values, *smooth = curve
     u = max(0, (t - start) / dt)
     k = int(u)
     if k >= len(values) - 1:
         return values[-1]
-    return values[k] + (u - k) * (values[k + 1] - values[k])
+    x = u - k
+    if smooth:
+        x = x**3 * (10 + x * (-15 + 6 * x))
+    return values[k] + x * (values[k + 1] - values[k])
 
 
 class Mechanism:
@@ -193,6 +219,9 @@ class Mechanism:
             fixed,
             curves,
         )
+        self.hulls = {}
+        self.envelopes = {}
+        self.drives = {}
         self.excluded = set()
         for j in joints:
             self.excluded.add(frozenset((j.key, j.head)))
@@ -201,6 +230,7 @@ class Mechanism:
                     self.excluded.add(frozenset(((*j.key, "shaft"), endpoint)))
 
     def pose(self, t):
+        derivatives = []
         angles = []
         travel = {}
         states = []
@@ -213,6 +243,20 @@ class Mechanism:
                 for name, v in j.initial.items()
             }
             states.append(state)
+            angular = (
+                derivative(self.curves[j.key, "angle"], t)
+                if (j.key, "angle") in self.curves
+                else (0.0, 0.0)
+            )
+            linear = (j.key, "extension" if j.kind == "piston" else "vertical_offset")
+            v, a = (
+                derivative(self.curves[linear], t)
+                if linear in self.curves
+                else (0.0, 0.0)
+            )
+            derivatives.append(
+                (math.radians(angular[0]), math.radians(angular[1]), v, a)
+            )
             part = self.parts[j.key]
             angle = math.radians(state.get("angle", 0))
             angles.append(angle)
@@ -229,9 +273,15 @@ class Mechanism:
             )
         paths = {}
         frames = solve(self.frames, edges, self.fixed, paths=paths)
-        shapes, radii = geometry(self.parts, frames, travel)
+        shapes, radii = geometry(self.parts, frames, travel, self.envelopes)
         return SimpleNamespace(
+            keys=[j.key for j in self.joints],
+            curves=self.curves,
+            derivatives=derivatives,
+            drives=self.drives,
             time=t,
+            hulls=self.hulls,
+            world_hulls={},
             states=states,
             frames=frames,
             edges=edges,
@@ -274,6 +324,28 @@ def anchors(frames, joints, static, requested):
     return fixed
 
 
+def flex_contacts(system, pose, changes):
+    """Check first-order compliance at this instant without altering the trajectory."""
+    from ._joints import product
+
+    bent = SimpleNamespace(**vars(pose))
+    bent.frames = dict(pose.frames)
+    bent.world_hulls = {}
+    for row in changes:
+        grid = row["grid"]
+        p, q = pose.frames[grid]
+        r = row["rotation_rad"]
+        angle = math.hypot(*r)
+        if angle:
+            scale = math.sin(angle / 2) / angle
+            q = product((*[v * scale for v in r], math.cos(angle / 2)), q)
+        bent.frames[grid] = tuple(x + 4 * y for x, y in zip(p, row["translation_m"])), q
+    bent.shapes, bent.radii = geometry(
+        system.parts, bent.frames, pose.travel, system.envelopes
+    )
+    return sorted({hit[0] for hit in sweep(bent, bent, system.pose, system.excluded)})
+
+
 def simulate(system, times, case):
     frames = []
     hits = []
@@ -310,7 +382,13 @@ def simulate(system, times, case):
             ],
         )
         if case:
+            if hasattr(system, "inertia"):
+                current.inertia = system.inertia
             frame["load"] = reactions(current, system.joints, case)
+            if "deflection" in frame["load"]:
+                frame["load"]["contacts"] = flex_contacts(
+                    system, current, frame["load"]["deflection"]
+                )
         frames.append(frame)
         previous = current
     events = []
@@ -331,7 +409,16 @@ def run_motion(edit, data, out):
     fields(
         data,
         ("seconds", "tracks"),
-        ("steps", "fixed", "loads", "gravity_m_s2", "supports"),
+        (
+            "steps",
+            "fixed",
+            "loads",
+            "gravity_m_s2",
+            "supports",
+            "collision",
+            "drives",
+            "profile",
+        ),
     )
     parts = {}
     for key, b in edit.blocks.items():
@@ -348,8 +435,41 @@ def run_motion(edit, data, out):
         {i for i, g in enumerate(grids) if g["motion"] != "Dynamic"},
         data.get("fixed"),
     )
-    case = load_case(data, initial, fixed)
+    auto = data.get("loads") == "auto"
+    if not auto and not isinstance(data.get("loads", []), list):
+        raise ValueError("Expected loads array or auto")
+    if data.get("loads"):
+        try:
+            __import__("numpy")
+        except ImportError as exc:
+            raise ValueError("Install NumPy for load sharing") from exc
+    rows = estimate(edit, parts, fixed) if auto else data.get("loads", [])
+    case_rows = (
+        [{k: v for k, v in row.items() if k != "inventory_kg"} for row in rows]
+        if auto
+        else rows
+    )
+    case = load_case(dict(data, loads=case_rows), initial, fixed)
     system = Mechanism(parts, joints, initial, fixed, curves)
+    system.drives = settings(data.get("drives", []), joints)
+    if case:
+        system.inertia = tensors(rows, parts)
+    mode = data.get("collision", "auto")
+    if mode not in ("auto", "boxes", "sdk"):
+        raise ValueError("Expected auto, boxes or sdk collision")
+    coverage = {p.kind: "box" for p in parts.values()}
+    if mode != "boxes":
+        try:
+            from ._colliders import prepare
+
+            system.hulls, system.envelopes, coverage = prepare(edit, parts)
+        except ImportError:
+            if mode == "sdk":
+                raise ValueError("Install NumPy for SDK collision")
+    if mode == "sdk" and "box" in coverage.values():
+        raise ValueError(
+            f"No supported collider for {[k for k, v in coverage.items() if v == 'box']}"
+        )
     frames, events, conflict, count = simulate(system, times, case)
     overloaded = any(
         (r["overload"] or r["installed_max_exceeded"])
@@ -359,6 +479,8 @@ def run_motion(edit, data, out):
     balanced = all(f.get("load", {}).get("balanced", True) for f in frames)
     summary = dict(
         frames=len(frames),
+        sdk_blocks=len(system.envelopes),
+        box_blocks=len(parts) - len(system.envelopes),
         poses_checked=count,
         synchronization="conflict" if conflict else "sampled compatible",
         speed_violations=len(warnings),
@@ -372,9 +494,27 @@ def run_motion(edit, data, out):
         if overloaded
         else "balanced",
     )
+    results = [f.get("load", {}) for f in frames]
+    summary["flex_contact_frames"] = sum(bool(r.get("contacts")) for r in results)
+    summary["free_modes"] = max((r.get("free_modes", 0) for r in results), default=0)
+    summary["peak_deflection_m"] = max(
+        (
+            math.hypot(*d["translation_m"])
+            for r in results
+            for d in r.get("deflection", [])
+        ),
+        default=None,
+    )
     summary["coverage_seconds"] = frames[-1]["seconds"] if frames else 0
     summary["review_required"] = bool(
-        conflict or warnings or events or overloaded or not balanced
+        conflict
+        or warnings
+        or events
+        or overloaded
+        or not balanced
+        or summary["free_modes"]
+        or summary["flex_contact_frames"]
+        or summary["box_blocks"]
     )
     peaks = []
     if case:
@@ -392,13 +532,21 @@ def run_motion(edit, data, out):
                         effort=peak["effort"],
                         unit=peak["unit"],
                         seconds=t,
+                        peak_abs_power_w=max(
+                            abs(v["drive_power_w"]) for v, _ in samples
+                        ),
                         peak_force_n=max(math.hypot(*v["force_n"]) for v, _ in samples),
                     )
                 )
     report = dict(
         peaks=peaks,
+        collision_sources=coverage,
         summary=summary,
         scenario=data,
+        resolved_loads=rows,
+        inertia_kg_m2={
+            i: v.tolist() for i, v in getattr(system, "inertia", {}).items()
+        },
         blocks=[dict(address=key, kind=edit.blocks[key]["kind"]) for key in parts],
         fixed=sorted(fixed),
         joints=[vars(j) for j in joints],
@@ -407,9 +555,9 @@ def run_motion(edit, data, out):
         conflict=conflict,
         frames=frames,
         assumptions=[
-            "Oriented catalogue boxes, full-width piston shafts, mating pairs excluded. Rotating event times are brackets.",
-            "Constraint closure and static load estimates are sampled. Motion follows requested tracks even if speed limits are exceeded.",
-            "Only declared masses contribute. Rigid support moments use a 1 m reference arm. No inertia, compliance or live physics.",
+            "See collision_sources for SDK convex pieces and fallback boxes. Mating pairs excluded. Rotating event times are brackets.",
+            "Closure and inverse dynamics are sampled. Commands are prescribed even when speed or effort limits are exceeded.",
+            "Linear speed jumps exclude impulses. Friction and stiffness require explicit assumptions. No contact response or live physics.",
         ],
     )
     dump(out / "motion.json", report)

@@ -19,13 +19,15 @@ def shaft(part, travel):
     return SimpleNamespace(lower=lower, size=size)
 
 
-def geometry(parts, frames, travel):
+def geometry(parts, frames, travel, envelopes=None):
     rows = {i: matrix(q) for i, (_, q) in frames.items()}
     shapes = {}
     radii = {}
     for key, p in parts.items():
         i = key[0]
-        shapes[key] = box(p, frames[i][0], rows[i])
+        shapes[key] = box(
+            envelopes.get(key, p) if envelopes else p, frames[i][0], rows[i]
+        )
         if key in travel:
             name = (*key, "shaft")
             shapes[name] = box(shaft(p, travel[key]), frames[i][0], rows[i])
@@ -36,6 +38,19 @@ def geometry(parts, frames, travel):
     return shapes, radii
 
 
+def bounds(curve, left, right, delta, scale):
+    if not curve or len(curve) == 3:
+        return abs(delta), 0.0
+    start, dt, values, _ = curve
+    k = math.floor(((left.time + right.time) * 0.5 - start) / dt)
+    if not 0 <= k < len(values) - 1:
+        return 0.0, 0.0
+    ratio = (right.time - left.time) / dt
+    change = scale * abs(values[k + 1] - values[k])
+    # Max slopes of quintic ease and its first derivative.
+    return 1.875 * ratio * change, 5.774 * ratio**2 * change
+
+
 def acceleration(left, right):
     """Bounds per unit interval. A corner deviates from its chord by at most M/8.
 
@@ -44,20 +59,40 @@ def acceleration(left, right):
     with omega the sum of absolute joint turns along its path.
     """
     rates = {i: 0 for i in left.frames}
+    angular = rates.copy()
     accel = rates.copy()
     for child, (parent, index) in left.paths.items():
         i, j, base, head, d0, _ = left.edges[index]
         d1 = right.edges[index][4]
-        rates[child] = rates[parent] + abs(left.angles[index] - right.angles[index])
+        key = left.keys[index]
+        speed, spin = bounds(
+            left.curves.get((key, "angle")),
+            left,
+            right,
+            left.angles[index] - right.angles[index],
+            math.pi / 180,
+        )
+        rates[child] = rates[parent] + speed
+        angular[child] = angular[parent] + spin
+        slide, change = bounds(
+            left.curves.get(
+                (key, "extension" if key in left.travel else "vertical_offset")
+            ),
+            left,
+            right,
+            d0 - d1,
+            4,
+        )
         a, b = rates[i], rates[j]
         # A rotated local half-cell offset can add or subtract on each axis.
         r = math.hypot(*(abs(v) + 0.5 for v in base.pivot))
         h = math.hypot(*(abs(v) + 0.5 for v in head.pivot))
         accel[child] = (
             accel[parent]
-            + a * a * (r + max(abs(d0), abs(d1)))
-            + b * b * h
-            + 2 * a * abs(d0 - d1)
+            + (a * a + angular[i]) * (r + max(abs(d0), abs(d1)))
+            + (b * b + angular[j]) * h
+            + 2 * a * slide
+            + change
         )
     pad = {}
     for key, radius in left.radii.items():
@@ -65,9 +100,17 @@ def acceleration(left, right):
         growth = (
             abs(left.travel[key[:2]] - right.travel[key[:2]]) if len(key) == 3 else 0
         )
+        growth, extra = bounds(
+            left.curves.get((key[:2], "extension")) if len(key) == 3 else None,
+            left,
+            right,
+            growth,
+            4,
+        )
         pad[key] = (
             accel[i]
-            + rates[i] ** 2 * max(radius, right.radii[key])
+            + (rates[i] ** 2 + angular[i]) * max(radius, right.radii[key])
+            + extra
             + 2 * rates[i] * growth
         ) / 8
     return pad
@@ -130,6 +173,8 @@ def axial_gap(left, right, i, j):
     """Projection along a direct joint axis is linear even during a turn.
     Only use a spanning edge, never infer clearance from a loop closing edge.
     """
+    if len(i) == 3 or len(j) == 3:
+        return False
     if i[0] == j[0]:
         return False
     for child, parent in ((i[0], j[0]), (j[0], i[0])):
@@ -171,15 +216,25 @@ def sweep(left, right, pose, excluded, depth=6, pairs=None):
         span = interval(a, b, c, d, pad)
         if span is None:
             continue
-        if not pad:
-            result.append(
-                (pair, "collision", left.time + dt * span[0], left.time + dt * span[1])
-            )
-        elif axial_gap(left, right, i, j):
+        if pad and axial_gap(left, right, i, j):
             continue
-        elif (overlap(a, b) and overlap(c, d)) or (
-            not depth and (overlap(a, b) or overlap(c, d))
-        ):
+        if i in left.hulls or j in left.hulls:
+            from ._colliders import refine
+
+            spans = refine(left, right, i, j, pad)
+            if not spans:
+                continue
+            first = any(x[2] for x in spans)
+            last = any(x[3] for x in spans)
+        else:
+            spans = [span]
+            first, last = overlap(a, b), overlap(c, d)
+        if not pad:
+            for x in spans:
+                result.append(
+                    (pair, "collision", left.time + dt * x[0], left.time + dt * x[1])
+                )
+        elif (first and last) or (not depth and (first or last)):
             result.append((pair, "collision", left.time, right.time))
         elif depth:
             uncertain.append(pair)

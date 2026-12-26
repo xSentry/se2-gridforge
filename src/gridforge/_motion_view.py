@@ -27,7 +27,7 @@ button{color:#091725;background:#75e5ce;padding:10px 24px;border:0;border-radius
 input{flex:1;accent-color:#75e5ce}output{font-variant-numeric:tabular-nums}p{color:#a6bac9;line-height:1.6}#notice{color:#ffc47d}
 @media(max-width:760px){main{display:block}canvas{height:43vh}aside{max-height:none}header{flex-wrap:wrap}}
 </style>
-<header><h1>GridForge &nbsp; / &nbsp; Motion study</h1><small>OFFLINE • BOX GEOMETRY</small></header>
+<header><h1>GridForge &nbsp; / &nbsp; Motion study</h1><small>OFFLINE • BOX PREVIEW</small></header>
 <p id="notice"></p>
 <main><section><canvas aria-label="Rotatable block geometry"></canvas>
 <div id="timeline" style="position:relative;height:6px;background:#1f3546;margin:12px 0"></div><footer><button id="play">Play</button><input id="seek" aria-label="Frame" type="range" min="0" value="0"><output></output></footer>
@@ -56,16 +56,21 @@ let low=[Infinity,Infinity,Infinity],high=low.map(v=>-v);
 for(const f of frames)for(const [i,b,c] of boxes(f))for(const point of c)point.forEach((x,n)=>{low[n]=Math.min(low[n],x);high[n]=Math.max(high[n],x)});
 let center=low.map((x,i)=>(x+high[i])/2),extent=Math.hypot(...low.map((x,i)=>high[i]-x));
 const summary=data.summary;
-$('#notice').textContent=[summary.synchronization,summary.collisions+' collision intervals',summary.unresolved+' unresolved',summary.speed_violations+' speed violations','Loads '+summary.loads,data.conflict?'Stopped at '+fmt(data.conflict.seconds)+' s - '+data.conflict.reason:null].filter(Boolean).join('   ·   ');
+$('#notice').textContent=[summary.review_required?'Review required':null,summary.synchronization,summary.sdk_blocks+' SDK / '+summary.box_blocks+' box',summary.collisions+' collision intervals',summary.unresolved+' unresolved',summary.speed_violations+' speed violations','Loads '+summary.loads,summary.flex_contact_frames?summary.flex_contact_frames+' frames with contact under load':null,summary.free_modes?summary.free_modes+' unconstrained modes':null,data.conflict?'Stopped at '+fmt(data.conflict.seconds)+' s - '+data.conflict.reason:null].filter(Boolean).join('   ·   ');
 $('#notes').textContent=data.assumptions.join(' ');
-for(const e of data.events){
+const contacts=frames.flatMap(f=>(f.load?.contacts||[]).map(blocks=>({start:f.seconds,end:f.seconds,status:'loaded contact',blocks})));
+for(const e of [...data.events,...contacts]){
  const mark=document.createElement('span');
  mark.style.cssText='position:absolute;top:0;bottom:0;min-width:2px;left:'+100*e.start/data.scenario.seconds+'%;width:'+100*(e.end-e.start)/data.scenario.seconds+'%;background:'+(e.status=='collision'?'#ff5362':'#ffd36b');
  mark.title=e.status+' '+e.blocks.map(id).join(' / ');
+ mark.style.cursor='pointer';
+ if(e.status==='loaded contact')mark.style.background='#ff907a';
+ mark.onclick=()=>{stop();seek.value=frames.reduce((best,f,i)=>Math.abs(f.seconds-e.start)<Math.abs(frames[best].seconds-e.start)?i:best,0);draw()};
  $('#timeline').appendChild(mark);
 }
 function draw(){
  const f=frames[+seek.value], t=f.seconds, issues=data.events.filter(e=>t>=e.start-1e-8&&t<=e.end+1e-8);
+ for(const blocks of f.load?.contacts||[])issues.push({blocks,status:'collision'});
  $('output').textContent=t.toFixed(2)+' / '+data.scenario.seconds+' s';
  const w=canvas.width=canvas.clientWidth*devicePixelRatio,h=canvas.height=canvas.clientHeight*devicePixelRatio,scale=.94*Math.min(w,h)*zoom/extent;
  const project=p=>{const [x,y,z]=p.map((x,i)=>x-center[i]),a=x*Math.cos(yaw)-z*Math.sin(yaw),d=x*Math.sin(yaw)+z*Math.cos(yaw);
@@ -84,7 +89,9 @@ function draw(){
  const state=f.joints[n],r=f.load?.reactions?.[n];
  return '<article><b>'+j.kind.toUpperCase()+' '+id(j.key)+' → '+id(j.head)+'</b><br>'+
  (state.angle==null?fmt(state.extension)+' m travel':fmt(state.angle)+'° · '+fmt(state.vertical_offset*1000)+' mm offset')+
- (r?'<br>'+fmt(Math.hypot(...r.force_n))+' N reaction<br>'+fmt(r.effort)+' '+r.unit+' drive'+(r.overload?' · OVERLOAD':''):'')+'</article>'}).join('')+
+ (r?'<br>'+fmt(Math.hypot(...r.force_n))+' N reaction<br>'+fmt(r.effort)+' '+r.unit+' drive · '+fmt(r.drive_power_w)+' W'+(r.overload||r.installed_max_exceeded?' · OVERLOAD':''):'')+'</article>'}).join('')+
+ (f.load?.deflection||[]).map(d=>'<article>Grid '+d.grid+' · '+fmt(1000*Math.hypot(...d.translation_m))+' mm shift</article>').join('')+
+ (f.load?.contacts||[]).map(pair=>'<article>Loaded contact · '+pair.map(id).join(' / ')+'</article>').join('')+
  data.events.slice(0,30).map(e=>'<article>'+e.status+' · '+e.blocks.map(id).join(' / ')+'<br>'+fmt(e.start)+' – '+fmt(e.end)+' s</article>').join('');
 }
 function stop(){playing=false;play.textContent='Play'}
