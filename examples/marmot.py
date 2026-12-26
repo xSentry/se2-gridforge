@@ -3,7 +3,7 @@
 From a service gantry line up the aft coupling, lift the battery from
 above, withdraw and drive out toward -Z. Work zones and a straight sweep
 are declared. The service gantry, driver entry, road contact, transfer and
-actual movement are untested. The short outboard conduits are trim.
+actual movement are untested. Only the final study has a service network.
 """
 
 import argparse
@@ -35,20 +35,22 @@ def tender(name="Marmot", catalog=None):
             for j in range(z, z + m, 2):
                 put(CUBE, i, y, j, color)
 
-    bed(-5, 0, -2, 10, 40)
+    if name != "Marmot":
+        bed(-5, 0, -2, 10, 40)
     for z in (4, 20, 32):
         both(5, 0, z, coal, "WheelCornerModule250", "S", "N")
-    put("Battery150", -3, 2, 10, steel, "U")
+    rear = 42 if name == "Marmot" else 40
     checks = {
         "clearance": [
             {
                 "name": "rear operator approach",
-                "lower": [-2, -3, 40],
+                "lower": [-2, -3, rear],
                 "size": [4, 8, 12],
             }
         ]
     }
     if name != "Marmot":
+        put("Battery150", -3, 2, 10, steel, "U")
         if name == "Perch":
             bed(-5, 2, -2, 10, 10, steel)
             put("Cockpit150", -3, 4, 4, amber)
@@ -63,19 +65,41 @@ def tender(name="Marmot", catalog=None):
             raise ValueError(name)
         return p, checks
 
-    # Raise the tank, expose dark running gear through the service gap.
-    put("HydrogenTank500", -5, 4, 16, chalk, "D")
-    for z in (16, 20, 30, 34):
-        bed(-5, 2, z, 10, 2, coal)
-    put("Connector150", -3, 6, 36, amber, "S")
+    # Keep a full-width path from the cockpit floor through the ice hold
+    # to the coupling. The tank cannot serve as a pass-through conveyor.
+    put("ConveyorCurve200", -3, 0, 0, steel, "S")
+    put("ConveyorAdaptorStraight250", -3, 0, 8, steel)
+    put("CargoContainer150", -3, 0, 18, steel)
+    for z in (24, 26):
+        put("ConveyorShort150", -3, 0, z, steel)
+    put("ConveyorStraight250", -3, 0, 28, steel)
+    put("Connector150", -3, 0, 38, amber, "S")
+    put("Battery150", -3, 6, 38, steel, "U")
+    # The adaptor's upper tap feeds the generator at the back of the cab.
+    # A reducer meets the tank's forward socket above the chassis.
+    for y in (6, 8):
+        put("ConveyorStraight50", -1, y, 12, steel, "U")
+    put("ConveyorNodeJunction50", -1, 10, 12, amber)
+    put("O2H2Generator150", -3, 8, 8, steel)
+    put("ConveyorStraight50", -1, 10, 14, steel)
+    put("ConveyorAdaptorEnd150", -3, 8, 16, amber)
+    put("HydrogenTank500", -5, 6, 18, chalk, "D")
+    for z in range(0, 40, 2):
+        both(3, 0, z)
+        if z < 12 or z >= 16:
+            both(3, 2, z)
+            both(3, 4, z)
     # Push the glass above the tyre crown, then turn the brow over it.
     put("Cockpit150", -3, 8, 0, coal)
-    bed(-5, 2, -2, 10, 12, coal)
-    bed(-5, 4, -2, 10, 12, coal)
-    bed(-5, 6, -2, 10, 12, amber)
-    bed(-5, 8, 6, 10, 4, amber)
-    bed(-5, 10, 6, 10, 4, coal)
-    bed(-5, 12, 6, 10, 4, amber)
+    for y in (0, 2, 4, 6):
+        bed(-5, y, -2, 10, 2, amber if y == 6 else coal)
+    for z in range(0, 10, 2):
+        both(3, 6, z, amber)
+    bed(-3, 6, 8, 6, 4)
+    for y in (8, 10, 12):
+        color = coal if y == 10 else amber
+        bed(-5, y, 6, 10, 2, color)
+        both(3, y, 8, color)
     for x in range(-5, 5, 2):
         for z in range(0, 8, 2):
             put(half, x, 14, z, amber, "D")
@@ -139,19 +163,20 @@ def tender(name="Marmot", catalog=None):
             both(x, 10, 10 - edge, amber, ramp, "S")
     for z in range(6, 10, 2):
         both(5, 11, z, amber, slope, "W", "E")
-    # Two hoops tie the fenders to the tank and bound the service strips.
+    # Two hoops tie the fenders to the tank and bound the rub rails.
     for z in range(20, 36, 2):
         if z in (20, 32):
             both(5, 10, z, coal)
             both(5, 12, z, coal)
-            both(5, 14, z, coal, ramp, "E", "W")
+            both(5, 14, z, coal)
+            both(5, 16, z, coal, ramp, "E", "W")
             for x in range(-5, 5, 2):
-                put(half, x, 14, z, coal, "D")
+                put(half, x, 16, z, coal, "D")
             both(7, 10, z, amber, slope, "W", "E")
         else:
             both(5, 10, z, amber, slope, "W", "E")
     for z in range(22, 32, 2):
-        both(7, 10, z, steel, "ConveyorStraight50")
+        both(7, 10, z, coal)
         both(9, 10, z, amber, ramp, "E", "W")
     # Service rack, paired running boards, aft work lights.
     # Steered tyres reached a previous full-width tread at Z=12.
@@ -166,26 +191,33 @@ def tender(name="Marmot", catalog=None):
         both(3, y, 14, coal)
         both(5, y, 14, coal, "TrussBlock50")
 
-    both(3, 2, 36, coal, "Spotlight50", "S")
-    both(3, 4, 36, amber)
-    both(3, 6, 36, amber)
-    both(3, 8, 36, amber)
-    both(3, 10, 36, amber, slope)
+    # Carry the two tail guards past the tank cap, leaving the battery
+    # open overhead. Recess the service lamps above a skid on either side.
+    both(3, 0, 40, coal, slope, "Forward_Down")
+    both(3, 2, 40, coal, "Spotlight50", "S")
+    both(3, 4, 40, amber)
+    for z in (38, 40):
+        both(3, 6, z, amber)
+        both(3, 8, z, amber)
+        both(3, 10, z, coal)
+        both(3, 12, z, amber, slope if z == 40 else CUBE)
+    both(3, 14, 38, amber, slope)
+    both(5, 8, 38, amber, slope, "W", "E")
     checks["clearance"] += [
         {
             "name": "coupling axis",
-            "lower": [-3, 6, 40],
+            "lower": [-3, 0, rear],
             "size": [6, 6, 12],
-            "eye": [0, 8, 44],
-            "target": [0, 8, 39],
+            "eye": [0, 3, 46],
+            "target": [0, 3, 41],
             "reach": 6,
         },
         {
             "name": "battery lift",
-            "lower": [-3, 8, 10],
+            "lower": [-3, 12, 38],
             "size": [6, 10, 4],
-            "eye": [0, 12, 11],
-            "target": [0, 7, 11],
+            "eye": [0, 16, 39],
+            "target": [0, 11, 39],
             "reach": 6,
         },
     ]

@@ -10,7 +10,6 @@ import stat
 import sysconfig
 import tempfile
 import venv
-from importlib.util import find_spec
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,6 +58,7 @@ def prepare(directory, catalog, sdk=None):
         "examples/dart.py",
         "examples/marmot.py",
         "examples/beacon.py",
+        "examples/brindle.py",
         "docs/npc.md",
         "docs/preview.md",
         "docs/design.md",
@@ -107,12 +107,6 @@ def install(project, catalog, sdk=None):
         if not (sdk / "GameData/Vanilla/Assets/Blocks").is_dir():
             raise ValueError(
                 "Choose the Mod SDK folder containing GameData/Vanilla/Assets/Blocks"
-            )
-        if not all(
-            find_spec(name) for name in ("assimp_py", "numpy", "moderngl", "PIL")
-        ):
-            raise ValueError(
-                "Run setup with the environment containing GridForge's render extra"
             )
     blocks = runpy.run_path(str(PACKAGE / "catalog.py"))["load_catalog"](catalog)
     directory = project / ".gridforge"
@@ -176,7 +170,9 @@ if __name__ == "__main__":
     parser.add_argument("project", type=Path)
     parser.add_argument("--catalog", type=Path, required=True)
     parser.add_argument(
-        "--sdk", type=Path, help="enable optional rendering from this installed Mod SDK"
+        "--sdk",
+        type=Path,
+        help="use this Mod SDK for logistics, mobility and rendering",
     )
     args = parser.parse_args()
     try:

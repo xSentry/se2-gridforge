@@ -39,6 +39,7 @@ class BeaconStudy(unittest.TestCase):
             (2, 10, 2): "InteriorWallPillarCurvedThin250",
             (4, 10, 1): "StructuralSupportWide",
             (6, 6, 3): "WallInsertVent",
+            (6, 6, 2): "ConveyorShort150",
             (2, 1, 1): "InteriorLight50",
         }
         rows = {}
@@ -57,6 +58,20 @@ class BeaconStudy(unittest.TestCase):
             [r["name"] for r in report["rows"]], ["Beacon", "Gate", "Boom", "Meridian"]
         )
         self.assertTrue((folder / "beacons.png").is_file())
+        # Every concept reserves an uninterrupted run at the kiosk centre.
+        # Actual port widths and directions require the separate SDK check.
+        for row in report["rows"]:
+            with self.subTest(study=row["name"]):
+                _, (study,), _ = parse(read(folder / (row["name"] + ".json")), catalog)
+                self.assertEqual(
+                    [study.parts[study.cells[x, 4, 0]].kind for x in range(27, 31)],
+                    [
+                        "TradeTerminal250",
+                        "ConveyorShort150",
+                        "ConveyorShort150",
+                        "CargoContainer250",
+                    ],
+                )
         _, plans, checks = parse(read(folder / "Meridian.json"), catalog)
         self.assertTrue(analyze(plans, checks)["ok"])
         self.assertEqual(
@@ -64,5 +79,21 @@ class BeaconStudy(unittest.TestCase):
         )
         checks["doors"][0]["open"] = False
         result = analyze(plans, checks)
-        self.assertEqual([r["ok"] for r in result["routes"]], [False, True])
+        self.assertEqual([r["ok"] for r in result["routes"]], [False, True, True])
         self.assertEqual(result["issues"][0]["name"], "Claim and cross")
+
+        # A blocked loading face must fail independently of the kiosk door.
+        checks["doors"][0]["open"] = True
+        plan = plans[0]
+        self.assertEqual(
+            [
+                plan.parts[plan.cells[tuple(c["target"])]].kind
+                for c in checks["clearance"][3:]
+            ],
+            ["HydrogenTank500", "CargoContainer250", "O2H2Generator250"],
+        )
+        plan.put("Handrail250", 40, 0, -5)
+        result = analyze(plans, checks)
+        self.assertEqual(
+            [(i["code"], i["name"]) for i in result["issues"]], [("clearance", "Cargo")]
+        )

@@ -29,6 +29,14 @@ class TenderStudy(unittest.TestCase):
             "Cockpit150": [6] * 3,
             "HydrogenTank500": [10, 20, 10],
             "Connector150": [6, 6, 4],
+            "CargoContainer150": [6] * 3,
+            "O2H2Generator150": [6, 6, 4],
+            "ConveyorCurve200": [6, 8, 8],
+            "ConveyorAdaptorStraight250": [6, 6, 10],
+            "ConveyorAdaptorEnd150": [6, 6, 2],
+            "ConveyorNodeJunction50": [2] * 3,
+            "ConveyorShort150": [6, 6, 2],
+            "ConveyorStraight250": [6, 6, 10],
             "Spotlight50": [2] * 3,
             "CornerLight50": [2, 1, 1],
             "ConveyorStraight50": [2] * 3,
@@ -74,8 +82,43 @@ class TenderStudy(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.example["studies"](folder, self.catalog)
 
+    def test_trunk_and_gas_branch(self):
+        # Check the authored runs without relying on placement indices.
+        # Only the SDK check can verify actual sockets and recipes.
+        plan, _ = self.example["tender"](catalog=self.catalog)
+
+        def part(x, y, z):
+            return plan.parts[plan.cells[x, y, z]]
+
+        self.assertEqual(
+            [part(0, 3, z).kind for z in (2, 12, 20, 24, 26, 34, 41)],
+            [
+                "ConveyorCurve200",
+                "ConveyorAdaptorStraight250",
+                "CargoContainer150",
+                "ConveyorShort150",
+                "ConveyorShort150",
+                "ConveyorStraight250",
+                "Connector150",
+            ],
+        )
+        self.assertEqual(part(0, 3, 41).forward, "Backward")
+        self.assertEqual(part(0, 8, 2).kind, "Cockpit150")
+        for y in (6, 8):
+            self.assertEqual(part(0, y, 12).forward, "Up")
+        self.assertEqual(
+            [part(0, 10, z).kind for z in (10, 12, 14, 16, 18)],
+            [
+                "O2H2Generator150",
+                "ConveyorNodeJunction50",
+                "ConveyorStraight50",
+                "ConveyorAdaptorEnd150",
+                "HydrogenTank500",
+            ],
+        )
+
     def test_service_and_wheel_obstructions(self):
-        for cell in ((0, 8, 11), (0, 8, 40), (7, 4, 11), (-9, 4, 11)):
+        for cell in ((0, 12, 39), (0, 3, 42), (7, 4, 11), (-9, 4, 11)):
             with self.subTest(cell=cell):
                 plan, checks = self.example["tender"](catalog=self.catalog)
                 self.assertTrue(analyze([plan], checks)["ok"])

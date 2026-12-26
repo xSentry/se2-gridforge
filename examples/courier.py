@@ -14,7 +14,10 @@ from gridforge.project import document
 def courier(name, catalog=None):
     p = Plan("Courier", dynamic=True, catalog=catalog)
     p.put("FighterCockpit300", -3, 0, 0, "Coal")
-    p.put("Battery150", -3, 0, 12, "Steel")
+    # Keep both large hold sockets aligned with the cockpit. Service the
+    # battery from below without removing the cargo or blocking the hatch.
+    p.put("Battery150", -3, -4, 12, "Steel")
+    p.put("CargoContainer150", -3, 0, 12, "Steel", "S")
     p.put("CargoContainer150", -3, 0, 18, "Steel", "S")
     checks = {
         "clearance": [
@@ -26,7 +29,7 @@ def courier(name, catalog=None):
                 "target": [0, 3, 23],
                 "reach": 6,
             },
-            {"name": "Battery underside", "lower": [-2, -8, 12], "size": [4, 8, 6]},
+            {"name": "Battery underside", "lower": [-2, -12, 12], "size": [4, 8, 6]},
             {"name": "Canopy", "lower": [-3, 8, 0], "size": [6, 8, 12]},
         ]
     }

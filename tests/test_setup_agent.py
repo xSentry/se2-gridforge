@@ -60,6 +60,8 @@ class ProjectSetup(unittest.TestCase):
             "docs/mobility.md",
             "examples/courier.py",
             "examples/dart.py",
+            "examples/brindle.py",
+            "docs/engineering.md",
             "examples/beacon.py",
             "examples/marmot.py",
         ):
