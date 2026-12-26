@@ -1,5 +1,17 @@
 # Extraction record
 
+## Contour studies with the 4.1.1.97 catalogue
+
+Three fresh agents each compared three arrangements and built a new design. The lead reviewed successive SDK renders. Agents also reviewed one another's work before the last edits. All images came from GridForge. The private gallery pairs the first full build and the selected revision at eight angles in [three finishes](render.md#separate-shape-from-paint). Each camera fits its subject independently. The final generators reproduced the plans byte for byte. The inspection reports and paired render sets matched the corresponding plan hashes.
+
+| Study | Visible change | Offline results and limits |
+| --- | --- | --- |
+| Lark, 1,405 parts | The twin rails moved aft and gained swept roots, a shallow crest over each engine bank and rounded tips. Clay exposed a protruding tab at the lip. A corner over its matching inverted corner removed it. | All parts connect via confirmed patch contacts. Thirteen ion jets cover six directions with eight cells of box clearance. From 10 m/s in vacuum, longest estimated stops were 15.15 m at 50 t and 21.21 m at 70 t. Removing one battery left a 250-unit deficit. An obstruction failed both locker withdrawal checks. |
+| Fennec, 736 parts | In overhead outline the rectangular body gained a waist behind the front arches. The last review removed tabs above the sill and darkened the spoiler to reduce glare. | All parts connect via confirmed patch contacts. No sampled tyre contacts at rest or at 5° intervals from −20° to +20° with one cell of compression. The dash hides near ground. At 20 t, 9.81 m/s² and 10 m/s, estimated stopping distance increased from 8.49 m to 50.97 m when assumed traction fell from 0.6 to 0.1. |
+| Halcyon, 1,051 parts | The station gained a flared hub, a recessed entrance and a lit lip visible below the pier. The roof and underside use matching diagonal returns. | Two 44 m supported round trips and three clearances passed. Closing the door blocked the contract route and preserved battery access. Confirmed contacts reach 1,044 parts. Six rail lights and the extinguisher depend on possible contacts. The upper ring and cupola are exterior structures. |
+
+These are local studies. The [contour exercises](design.md#remove-unintended-steps) describe the method. Flight and driving estimates use assumed loads and interpreted SDK units. The marker lanes and cameras test sightlines. No native attachment, collision, docking, walking, interaction, power, actual mass, flight or driving test took place. There was no in-game visual comparison.
+
 ## Offline design iterations with the 4.1.1.97 catalogue
 
 Three agents developed original layouts, each from three arrangements. GridForge generated the comparison boards, SDK mesh sheets, player-height views and occupied-volume inspections. Cross-review by other agents identified the dim hatch, long rear mudguards and ambiguous public turn. The final edits added a hatch border and canopy corners, shortened the fenders and extended the kiosk header. The lead agent inspected the revisions. The cross-review covered the preceding versions. No independent human or in-game comparison took place.

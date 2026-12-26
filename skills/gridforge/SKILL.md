@@ -25,7 +25,13 @@ Build three different arrangements of the main volumes before finishing one. Com
 
 For each reference, describe one visible relationship you can test in two views. For example, the roof of a truck projects beyond its glass, but stops before the wheel arch. Adapt that relationship to the new payload. Reserve the actual cockpit, machinery, power, exhaust or suspension space **before** choosing the silhouette. Make a short test assembly for an unfamiliar slope family or a glazed corner. Check both hands on the mesh before repeating it.
 
-With the optional renderer configured, run `gridforge render local/winner.json --output local/mesh-01`. Open the eight views and `render.json`. Use `--root` for a small vehicle, then include its surroundings. Repeat `--view 35 22 --view 145 22` for matched comparisons and `--look 0 4 36 0 3 23` with actual eye and target cells for the player approach, work and exit.
+With the optional renderer configured, use three passes on the same plan. Open the PNGs at each pass. See “Remove unintended steps” in the design guide.
+
+1. Run `gridforge render local/winner.json --finish silhouette --view 0 90 --view 90 0 --view 0 0 --view 145 -14 --output local/outline-01`. Trace the outer edge, including the space between masses. If a rounded ship still looks like three rails, stagger their ends and sweep the connections. If a car reads as a rectangle, pull the sill inside the wheel arches. Preserve straight runs that explain the task.
+2. Run `gridforge render local/winner.json --finish clay --view 35 14 --view 145 -14 --output local/clay-01`. Trace a continuous plane across a change of width **and** height. Correct teeth, slits and reversed slopes in one short sample before mirroring. Repeat the weakest view after the edit. Glass is opaque in both shape passes.
+3. Run `gridforge render local/winner.json --output local/mesh-01`. Open the eight studio views and `render.json`. Use `--root` for a small vehicle, then include its surroundings. Repeat `--view 35 22 --view 145 22` for matched comparisons and `--look 0 4 36 0 3 23` with actual eye and target cells for the player approach, work and exit.
+
+### Review the result
 
 1. **Read the shape before the explanation.** At thumbnail size identify the working end, what carries the load and the main gap. Compare the weakest elevation to the reference relationship. If an independent reviewer is available, show the unlabeled views first. Record the visible miss, the change to test and the feature to protect.
 2. **Resolve one junction at full size.** Trace a highlight from a major plane across the bevel into its end cap. Inspect the opposite side and underside for steps, slits and sawteeth. Use one solid band with a terminal slope, or connect slopes with matched corners and inverted corners. Wrap a second, smaller junction in the same way. Give a detail cluster a real joint or service recess and leave a quiet area beside it.

@@ -2,6 +2,8 @@
 
 ## Unreleased · 0.1.0.dev1
 
+- Added [outline and clay finishes](docs/render.md#separate-shape-from-paint) for inspecting SDK geometry without paint. The [agent workflow](docs/design.md#remove-unintended-steps) now checks the same contour in plan, elevation and a low reverse view before the studio pass.
+
 - Added [Dart, Marmot and Meridian](docs/design.md#run-the-studies), a critique workflow and SDK-based [mobility checks](docs/mobility.md). Added local lighting, layered glazing, armor tile sets, sliding door positions, corrected wheel attachments and tyre contact diagnostics to the offline renderer. Refresh managed projects with the original setup flags to install the new guidance and examples.
 
 - Added matched-scale silhouette comparison, an optional [Mod SDK renderer](docs/render.md) with arbitrary angles and perspective cameras, and a [design workflow](docs/design.md) with four courier studies. Existing projects can opt in by refreshing setup with the render dependencies and `--sdk`.

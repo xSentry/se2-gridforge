@@ -70,6 +70,7 @@ The editable blueprint is **GridForge JSON**. Your agent can also write Python l
 | --- | --- |
 | Build a ship, rover or station | [Design studies](docs/design.md#run-the-studies), [Dart rescue cutter](examples/dart.py), [Marmot tender](examples/marmot.py), [Meridian exchange](examples/beacon.py) |
 | Estimate loaded braking, thrust, traction and power | [Offline mobility checks](docs/mobility.md) and [wheel and door poses](docs/render.md#inspect-a-change-of-state) |
+| Find steps and gaps in the actual mesh before painting | [Outline and clay views](docs/render.md#separate-shape-from-paint) and [contour exercises](docs/design.md#remove-unintended-steps) |
 | See the actual cockpit, slopes, wheels and paint | [Studio renders and eye-level cameras](docs/render.md) |
 | Generate a site with a parked vehicle | [Seeded layouts and component options](docs/components.md) |
 | Place each block myself | [Python example](#author-a-plan-in-python) and [Threshold, a powered doorway](examples/threshold.py) |

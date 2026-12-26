@@ -48,6 +48,26 @@ Take notes before opening the block catalogue. Pick one formal relationship and 
 
 When a separate reviewer is available, show the images before the rationale. Ask them to identify the front, purpose, entry and weakest junction. If the readings differ, change a physical cue and retest. End when the previous defect is resolved in both the matched camera and a second view, clearances survive and a second detail pass adds no readable information. State unresolved observations.
 
+### Remove unintended steps
+
+Read [the mesh outline and clay passes](render.md#separate-shape-from-paint) before the finished materials. The occupied boxes in `compare` give a fast check on size and arrangement. A flat box, a round cap and a slope can occupy exactly the same cells. Judge the edge on the mesh.
+
+**Start at the widest point.** Mark where the outline first widens, where it holds its width and where it narrows. Mark the equivalent points in the side view. Place a change at an actual cockpit, wheel, engine or opening. If the widest and tallest sections both run from end to end, even rounded edges can leave a slab. Try moving the peak back a bay or pulling one section in. Check that the intended long straight edge, such as a dock or load bed, still works.
+
+**Resolve the turn once.** Work in the smallest repeat that includes the start, middle and end of the slope. For a rise of one cell in two, start the next piece two cells farther along and one higher. Check the actual bounds and visible rise first. Where the run also turns sideways, use a matching shallow corner base and tip. A full-pitch corner can leave a notch. For a rolled edge, carry a round slope into a round corner. Check the join from below. A dark line that stays open against the background when the light moves is a gap.
+
+**Mirror the surface as well as the position.** Across the boundary between cells −1 and 0, the reflection of a minimum corner `x` with posed width `w` starts at `-x-w`. Across the centre of cell 0 it starts at `1-x-w`. For an exposed face with direction `(a,b,c)`, aim its partner at `(-a,b,c)`. Use a sample to establish the local face direction for each family. Filter `gridforge.rotation.POSE` by `rotate(local, axes)` and inspect the remaining rotations for seam direction, handedness and mounts. A window and an armor slope can face opposite ways in the same pose.
+
+These three independent builds exposed different problems. Try the corresponding edit on a new brief, then test what the edit might have broken.
+
+| First read | Geometry to try | Proof to keep |
+| --- | --- | --- |
+| Three parallel bars on a fast craft | Pull the paired drives aft, sweep the wing into the fuselage and crown each engine bank with a shallow ramp. Run the long curve into a rounded end. Leave an open channel around the nozzle. | From above, check the gap starts before the cockpit. From the side, the peak belongs over the engines. Repeat exhaust, braking, power and pilot checks. |
+| The racer has a curved roof but is rectangular from above | Keep the wheel envelope fixed. Pull the sill inward between the axles, flare it back into the arch, taper the splitter ends and lower the bonnet between the lamps. Join the canopy to the tail with a long descending run. | Overhead outline shows four shoulders. Low front and rear views show an unbroken rim over each tyre. Inspect both locks, intermediate travel and the view past the bonnet. |
+| A ring station looks like a washer balanced on a post | Draw one octant. In bay units from the centre seam, cut the outer corner along a constant sum of the two horizontal distances. Use the same rule for the inner opening. Bevel the upper and lower courses with complementary corners, then rotate the section. Flare the lower support into the hub. Interrupt the ring at the arrival with a deep recess leading down to a pier. | The ring stays continuous from above. Its underside points to the entrance. The pier, control and return path are recognisable from player height with the door open and the lamps off. |
+
+Save the early plan with its renders. Show the next reviewer the weakest view beside the revision using the same finish, sun, pose and angle. Ask which edge changed and what job the new shape suggests. If only the colour changed, return to the section drawing. Preserve the last passing version while checking the revised routes or mobility.
+
 ### Diagnose a weak render
 
 | Symptom | Next edit | Check again |
