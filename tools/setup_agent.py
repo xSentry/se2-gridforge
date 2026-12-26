@@ -78,6 +78,7 @@ def inventory(directory, *, live=False):
 def prepare(directory, catalog, sdk=None, *, live=False):
     env = directory / "venv"
     venv.EnvBuilder(with_pip=False, symlinks=False).create(env)
+    shutil.copyfile(ROOT / "LICENSE", directory / "LICENSE")
     if live:
         _junction(ROOT / "docs", directory / "docs")
         # A fresh interpreter reads the shared Python sources and C# runtime.

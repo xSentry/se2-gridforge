@@ -4,6 +4,8 @@
 
 GridForge runs on the developer’s machine. The mod loads ordinary C# simulation scripts. Players install the mod as usual.
 
+Section 4 of the [GridForge Community License v1.0](../LICENSE) lets you ship generated layouts and the exported `Forge.cs` runtime inside your mod. Keep the tool, agent skill, private installation and catalogue out of the mod. Check [third-party permissions](distribution.md) before sharing.
+
 ## Agent setup
 
 Install once per Windows user. Check for Git, Python 3.10+ with pip, PowerShell 7.3+ and Steam retail SE2. Install missing developer prerequisites through the user's normal package manager when authorized. Native extraction requires the .NET 9 SDK and Desktop runtime. The optional matching Mod SDK supplies textures, meshes and equipment data. Leave licensed installations to Steam.

@@ -70,6 +70,14 @@ Check that the rear connector is still reachable and connected.
 
 Confirm walking, docking, power and handling in SE2 before relying on a new design.
 
+## License
+
+GridForge is free to use under the [GridForge Community License v1.0](LICENSE). You can inspect the source, make private changes, use it at work and [submit pull requests](CONTRIBUTING.md).
+
+You can share your creations, including mods with generated C# and the embedded runtime. [Game, SDK and third-party permissions](docs/distribution.md) still apply.
+
+Please link to the [official repository](https://github.com/xSentry/se2-gridforge). Redistributing, rebranding, selling or offering GridForge as a paid service requires written permission, subject to the license’s GitHub and contribution provisions.
+
 ## Explore further
 
 [Ship and station designs](docs/design.md) · [Interactive previews](docs/preview.md) · [Crew shift replay](docs/npc.md) · [Conveyors and docking](docs/engineering.md) · [Flight and driving](docs/mobility.md) · [Fuel and production](docs/operations.md)

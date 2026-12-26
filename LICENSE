@@ -1,0 +1,94 @@
+GridForge Community License v1.0
+Copyright (c) 2026 Markus Block and contributors. All rights reserved.
+
+1. Scope
+
+This license covers the GridForge code, tools, agent skills, documentation
+and other original materials distributed under it (the "Software"). Markus
+Block is the project owner. The official repository is
+https://github.com/xSentry/se2-gridforge.
+
+The copyright holders grant you the following worldwide, non-exclusive,
+royalty-free rights subject to these terms. All other rights are reserved.
+Nothing here limits rights you have under applicable law independently of
+this license or rights granted separately under GitHub's terms.
+
+2. Free use and contributions
+
+You may download, install, run, study, back up and privately modify the
+Software for personal use or internal use within your organization,
+including professional and commercial work. Keep this license and all
+copyright and ownership notices with your copies.
+
+You may fork the official repository on GitHub and share changes through
+GitHub to prepare, discuss, review and submit pull requests to that
+repository. Section 5 applies to contributions.
+
+You may link to the official repository, demonstrate the Software and
+publish tutorials and reviews, including monetized videos. You may show
+the interface and quote excerpts reasonably needed for those purposes.
+
+3. Restrictions
+
+Except as expressly permitted here or with prior written permission from
+the project owner, you may not do any of the following with the Software
+or any part of it, whether modified or unmodified:
+
+- Redistribute, reupload, mirror, publish or otherwise make it available
+  to others, including through unofficial releases, package registries,
+  mod platforms, installers or bundles, even for free.
+- Sell, rent, lease, sublicense or otherwise commercialize it, including
+  by charging for access to its functionality as a hosted service.
+- Rebrand, rename or white-label it as another product, remove ownership
+  notices, misrepresent authorship or imply official status or endorsement.
+
+You may use the GridForge name to identify the project accurately. No
+other trademark rights are granted.
+
+4. Generated output exception
+
+The project owner claims no ownership of your original work merely because
+you used GridForge. You may use, modify, publish and distribute your own
+creations, including plans, ships, stations, blueprints and mods, for free
+or for payment, subject to third-party rights.
+
+You may copy, modify and distribute GridForge-generated source and the
+exported runtime (including Layout_*.cs and Forge.cs), in source or
+compiled form, only as integrated parts of those creations. Recipients
+and hosting platforms may use, copy, modify and redistribute those parts
+on the same basis as part of the creation. You need not include this
+license with such output. This exception does not permit distributing
+GridForge as a tool, standalone runtime, reusable library or service.
+
+This license grants no rights to third-party material, including Space
+Engineers 2, its SDK, game assets or other people's designs. Their terms
+and permissions apply separately.
+
+5. Contributions to the official project
+
+By intentionally submitting a contribution for inclusion in GridForge,
+you confirm you have authority to grant these rights. You retain copyright
+in your contribution and license it under these terms. You also grant
+Markus Block a perpetual, irrevocable, worldwide, non-exclusive,
+royalty-free right to use, reproduce, modify, prepare derivative works
+of, publicly display, perform, distribute, sublicense and relicense your
+contribution as part of GridForge and its derivatives under these or
+other terms. Merely making a fork is not a submission.
+
+6. Termination
+
+Your permissions under this license end automatically if you breach its
+terms. You must then stop exercising those permissions and delete copies
+of the Software under your control, except as required by law. Termination
+does not revoke rights already granted to the project owner under section
+5 or to compliant recipients of previously distributed creations under
+section 4. Sections 5 and 7 survive termination.
+
+7. Warranty and liability
+
+To the fullest extent permitted by law, the Software is provided "as is",
+without express or implied warranties, including merchantability, fitness
+for a particular purpose and non-infringement. To the fullest extent
+permitted by law, the copyright holders and contributors are not liable
+for any claim, loss or damage arising from the Software or its use,
+whether in contract, tort or otherwise.

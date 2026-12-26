@@ -55,6 +55,7 @@ class ProjectSetup(unittest.TestCase):
         self.invoke("compare", "plan.json", "--output", "choices.png")
         self.assertTrue((self.project / "choices.png").is_file())
         for name in (
+            "LICENSE",
             "docs/design.md",
             "docs/render.md",
             "docs/mobility.md",
@@ -80,6 +81,9 @@ class ProjectSetup(unittest.TestCase):
         install(self.project, self.catalog)
         for _ in range(2):
             install(self.project, self.catalog, live=True)
+            self.assertEqual(
+                (self.managed / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes()
+            )
             self.assertTrue(self.skill.samefile(ROOT / "skills/gridforge/SKILL.md"))
             self.assertTrue((self.managed / "docs").samefile(ROOT / "docs"))
             self.assertFalse((self.managed / "examples").exists())

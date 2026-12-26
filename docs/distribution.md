@@ -1,6 +1,16 @@
 # Distribution decision record
 
-The repository owner authorized publishing the full main history on GitHub, including the existing showcase images. No licence is selected. The assessment below records open distribution questions. Keep local game data, catalogues, session logs and new SDK renders private.
+## GridForge permissions
+
+The [GridForge Community License v1.0](../LICENSE) covers the original project materials. You may use GridForge for free, including at work, modify it privately and [contribute changes](../CONTRIBUTING.md). The license preserves [GitHub’s public repository and fork permissions](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#5-license-grant-to-other-users).
+
+Link to the [official repository](https://github.com/xSentry/se2-gridforge) instead of uploading a copy. Outside the license exceptions, mirrors, unofficial releases, package uploads, bundles, rebranding, resale and paid hosted services require prior written permission from the project owner.
+
+You may distribute your own designs and finished mods. Section 4 covers generated methods, layout files and the exported runtime when integrated into a creation, including in source form. You can ship the mod without a separate GridForge license file. A reusable copy of the tooling or runtime falls outside this exception.
+
+## Project release boundaries
+
+The repository owner authorized publishing the full main history on GitHub, including the existing showcase images. Keep local game data, catalogues, session logs and new SDK renders private. GridForge can grant rights only to its own material. The following notes track separate questions about third-party rights and release channels.
 
 ## Official guidance
 
@@ -12,11 +22,11 @@ Keen’s [modding guides](https://2.spaceengineersgame.com/modding-guides/) cove
 
 ## Separate the deliverables
 
-| Material | Proposed policy before release |
+| Material | Third-party checks and release limits |
 | --- | --- |
 | Original Python, tests and docs | Confirm authorship and third-party rights. Ask whether an independent utility and its examples may be hosted on GitHub and PyPI |
 | C# template, probes and compiler harness | Obtain confirmation for source distribution, use of the installed parser via reflection and creation tools outside the SDK. Split or omit components if required |
-| Generated scripts | Treat user layouts, copied runtime code and referenced game identifiers separately. Determine whether scripts count as UGC, required notices and approved distribution channels before sharing |
+| Generated scripts | Section 4 covers GridForge’s embedded code. Check game identifiers, UGC classification, required notices and approved distribution channels before sharing |
 | Raw definitions, GUIDs, mount directions and dimensions | Keep local. Individual identifiers may be functional facts, but bulk metadata rights and contractual restrictions remain unresolved. Ask about minimal embedded GUID references separately from full catalogue redistribution |
 | Game and SDK assemblies, assets and textures | Never ship with GridForge. Use a local installation. Use synthetic fixtures for CI. Keep logs, screenshots and worlds local pending review |
 | Offline SDK renderer | Reads licensed source models and texture maps in place. Keep all rendered images private. No SDK files, derived mesh bundles or previews in distributions. Review optional dependency terms and SDK usage rights before any release |
