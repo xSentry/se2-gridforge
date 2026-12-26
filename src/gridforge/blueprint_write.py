@@ -300,6 +300,7 @@ def write_native(args, temp):
     from .installation import identity
 
     create = args.action == "create"
+    edit = args.action == "edit"
     thumbnail = args.sdk and not getattr(args, "no_thumbnail", False)
     if args.output.exists():
         raise ValueError("Choose a new staging folder")
@@ -333,8 +334,9 @@ def write_native(args, temp):
                 *bridge.cmd,
                 native,
                 temp / "original.json",
-                "schema",
+                "baseline" if edit else "schema",
                 temp / "snapshot.json",
+                *([temp / "original-grid.json"] if edit else []),
             ]
         )
         original = read(temp / "original.json")
@@ -342,6 +344,10 @@ def write_native(args, temp):
     args.output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         out = Path(tmp)
+        if edit:
+            from ._edit import stage_edit
+
+            return stage_edit(args, bridge, temp, native, data, original, schema, out)
         if create:
             name, plans, _ = parse(read(args.file), bridge.catalog)
             if lib is None:

@@ -28,10 +28,11 @@ void Run()
     Keen.VRage.Library.Reflection.MetadataManager.Instance.PushContext(libs);
     Keen.VRage.Library.Memory.BumpAllocator.Instance.Initialize();
     var resolver = new Resolver(args[1]);
-    SerializationContext Context(Stream f) => new(f, "blueprint", new EntityProxySerializationContext(), resolver);
-    T Read<T>(Stream stream)
+    SerializationContext Context(Stream f, EntityProxySerializationContext proxies = null) =>
+        new(f, "blueprint", proxies ?? new EntityProxySerializationContext(), resolver);
+    T Read<T>(Stream stream, EntityProxySerializationContext proxies = null)
     {
-        using var r = new BinaryArchiveReader(Context(stream), false);
+        using var r = new BinaryArchiveReader(Context(stream, proxies), false);
         return r.ReadMainChunk<T>();
     }
     byte[] Encode<T>(T value)
@@ -51,33 +52,84 @@ void Run()
         target.Write(bytes);
     }
     var folder = args[2];
+    var mode = args.Length > 4 ? args[4] : "";
+    T LoadJson<T>(string file, EntityProxySerializationContext proxies = null)
+    {
+        using var context = Context(File.OpenRead(file), proxies);
+        return new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<T>().Deserialize(context);
+    }
     var binary = Path.Combine(folder, "grid.json.vrb");
     EntityBundle bundle;
     if (File.Exists(binary))
     {
         using var snapshot = File.OpenRead(Path.Combine(folder, "snapshot.vrb"));
         var schemas = Read<EOBUpdateContext>(snapshot);
-        if (args.Length > 4 && args[4] is "schema" or "verify")
+        if (mode is "schema" or "verify" or "baseline" or "review")
         {
             using var context = Context(new FileStream(args[5], FileMode.CreateNew));
             new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EOBUpdateContext>().Serialize(context, schemas);
         }
         using var input = File.OpenRead(binary);
-        bundle = Read<EntityBundle>(input);
+        var ids = new EntityProxySerializationContext();
+        bundle = Read<EntityBundle>(input, ids);
+        if (mode is "baseline" or "review" && ids.IdToEntity.Values.Except(bundle.Entities).Any())
+            throw new InvalidDataException("A component references an entity outside this bundle");
+        if (mode == "baseline" && !Encode(schemas).SequenceEqual(Encode(LoadJson<EOBUpdateContext>(args[5]))))
+            throw new InvalidDataException("Snapshot cannot round-trip through native JSON");
     }
     else
     {
-        using var context = Context(File.OpenRead(Path.Combine(folder, "grid.json")));
-        bundle = new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EntityBundle>().Deserialize(context);
-        if (args.Length > 4 && args[4] == "create")
+        var proxies = new EntityProxySerializationContext();
+        if (mode == "edit")
+        {
+            using var input = File.OpenRead(Path.Combine(args[6], "grid.json.vrb"));
+            var original = Read<EntityBundle>(input, proxies);
+            var shadow = LoadJson<EntityBundle>(args[7], proxies);
+            bundle = LoadJson<EntityBundle>(Path.Combine(folder, "grid.json"), proxies);
+            // Reuse untouched components directly. JSON can round packed values.
+            // Require every component we DO change to survive a control round trip.
+            var keep = JsonSerializer.Deserialize<int[][]>(File.ReadAllText(args[8]));
+            var before = Encode(original);
+            foreach (var row in keep)
+            {
+                var src = original.Builders[row[0]];
+                var control = shadow.Builders[row[0]];
+                var dst = bundle.Builders[row[0]];
+                if (row[1] >= 0)
+                {
+                    src = src.ObjectBuilders.OfType<HierarchyComponentObjectBuilder>().Single().Children[row[1]];
+                    control = control.ObjectBuilders.OfType<HierarchyComponentObjectBuilder>().Single().Children[row[1]];
+                    if (row[2] >= 0)
+                        dst = dst.ObjectBuilders.OfType<HierarchyComponentObjectBuilder>().Single().Children[row[2]];
+                }
+                foreach (var slot in row.Skip(3))
+                {
+                    control.ObjectBuilders[slot] = src.ObjectBuilders[slot];
+                    if (row[2] != -2) dst.ObjectBuilders[slot] = src.ObjectBuilders[slot];
+                }
+            }
+            if (!before.SequenceEqual(Encode(shadow)))
+                throw new InvalidDataException("An edited component loses data in native JSON");
+        }
+        else bundle = LoadJson<EntityBundle>(Path.Combine(folder, "grid.json"), proxies);
+        if (mode is "create" or "edit")
         {
             using var schema = Context(File.OpenRead(Path.Combine(folder, "snapshot.json")));
             Save("snapshot.vrb", new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EOBUpdateContext>().Deserialize(schema));
         }
     }
-    if (args.Length > 4 && args[4] is "verify" or "equipment")
+    if (mode is "verify" or "equipment" or "baseline" or "review")
     {
-        using var context = Context(new FileStream(args[4] == "verify" ? args[6] : args[5], FileMode.CreateNew));
+        var proxies = new EntityProxySerializationContext();
+        if (mode == "review")
+        {
+            // Compare using the patch's stable proxy IDs even after removals.
+            var ids = JsonSerializer.Deserialize<int[]>(File.ReadAllText(args[7]));
+            if (ids.Length != bundle.Entities.Count) throw new InvalidDataException("Entity count changed");
+            for (int i = 0; i < ids.Length; i++)
+                proxies.EntityToId.Add(bundle.Entities[i], ids[i]);
+        }
+        using var context = Context(new FileStream(mode == "equipment" ? args[5] : args[6], FileMode.CreateNew), proxies);
         new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EntityBundle>().Serialize(context, bundle);
     }
     var paint = args.Length > 4 && args[4] == "paint" ?
@@ -118,7 +170,7 @@ void Run()
         });
     }
     if (paint?.Count > 0) throw new InvalidDataException("Unknown paint target");
-    if (paint != null || (args.Length > 4 && args[4] == "create")) Save("grid.json.vrb", bundle);
+    if (paint != null || mode is "create" or "edit") Save("grid.json.vrb", bundle);
     using var output = new FileStream(args[3], FileMode.CreateNew);
     JsonSerializer.Serialize(output, new { roots = bundle.Roots, grids });
 }

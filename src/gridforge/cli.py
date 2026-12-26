@@ -285,18 +285,26 @@ def main():
     )
     items.add_argument("--game", type=Path, required=True)
     items.add_argument("--sdk", type=Path, required=True)
-    for action in ("import", "plan", "export", "create"):
+    for action in ("import", "plan", "export", "create", "edit"):
         sub = actions.add_parser(action)
         sub.add_argument("file", type=Path)
         sub.add_argument("--output", type=Path, required=True)
         if action != "plan":
             sub.add_argument("--game", type=Path, action="append", required=True)
-        if action in ("create", "export"):
+        if action in ("create", "export", "edit"):
             sub.add_argument(
                 "--sdk",
                 type=Path,
                 help="Mod SDK root for prefab inheritance and thumbnail rendering",
             )
+        if action == "edit":
+            sub.add_argument(
+                "--patch",
+                type=Path,
+                required=True,
+                help="edits addressed to the original import",
+            )
+            sub.add_argument("--name", help="optional new local display name")
         if action == "import":
             sub.add_argument(
                 "--equipment",

@@ -33,7 +33,20 @@ structures into the mod. Preserve the existing encounter and save logic.
 
 GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod.
 
-You can also [create a native SE2 ship blueprint from a plan](docs/blueprints.md#create-a-ship-from-scratch), import and render an existing ship or stage a repaint. New blueprints and generated spawn scripts automatically group equipment in the K menu, including Thrusters, Gatlings and Hydrogen Tanks. See [terminal groups](docs/blueprints.md#terminal-groups) for overrides. The offline writer uses local game and Mod SDK definitions for equipment. Supply [a configuration file](docs/blueprints.md#configure-devices-cargo-and-joints) for device settings, toolbar actions, stocked cargo and articulated subgrids. No saved blueprint is required. In-game loading is unverified.
+## Native SE2 blueprints
+
+[Create a ship from a plan](docs/blueprints.md#create-a-ship-from-scratch) without a template or spawn script. GridForge reads local game and Mod SDK definitions. An optional [configuration file](docs/blueprints.md#configure-devices-cargo-and-joints) sets device options, toolbar actions, cargo and articulated subgrids. New blueprints and generated spawn scripts automatically create [K-menu groups](docs/blueprints.md#terminal-groups) such as Thrusters, Gatlings and Hydrogen Tanks.
+
+To [refit an existing binary blueprint](docs/blueprints.md#edit-an-existing-blueprint), import it with an equipment report. Use the report and block order to write a JSON patch that adds, removes, moves or rotates blocks and edits groups, toolbar slots, device settings and inventories.
+
+```powershell
+gridforge blueprint import $folder --game $game --equipment --output local/original
+gridforge blueprint edit local/original/blueprint.json --patch local/refit.json --game $game --sdk $sdk --output local/refit
+gridforge blueprint import local/refit --game $game --equipment --output local/review
+gridforge render local/review/blueprint.json --sdk $sdk --output local/views
+```
+
+Edits go to a new folder. Keep the original import and its private `native/` files together. The editor checks changed archives offline and keeps the original thumbnail. Review the new render separately. GridForge does not install the result. In-game loading remains unverified.
 
 ## Built with GridForge
 

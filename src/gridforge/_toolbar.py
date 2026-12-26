@@ -61,21 +61,25 @@ def command(entity, action):
     }
 
 
-def toolbar(owner, entries, resolve):
+def slot_row(owner, page, slot):
     tiles = component(owner, "BlockToolbarServer")["Tiles"]
+    if (
+        type(page) != int
+        or type(slot) != int
+        or not 1 <= page <= len(tiles or [])
+        or not 1 <= slot <= len(tiles[page - 1] or [])
+    ):
+        raise ValueError("Toolbar page or slot out of range")
+    return tiles[page - 1]
+
+
+def toolbar(owner, entries, resolve):
     if not isinstance(entries, list) or not entries:
         raise ValueError("Expected toolbar entries")
     for entry in entries:
         fields(entry, ("page", "slot", "target", "action"))
         page, slot = entry["page"], entry["slot"]
-        if (
-            type(page) != int
-            or type(slot) != int
-            or not 1 <= page <= len(tiles)
-            or not 1 <= slot <= len(tiles[page - 1])
-        ):
-            raise ValueError("Toolbar page or slot out of range")
-        row = tiles[page - 1]
+        row = slot_row(owner, page, slot)
         if row[slot - 1] is not None:
             raise ValueError("Occupied toolbar slot")
         icon, reference, entity = resolve(entry["target"])

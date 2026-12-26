@@ -106,7 +106,7 @@ Block indices start at zero on the named root. Each block can belong directly to
 
 Target paths run from parent to child with exact spelling. Every member must support the same command. A toolbar on any root can target a group on another root. A single group's members must share a root.
 
-To inspect the stored result, run `gridforge blueprint import <folder> --game $game --equipment --output local/review`. The private `equipment.json` report lists grid names, group paths and direct members, group toolbar actions and inventory stacks. Grid and block indices start at zero. An unresolved member appears as null. Use the original configuration for edits.
+To inspect the stored result, run `gridforge blueprint import <folder> --game $game --equipment --output local/review`. The private `equipment.json` report lists grid names, group paths and direct members, occupied toolbar slots with native references and actions, and inventory stacks. Grid and block indices start at zero. An unresolved member appears as null.
 
 ### Toolbar slots
 
@@ -175,6 +175,55 @@ Add `"angle": 32.5` to a rotor or hinge link for a fractional starting angle in 
 Only the initial pose is checked. Clearance uses oriented catalogue boxes, allows overlap between mating parts and approximates the centre of a bent hinge as rounded. It cannot prove mesh clearance or safe travel. Check the reimported preview. Piston stages use the native extension and measured SDK mesh bounds, sharing travel equally. Reimport older scenes to obtain the extension field. A scene without this field shows retracted pistons.
 
 In-game attachment, toolbar operation, motion, charge, power distribution, item retention and transfer still need live verification. Geometry-only conversion cannot recover this configuration. Keep both authoring files.
+
+## Edit an existing blueprint
+
+Start with an intact binary import from the same game build and catalogue. Keep `blueprint.json` and `native/` unchanged. The editor reads the native bundle directly. Converting to a plan first discards equipment information.
+
+```powershell
+gridforge blueprint import $folder --game $game --equipment --output local/original
+gridforge blueprint edit local/original/blueprint.json --patch local/refit.json --game $game --sdk $sdk --name "Refit" --output local/refit
+gridforge blueprint import local/refit --game $game --equipment --output local/review
+gridforge render local/review/blueprint.json --sdk $sdk --output local/views
+```
+
+Write `local/refit.json` for your ship. For example, this patch assumes a cockpit at block 0, cargo at 1, an existing Drives group and room for the new light. Replace the addresses and coordinates using your own import.
+
+```json
+{
+  "blocks": [
+    {"remove": [0, 111]},
+    {"move": [0, 108], "lower": [10, 4, 8], "pose": "E"},
+    {"grid": 0, "add": "beacon", "kind": "LightPanel50", "lower": [10, 4, 6], "pose": "U", "paint": "Amber"}
+  ],
+  "devices": [{"block": [0, "beacon"], "settings": {"name": "Docking beacon"}}],
+  "groups": [
+    {"grid": 0, "path": "Drives", "rename": "Flight"},
+    {"grid": 0, "path": "Beacon", "members": ["beacon"]}
+  ],
+  "toolbar": [
+    {"block": [0, 0], "page": 2, "slot": 4, "clear": true},
+    {"block": [0, 0], "page": 1, "slot": 7, "target": {"grid": 0, "group": "Beacon"}, "action": "toggle"},
+    {"block": [0, 0], "page": 1, "slot": 8, "target": [0, "beacon"], "action": "on"}
+  ],
+  "inventory": [
+    {"block": [0, 1], "stack": 0, "amount": 12},
+    {"block": [0, 1], "stack": 1, "metadata": {"fill_ratio": 0.93}},
+    {"block": [0, 1], "stack": 2, "remove": true},
+    {"block": [0, 1], "add": {"item": "ComponentPowerCell", "amount": 1, "metadata": {"fill_ratio": 0.6}}}
+  ]
+}
+```
+
+All sections are optional. GridForge applies them in the order shown. Use zero-based `[grid, block]` addresses from the **original** scene throughout one patch. Use new addresses from the review import for a subsequent patch. Only toolbar pages and slots start at one.
+
+- **Blocks** use minimum corners in local 0.25 m cells. A move can change just the pose or just the corner. Added blocks use installed defaults and a unique label per grid. Moving keeps the original device and updates direct toolbar target cells. Removing a block discards its contents and settings in the copy. Remove its group membership and clear or replace references in the same patch.
+- **Devices** accept partial [settings](#configure-devices-cargo-and-joints). Existing terminal groups stay manual. A group path can be a name or an array such as `["Flight", "Port"]`. In listed order, set `members` to replace direct membership or create a group, set `show_in_terminal`, rename the last path segment, or use `"remove": true` to delete a subtree. Renames update nested toolbar paths. Adding members to a targeted group requires clearing or reassigning the affected [slots](#toolbar-slots) to validate the action.
+- **Inventory** edits require a single inventory component. Use original stack indices. Set a stackable amount, change [typed metadata](#stock-and-special-items), replace `custom`, use `"clear_custom": true`, remove a stack or add one supported item stack. Installed resource cells have removal restrictions. Keep the companion file for [custom annotations](#custom-item-metadata).
+
+The editor checks final box clearance and face connectivity on affected grids. It allows retained overlaps. It rejects geometry changes when required bounds or poses are unknown, attached joint endpoint moves or removals, and unsupported entity layouts. Equipment-only edits can retain unresolved blocks. There is no joint rewiring, legacy JSON editing or cross-grid move. Box checks cannot prove mount compatibility or moving clearance.
+
+An empty patch copies the native pair byte for byte. For changed grids the bridge reuses unchanged native components, checks a control serialization for edited components, then rereads the result and compares the snapshot and fields with float tolerance. The binary encoding can change. Omit `--name` to keep the container name. The editor copies the original icon even when geometry changes. Keep private copies of the original and the patch. A successful reread does not prove that the game will load or operate the refit.
 
 ## Convert or stage a local copy
 

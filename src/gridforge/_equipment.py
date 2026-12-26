@@ -71,7 +71,16 @@ def equipment(bundle, rows):
     """Resolve bundle aliases to [grid, block] addresses without moving entities."""
     builders = bundle["Builders"]
     grids = builders[: bundle["Roots"]]
-    result = {"grids": [], "groups": [], "toolbar_groups": [], "items": []}
+    result = {
+        "grids": [],
+        "groups": [],
+        "toolbar_groups": [],
+        "toolbar": [],
+        "items": [],
+    }
+    proxies = dict(
+        zip(bundle.get("Entities", range(len(builders))), builders, strict=True)
+    )
     addresses = {}
     stacks = {}
     for i, grid in enumerate(grids):
@@ -101,7 +110,18 @@ def equipment(bundle, rows):
                 if short(value) == "BlockToolbarServerObjectBuilder":
                     for page, tiles in enumerate(value["Tiles"] or [], 1):
                         for slot, tile in enumerate(tiles or [], 1):
+                            if tile is None:
+                                continue
                             target = (tile or {}).get("Reference") or {}
+                            result["toolbar"].append(
+                                {
+                                    "owner": [i, j],
+                                    "page": page,
+                                    "slot": slot,
+                                    "action": tile.get("Action"),
+                                    "reference": target,
+                                }
+                            )
                             if "GroupName" in target:
                                 result["toolbar_groups"].append(
                                     {
@@ -114,17 +134,18 @@ def equipment(bundle, rows):
                                     }
                                 )
     attach(rows, stacks)
+    for tile in result["toolbar"]:
+        target = tile["reference"]
+        oid = proxies.get(target.get("Block"))
+        if type(oid) == int:
+            tile["target"] = addresses.get(oid)
 
     def visit(i, groups, parent):
         for group in groups or []:
             path = parent + [group["DisplayName"]]
             members = []
             for ref in group["Blocks"] or []:
-                oid = (
-                    builders[ref]
-                    if type(ref) == int and 0 <= ref < len(builders)
-                    else None
-                )
+                oid = proxies.get(ref) if type(ref) == int else None
                 members.append(addresses.get(oid) if type(oid) == int else None)
             result["groups"].append(
                 {
