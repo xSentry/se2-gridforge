@@ -2,11 +2,29 @@
 
 Describe a ship, rover or station to your AI coding agent. GridForge lets it build with real SE2 blocks, show you the design from any angle and generate code to spawn it in a mod.
 
-| [Dart · Rescue cutter](examples/dart.py) | [Marmot · Hydrogen tender](examples/marmot.py) | [Meridian · Exchange station](examples/beacon.py) |
-| :---: | :---: | :---: |
-| [![White rescue cutter with red-tipped fins](docs/media/dart.png)](docs/media/dart.png) | [![Yellow six-wheel tender with a tank behind the cab](docs/media/marmot.png)](docs/media/marmot.png) | [![Two-level station with a sheltered approach](docs/media/meridian.png)](docs/media/meridian.png) |
+**[Give this to your agent](#give-this-to-your-agent)** · [Add an encounter](#add-an-encounter-to-my-mod) · [Design your own build](#design-a-standalone-ship-rover-or-base) · [Setup](#setup-notes)
 
-*Rendered offline by GridForge using the Space Engineers 2 Mod SDK. Click an image for the full-size view. Lighting and materials may look different in game.*
+## Built with GridForge
+
+These are offline renders made with the Space Engineers 2 Mod SDK. **Mule, Deepwell and Stillwater** come from work in progress on *Sentry’s Hostile Frontiers*. Lighting and materials may look different in game.
+
+### Ships
+
+| [Dart](examples/dart.py) · Rescue cutter | [Sounder](docs/evidence.md#connected-designs-with-the-41197-catalogue) · Survey ship | [Lark](docs/evidence.md#contour-studies-with-the-41197-catalogue) · Skimmer |
+| :---: | :---: | :---: |
+| ![White cutter with red-tipped fins](docs/media/dart.png) | ![Survey vessel with twin cylindrical pods](docs/media/sounder.png) | ![Purple and white skimmer with swept engine rails](docs/media/lark.png) |
+
+### Ground vehicles
+
+| Mule · Four-wheel rover | [Brindle](examples/brindle.py) · Yard tug | [Marmot](examples/marmot.py) · Hydrogen tender |
+| :---: | :---: | :---: |
+| ![Yellow rover with a wide wheel stance](docs/media/mule.png) | ![Orange tug with a tall glazed cab](docs/media/brindle.png) | ![Six-wheel tender carrying a tank behind the cab](docs/media/marmot.png) |
+
+### Bases and stations
+
+| Deepwell · Industrial site | [Meridian](examples/beacon.py) · Exchange station | Stillwater · Solar outpost |
+| :---: | :---: | :---: |
+| ![Orange truss gantry above an open work area](docs/media/deepwell.png) | ![Two-level exchange with a sheltered approach](docs/media/meridian.png) | ![Purple and white outpost with rooftop solar panels](docs/media/stillwater.png) |
 
 ## Give this to your agent
 
@@ -74,7 +92,7 @@ You can leave these steps to your agent. For both prompts, use **Windows, Python
 2. **Enable textured renders.** Install the matching Space Engineers 2 Mod SDK and follow the [renderer setup](docs/render.md#set-up-once). Use the Python environment with the render dependencies when running `tools/setup_agent.py` with `--live`, `--catalog` and `--sdk`. The SDK also supplies conveyor data for checking connected equipment.
 3. **Check the connection.** From the project folder run `.\.gridforge\gridforge.cmd query SlidingDoor`. A matching block means the project can read the catalogue. Start a fresh agent session if needed to discover `.agents/skills/gridforge/SKILL.md`.
 
-## Work with an agent
+## Refine a design
 
 Once you have a first design, ask for a specific change and keep the camera in the same place so you can judge the result.
 
