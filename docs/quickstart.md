@@ -14,13 +14,13 @@ python -I -m unittest discover -s tests
 gridforge poses
 ```
 
-The tests use synthetic data. You can list the 24 rotations and available paints with `gridforge poses` or inspect the format with `gridforge schema` before setting up SE2.
+For a [geometry-only comparison](media/hulls.png) without game data, run `python examples/demo.py`. The tests use synthetic data. You can list the 24 rotations and available paints with `gridforge poses` or inspect the format with `gridforge schema` before setting up SE2.
 
 **For real layouts**, [build a local catalogue](native.md#catalogue) from your own game installation. On first use, run the [native batch](native.md#run-a-native-batch-from-a-clean-checkout) once. Reuse its catalogue for offline design work. Keep it outside version control. The examples below assume you saved it as `local/catalog.json`. Set `GRIDFORGE_CATALOG` once per shell or use `gridforge --catalog <path> <command>`.
 
 ## Build your first project
 
-Generate the Plant site and its parked vehicle. Choose a fresh output filename for each design. Keep the seed, catalogue, Python version and GridForge version fixed to reproduce the layout.
+Generate the [Plant site](media/gridforge.svg) and its parked vehicle. Choose a fresh output filename for each design. Keep the seed, catalogue, Python version and GridForge version fixed to reproduce the layout.
 
 ```powershell
 $env:GRIDFORGE_CATALOG = (Resolve-Path local/catalog.json).Path

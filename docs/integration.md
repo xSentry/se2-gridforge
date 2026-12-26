@@ -25,7 +25,7 @@ Supply `--sdk <absolute-sdk-folder>` for [conveyor validation](engineering.md#tr
 | `.gridforge/gridforge.cmd` | Local command with the catalogue path configured. Works in a new shell without activating a virtual environment |
 | `.gridforge/venv/` | Isolated tools for this checkout. Keep the environment and local paths out of commits |
 
-Open the mod root in a fresh agent session. Try the [freight checkpoint brief](../README.md#work-with-an-agent). For agents that read project instructions, you can add this paragraph to the mod’s existing `AGENTS.md`.
+Open the mod root in a fresh agent session. Try the [salvage encounter brief](../README.md#add-an-encounter-to-my-mod). For agents that read project instructions, you can add this paragraph to the mod’s existing `AGENTS.md`.
 
 ```text
 For Space Engineers 2 layouts, read .agents/skills/gridforge/SKILL.md.
