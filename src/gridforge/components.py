@@ -82,7 +82,8 @@ def service_core(
             )
             if aperture:
                 doors.append(aperture)
-        plan.put(LIGHT, bx + 4, y + 9, z, "Steel", "S")
+        # Glass blocks reject inward lamps. Mount these on the overhead deck.
+        plan.put(LIGHT, bx + 4, y + 9, z, "Steel", "S" if i == entrance else "D")
         plan.put(LIGHT, bx + 4, y + 9, back - 1, "Steel")
     for bz in range(z, back, 10):
         plan.put(WALL, x - 1, y, bz, paint, "W")

@@ -50,6 +50,21 @@ class Components(unittest.TestCase):
     def design(self, **options):
         return industrial("Plant", catalog=self.catalog, **options)
 
+    def test_lamps_above_windows_have_ceiling_support(self):
+        for seed in range(4):
+            site = self.design(seed=seed)[0][0]
+            lamps = [part for part in site.parts if part.kind == LIGHT and part.lower[2] == 0]
+            self.assertEqual(len(lamps), 4)
+            for lamp in lamps:
+                x, y, z = lamp.lower
+                wall = site.parts[site.cells[x,y,z-1]]
+                if wall.kind == GLASS:
+                    self.assertEqual(lamp.forward, "Down")
+                    self.assertEqual(site.parts[site.cells[x,y+1,z]].kind, FLOOR)
+                else:
+                    self.assertEqual(wall.kind, DOOR)
+                    self.assertEqual(lamp.forward, "Backward")
+
     def test_seed_determinism(self):
         def generate(seed):
             plans, checks = self.design(seed=seed)
