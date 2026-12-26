@@ -4,7 +4,57 @@
 
 GridForge runs on the developer’s machine. The mod loads ordinary C# simulation scripts. Players install the mod as usual.
 
-## 1. Set up a separate project
+## Agent setup
+
+Open PowerShell in your **mod repository**, with a sibling checkout named `se2-gridforge`. Use Python 3.10+ and [a catalogue from your game build](native.md#catalogue). Substitute an absolute path to the setup script if your repositories live in different directories.
+
+```powershell
+$catalog = Read-Host 'Full path to catalog.json'
+python ..\se2-gridforge\tools\setup_agent.py . --catalog $catalog
+.\.gridforge\gridforge.cmd inspect --help
+.\.gridforge\gridforge.cmd query SlidingDoor
+```
+
+| Project file | Purpose |
+| --- | --- |
+| `.agents/skills/gridforge/SKILL.md` | Instructions a project-aware agent can discover when asked to design an SE2 grid |
+| `.gridforge/gridforge.cmd` | Local command with the catalogue path configured. Works in a new shell without activating a virtual environment |
+| `.gridforge/venv/` | Isolated tools for this checkout. Keep the environment and local paths out of commits |
+
+Open the mod root in a fresh agent session. Try the [freight checkpoint brief](../README.md#work-with-an-agent). For agents that read project instructions, you can add this paragraph to the mod’s existing `AGENTS.md`.
+
+```text
+For Space Engineers 2 layouts, read .agents/skills/gridforge/SKILL.md.
+Run .\.gridforge\gridforge.cmd from the mod root. Keep source plans in Plans/
+and stage each review in its own local directory. Inspect the images and
+report, preserve existing gameplay hooks and run the mod's offline tests.
+```
+
+**Example follow-up for an existing encounter**
+
+```text
+Use GridForge to review Plans/plant.json. Keep the geometry of the parked
+vehicle. Trace the route from the door to the service panel. If a block
+prevents access, identify its root and row, then fix it in a copy. Compare
+the two reports and cutaways. Stage a replacement layout using the existing
+namespace. Leave the live mod and saves untouched.
+```
+
+The agent can inspect PNGs and JSON directly without controlling a browser. Use separate review folders for each revision. Run this from the mod root with an existing plan.
+
+```powershell
+.\.gridforge\gridforge.cmd inspect Plans/plant.json --mounts --isolated --cut 14 --output local/review-01
+```
+
+Start with `report.json`. Check the declared scenarios and issues, then compare `sheet.png` with the approach and maintenance requirements. Use `preview.html` for interactive inspection. Invalid inputs may produce only diagnostics. An empty set of scenarios leaves walkability, power and other engineering questions open.
+
+**If discovery fails**, explicitly ask the agent to read the skill file and run the local command. If the command is missing, verify the project root and rerun setup. Rerun it after moving the catalogue or upgrading the checkout. Preserve unrelated files on a setup conflict. Each collaborator configures their own local environment.
+
+**What you can build** includes editable JSON plans, Python generators and C# for your simulation assembly. The agent can write encounter behavior in your mod separately. GridForge does not export a file for SE2’s native blueprint menu. See [blueprint feasibility](blueprints.md).
+
+## 1. Set up a separate project manually
+
+Skip this section if you used agent setup. Substitute `.\.gridforge\gridforge.cmd` for `gridforge` in the later commands.
 
 Open PowerShell in your mod repository. Use Python 3.10 or later. These examples assume a sibling checkout named `se2-gridforge`. An absolute wheel path works anywhere.
 
@@ -31,9 +81,8 @@ Use a fresh filename for generation. Keep the resulting plan as your editable so
 ```powershell
 New-Item -ItemType Directory -Force Plans,local | Out-Null
 gridforge generate Plant Plans/plant.json --seed 23
-gridforge validate Plans/plant.json
-gridforge analyze Plans/plant.json --isolated
-gridforge preview Plans/plant.json --output local/views --cut 14
+gridforge inspect Plans/plant.json --mounts --isolated --output local/views --cut 14
+if ($LASTEXITCODE) { throw 'Review inspection diagnostics before export' }
 gridforge export Plans/plant.json --mounts --isolated --namespace Example.Construction --output local/generated
 ```
 

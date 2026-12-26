@@ -7,9 +7,41 @@
 
 ![GridForge for Space Engineers 2. Isometric cutaway of a control room between a parked vehicle and a landing pad.](docs/media/gridforge.svg)
 
-Design **Space Engineers 2** stations, vehicles and equipment in Python or JSON. Check whether a player can reach a control panel, change a battery or drive out of a bay. Inspect the layout offline and export C# builders that run inside your mod.
+Give a coding agent a building brief. GridForge lets it lay out **Space Engineers 2** blocks, render a cutaway, find the row behind an obstruction and revise the design **without launching the game**. The same tools work from Python or the command line.
 
-[First project](#build-your-first-project) · [Mod integration](docs/integration.md) · [Agent skill](skills/gridforge/SKILL.md) · [Verification](docs/evidence.md) · [Roadmap](ROADMAP.md)
+[Agent setup](#work-with-an-agent) · [First project](#build-your-first-project) · [Mod integration](docs/integration.md) · [Verification](docs/evidence.md) · [Roadmap](ROADMAP.md)
+
+## Work with an agent
+
+**1. Set up once.** Keep a GridForge checkout beside your mod. Use Python 3.10+ and a private catalogue for your game build. If you have no catalogue yet, [collect it once from SE2](docs/native.md#run-a-native-batch-from-a-clean-checkout). Run this in PowerShell from the **mod folder**.
+
+```powershell
+$catalog = Read-Host 'Full path to catalog.json'
+python ..\se2-gridforge\tools\setup_agent.py . --catalog $catalog
+.\.gridforge\gridforge.cmd query SlidingDoor
+```
+
+**2. Open the mod folder in your coding agent.** Start a fresh session so agents with project skill discovery can find GridForge. The first line below also works for agents that need an explicit file path. [Setup details and troubleshooting](docs/integration.md#agent-setup)
+
+```text
+Read .agents/skills/gridforge/SKILL.md and use GridForge from the mod root.
+Build a freight checkpoint with a public loading bay, a restricted control
+room and a parked utility vehicle. Keep the vehicle clear of the entrance.
+Check the walking route, battery access and vehicle exit. Render the layout,
+inspect the images and fix problems until the checks pass. Return the plan,
+preview, report and staged C# files. List anything that needs an SE2 trial.
+Keep this pass offline.
+```
+
+**3. Review the result.** Open `sheet.png` for four views or `preview.html` to orbit and select blocks. Ask for changes in the same conversation.
+
+```text
+Keep the public entrance and vehicle in place. Move the battery to the
+service side. Show the approach and a cutaway before and after the edit.
+Check that a mechanic can reach the battery with the truck parked.
+```
+
+The editable blueprint is **GridForge JSON**. Your agent can also write Python layouts and export C# builders for a scripted encounter. GridForge has [no native blueprint importer or writer](docs/blueprints.md). The drawings show occupied volumes. Verify the final appearance, interaction and physics in SE2. Your mod controls NPCs, objectives and persistence.
 
 ## Choose a starting point
 
@@ -24,7 +56,7 @@ Design **Space Engineers 2** stations, vehicles and equipment in Python or JSON.
 
 ## Install from source
 
-Use Python 3.10 or later. Run these commands in PowerShell from the checkout. The installed package has no third-party runtime dependencies.
+Use Python 3.10 or later. If you prefer the CLI or Python API, run these commands in PowerShell from the GridForge checkout. The installed package has no third-party runtime dependencies.
 
 ```powershell
 python -m venv .venv
@@ -45,11 +77,10 @@ Generate the site shown above. Choose a fresh output filename for each design. K
 ```powershell
 $env:GRIDFORGE_CATALOG = (Resolve-Path local/catalog.json).Path
 gridforge generate Plant local/plant.json --seed 23
-gridforge analyze local/plant.json --isolated
-gridforge preview local/plant.json --output local/views --cut 14
+gridforge inspect local/plant.json --mounts --isolated --output local/views --cut 14
 ```
 
-Open **`local/views/preview.html`** in a browser. Drag to orbit, scroll to zoom and lower the cut plane to look inside. Pick a block to find its original row in the plan. Follow the route from the door to the controls, storage and exit. The preview folder also contains four SVG drawings and a JSON index.
+Open **`local/views/preview.html`** in a browser. Drag to orbit, scroll to zoom and lower the cut plane to look inside. Pick a block to find its original row in the plan. Follow the route from the door to the controls, storage and exit. The same folder contains a four-view PNG, individual SVG drawings, a JSON index and the inspection report.
 
 On the reference catalogue this example has **198 blocks on two independent grids**. The isolation check rejects face contact between the vehicle and the site. Once the checks pass, export both grids together.
 
@@ -82,11 +113,7 @@ p.export("generated", namespace="Example.Construction")
 
 For a larger example, inspect [Threshold](examples/threshold.py) to see how a battery, lights and door controls fit around a passage. Keep separate output directories for different namespaces.
 
-## Work with an agent
-
-Give the agent the [GridForge skill](skills/gridforge/SKILL.md), your catalogue path and a task a player should be able to complete. Ask it to return the plan, diagnostics and preview together. For example, try this brief.
-
-> Design a service bay where a mechanic can reach the battery with the vehicle parked. Show the maintenance route, check the exit clearance and identify anything that still needs a game trial.
+## Author a plan in JSON
 
 Use `gridforge schema` for structured output and `gridforge query SlidingDoor` to look up exact catalogue names. Save this minimal example as `plan.json`.
 
