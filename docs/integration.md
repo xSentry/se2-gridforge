@@ -15,9 +15,9 @@ python ..\se2-gridforge\tools\setup_agent.py . --live --catalog $catalog
 .\.gridforge\gridforge.cmd query SlidingDoor
 ```
 
-With `--live` the local Python environment reads the sibling source and runtime on every new command. Windows directory junctions expose the shared skill, docs and examples. Changes there affect every linked project. Treat these directories as read-only in a consumer. Keep each project's own catalogue, plans, review output and integration separate. Reopen long-lived Python processes and reread the skill after updates. No reinstall is needed for routine source edits. A checkout must remain available at its original path. Omit `--live` for a private snapshot. Setup verifies managed files before replacing one mode with the other.
+With `--live` the local Python environment reads the sibling source and runtime on every new command. Windows directory junctions expose the shared skill and docs. Changes there affect every linked project. Treat these directories as read-only in a consumer. Keep each project's own catalogue, plans, review output and integration separate. Reopen long-lived Python processes and reread the skill after updates. No reinstall is needed for routine source edits. A checkout must remain available at its original path. Omit `--live` for a private snapshot. Setup verifies managed files before replacing one mode with the other.
 
-Supply `--sdk <absolute-sdk-folder>` for [conveyor validation](engineering.md#trace-supplies-before-adding-the-shell) even if no images are needed. This uses the standard library. For [mesh and material previews](render.md), install the optional render extra first. Run setup with that Python and add `--sdk <absolute-sdk-folder>`. Repeat the flag on refresh. The wrapper also supplies this location to [mobility checks](mobility.md). The [design guide and example generators](design.md#run-the-studies) and silhouette comparison work in both configurations.
+Supply `--sdk <absolute-sdk-folder>` for [conveyor validation](engineering.md#trace-supplies-before-adding-the-shell) even if no images are needed. This uses the standard library. For [mesh and material previews](render.md), install the optional render extra first. Run setup with that Python and add `--sdk <absolute-sdk-folder>`. Repeat the flag on refresh. The wrapper also supplies this location to [mobility checks](mobility.md). The [design guide](design.md) and silhouette comparison work in both configurations.
 
 | Project file | Purpose |
 | --- | --- |
@@ -109,5 +109,3 @@ The [disposable Threshold example](../tools/probes/ThresholdProbe.cs) demonstrat
 ## 4. Verify and maintain
 
 Compile the complete mod against the installed game. Pass all offline checks before grouping outstanding native checks in a fresh disposable world. Keep the toolkit version, seed, Python version and catalogue digest with the build record. Recheck catalogue changes with `gridforge diff`. Exclude virtual environments, private catalogues, screenshots, logs and lab scripts from the mod.
-
-**Hostile Frontiers** imports the shared Python package through `Tools/GridForge/forge.py`. A sibling checkout takes precedence over an installed wheel. The adapter supplies the campaign catalogue, patrol exclusions, identifiers and deferred spawning. The campaign owns encounter life cycles. Its live setup uses `--catalog ./Tools/GridForge/catalog.json` and the matching SDK. New designs need [mission checks](operations.md). New projects can use the two-file export above without copying this adapter.

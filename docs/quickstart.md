@@ -14,7 +14,7 @@ python -I -m unittest discover -s tests
 gridforge poses
 ```
 
-For a [geometry-only comparison](media/hulls.png) without game data, run `python examples/demo.py`. The tests use synthetic data. You can list the 24 rotations and available paints with `gridforge poses` or inspect the format with `gridforge schema` before setting up SE2.
+The tests use synthetic data. You can list the 24 rotations and available paints with `gridforge poses` or inspect the format with `gridforge schema` before setting up SE2.
 
 **For real layouts**, [build a local catalogue](native.md#catalogue) from your own game installation. On first use, run the [native batch](native.md#run-a-native-batch-from-a-clean-checkout) once. Reuse its catalogue for offline design work. Keep it outside version control. The examples below assume you saved it as `local/catalog.json`. Set `GRIDFORGE_CATALOG` once per shell or use `gridforge --catalog <path> <command>`.
 
@@ -45,7 +45,7 @@ gridforge export local/plant.json --mounts --isolated --namespace Example.Constr
 
 Include both files in the same simulation assembly. Your server code chooses a safe transform and queues `Example.Construction.Forge.Spawn_Plant(host, position, forward, up)` once. Track the returned entities so loading a save does not spawn duplicates. [Follow the integration guide](integration.md) for the host lifecycle.
 
-**Players need only the mod.** Python, the local catalogue, test probes and agent tools stay on the development machine. Sentry’s Hostile Frontiers uses this split to share GridForge’s geometry and export code while keeping its encounters, patrols and spawning rules in the mod.
+**Players need only the mod.** Python, the local catalogue, test probes and agent tools stay on the development machine.
 
 ## Author a plan in Python
 
@@ -61,7 +61,7 @@ p.validate()
 p.export("generated", namespace="Example.Construction")
 ```
 
-For a larger example, inspect [Threshold](../examples/threshold.py) to see how a battery, lights and door controls fit around a passage. Keep separate output directories for different namespaces.
+Keep separate output directories for different namespaces.
 
 ## Author a plan in JSON
 

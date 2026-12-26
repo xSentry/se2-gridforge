@@ -91,38 +91,6 @@ Save the early plan with its renders. Show the next reviewer the weakest view be
 
 **Finish.** Give the hull a broad quiet field, recesses a darker value and the accent a job. Follow the seam around a corner and end at a joint. Group vents, fasteners, status lights and warning marks at a functional interface. Change surface depth before adding another paint. Look at the back, belly, roof, supports and hand-off between modules. Remove a detail cluster. If orientation and function read as well without it, keep that space calm. A clean civilian vehicle and a battered refinery should have different levels of exposed machinery.
 
-## Run the studies
-
-With the catalogue configured, use a fresh directory per run. In a managed project, use `.gridforge/venv/Scripts/python.exe` and `.gridforge/examples/` for the generators, passing `--catalog <file>` explicitly. Use the wrapper for GridForge commands. Keep generated images local.
-
-```powershell
-python examples/dart.py local/dart.json
-python examples/marmot.py local/trucks
-python examples/beacon.py local/stations
-gridforge render local/dart.json --look -0.5 6 6 -0.5 4 -20 --output local/pilot
-gridforge render local/trucks/Marmot.json --steer 20 --compression 1 --output local/turn
-gridforge render local/stations/Meridian.json --look 1 6 0 20 5 0 --door-open 1 --output local/kiosk
-```
-
-- **Dart** carries nine jets, three batteries, a cockpit, gyros and a belly locker. The first wing looked clean from above but the cheek had steps. In [the generator](../examples/dart.py), each two-cell rise or outward step moves the cheek two cells aft along `z = x + y - 3`. Opposite corners close the return. Wing stripes broke up at the diagonal, so red moved to the fin caps, roots and spine. Check the lateral plume slots from below before widening a fin.
-- **Marmot** compares a vertical tank, a raised cab and a low saddle in `tenders.png`. [The final tender](../examples/marmot.py) keeps the raised seat, binds the tank with two hoops and runs a real trunk under the raised tank with a branch to the ice converter. The wider step reached a tyre at 20° steering and one cell of compression. The revised step gives up tread area to keep both locks clear. Inspect `wheel_contacts` and the rear coupling.
-- **Meridian** develops the off-centre Boom in `beacons.png`. The bridge left a good front opening but almost vanished from the side. [The revised exchange](../examples/beacon.py) puts utility rooms along the crossing and a small roof over the public stop. The price is extra depth. Try `--look 0 6 -58 12 9 -3` on arrival. Close the kiosk in both the image and a copy of the route scenario. The public task should fail while the battery stays accessible. The gallery needs a separate crew access design.
-
-Use the final Marmot for service checks. Its three earlier proportions are silhouette exercises without complete networks. The courier studies use two connected holds with a battery underneath. Run [mobility checks and negative cases](mobility.md) for Dart and Marmot. Inspect [render states](render.md) and [route checks](engineering.md) separately. Keep the exact mass, speed, lighting and poses with the review.
-
-## Worked review
-
-With the catalogue configured, run `python examples/courier.py local/studies` in the checkout. Open `couriers.png`. All four plans keep the same cockpit, battery, aft cargo target and suit clearances.
-
-| Row | Decision |
-| --- | --- |
-| 01 Sleeve | Repeated section and a stripe. The profile gives little clue about the work end. Keep as the control. |
-| 02 Stack | The tall stern leaves a narrow beam. Attractive for tight berths, expensive in vertical clearance. |
-| 03 Yoke | Twin drives bracket the work end. The gap reads best from above. The side stays flat. |
-| 04 Swift | Keep the fork. Drop the keel, slope the nose and lift the fins so the side points forwards. Check whether the extra height and length fit the berth. Look for an uninterrupted cargo approach from aft. |
-
-Use the [SDK renderer](render.md) to compare Yoke and Swift at the same angles. The cockpit profile, bevels and hatch only become evident with the meshes. Inspect the winner with `--mounts` and an appropriate cut. Add a temporary obstruction inside the approach and confirm the clearance check catches it. The example is a shape study for an EVA loader. It has no demonstrated flight, braking, docking, power budget or native interaction.
-
 ## Design the skin around the machinery
 
 1. **Lay out the working section first.** Draw a cross-section at the narrowest passage, largest machinery bay, first deck change and docking face. Reserve the conveyor spine and an access side before drawing the envelope. Give each change of section space for a transition. A run of identical round blocks can still have a rectangular plan. Pull the ends in at different stations, rotate the shoulder down into the waist, then close the join with a corner and its inverse. Check it from above and below in clay.
@@ -131,7 +99,7 @@ Use the [SDK renderer](render.md) to compare Yoke and Swift at the same angles. 
 4. **Furnish an actual shift.** Walk from a lit entrance to a control or counter, then from stock to the bench, rest area and exit. Give each room a working face, task light, reachable stores and somewhere to put something down. Offset the chairs from the aisle. Turn a bunk away from the work light. Give the galley a counter and a window seat. Use overhead services to lead to the next room. Distinguish dressings from usable terminals. A rear maintenance hatch needs its own approach. Check the floor, sightline and return journey with doors and lights in both states.
 5. **Recheck in company.** A clear empty bay can lose its walking route when occupied. Stage the actual visitor, check the approach, stop, handoff and departure, then inspect the reverse view from the seat. A sill can hide the adapter during the last metre. Provide a visible reference or specify a spotter. Run [logistics and docking checks](engineering.md#trace-supplies-before-adding-the-shell) after every move of a hatch, floor, tank or machine.
 
-Use [Brindle](../examples/brindle.py) with and without `--rack` to practise a complete handoff. Compare the full vehicle, `--network` and [player cameras](render.md). Replacing a real conveyor with a cosmetic pipe should leave a recognisable truck and fail the logistics check.
+Compare the full vehicle, `--network` and [player cameras](render.md). Replacing a real conveyor with a cosmetic pipe should leave a recognisable truck and fail the logistics check.
 
 ## What to return
 

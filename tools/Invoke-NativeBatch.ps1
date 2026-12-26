@@ -197,7 +197,7 @@ try {
     foreach ($case in 'threshold','spawn','reload') {
         python "$PSScriptRoot/check_native.py" $game --case $case
     }
-    python "$root/examples/threshold.py"
+    python "$PSScriptRoot/probes/threshold.py"
     $project = New-ProbeProject GridForgeThreshold
     Copy-Item generated/*.cs GridForgeThreshold/Scripts/Simulation
     Invoke-Probe Threshold $project 'autosave requested' $empty

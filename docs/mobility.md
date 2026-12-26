@@ -4,18 +4,16 @@ Start with the loaded mission. Choose the mass including cargo, gravity, speed a
 
 For a full mission use [operating profiles](operations.md). The single-case command accepts `--density`, `--margin`, `--charge`, `--hydrogen`, `--seconds`, `--stock items.json`, `--clearance` and repeatable `--sector`. It budgets at least the straight return time. It assumes vacuum, full charge, empty tanks, no fuel stock and no renewables unless supplied by the relevant check.
 
-## Reproduce two checks
+## Check your ship or rover
 
-From the checkout, set `GRIDFORGE_CATALOG` and `GRIDFORGE_SDK` as in [render setup](render.md). Choose fresh output paths. In a managed project, the wrapper supplies both paths for the CLI. See [running the examples](design.md#run-the-studies) for Python.
+From the checkout, set `GRIDFORGE_CATALOG` and `GRIDFORGE_SDK` as in [render setup](render.md). Choose fresh output paths. In a managed project, the wrapper supplies both paths for the CLI. Substitute your plan paths and operating assumptions.
 
 ```powershell
-python examples/dart.py local/dart.json
-gridforge mobility local/dart.json flight --mass 36000 --gravity 0 --speed 10 --stop 25 --exhaust 8
-python examples/marmot.py local/trucks
-gridforge mobility local/trucks/Marmot.json drive --mass 30000 --gravity 9.81 --speed 10 --stop 30 --radius 1.25 --friction 0.6 --auxiliary 500
+gridforge mobility local/ship.json flight --mass 36000 --gravity 0 --speed 10 --stop 25 --exhaust 8
+gridforge mobility local/rover.json drive --mass 30000 --gravity 9.81 --speed 10 --stop 30 --radius 1.25 --friction 0.6 --auxiliary 500
 ```
 
-These are author-supplied scenarios. Dart is a vacuum rescue cutter with a 35 t dry allowance and 1 t payload. Marmot is a 30 t loaded tanker on a level surface. Both start facing −Z with +Y up. Use `--root` for one dynamic root in a fleet. Other roots remain obstacles. Read the full report on stdout or the error object on stderr when a check fails.
+These are author-supplied scenarios. The first case assumes a vacuum rescue cutter with a 35 t dry allowance and 1 t payload. The second assumes a 30 t loaded tanker on a level surface. Both start facing −Z with +Y up. Use `--root` for one dynamic root in a fleet. Other roots remain obstacles. Read the full report on stdout or the error object on stderr when a check fails.
 
 | What to inspect | How to interpret it |
 | --- | --- |
@@ -30,8 +28,8 @@ Use SI units except where stated. Each stopping estimate uses speed squared divi
 
 ## Break the design deliberately
 
-- Repeat Dart's command with `--disable 1`. The battery stays in place and stops contributing. Expect a battery deficit. Increase gravity to 9.81 in a separate run and check that insufficient lift fails. Disabling a single sideways jet should fail its axis.
-- Repeat Marmot's command with `--friction 0.1`. At 10 m/s the ideal stop grows past 50 m. Reduce approach speed or require a longer lane. Repeat with a disabled wheel index from the report to check the missing pair.
+- Repeat the flight command with `--disable` and your battery index. Check the power margin. Increase gravity to 9.81 in a separate run and check that insufficient lift fails. Disabling a single sideways jet should fail its axis.
+- Repeat the drive command with `--friction 0.1`. At 10 m/s the ideal stop grows past 50 m. Reduce approach speed or require a longer lane. Repeat with a disabled wheel index from the report to check the missing pair.
 - An issue in a declared route, clearance, sweep, power or damage check also fails the command. Those scenarios run as authored, independently of `--disable`, which changes mobility and the selected network. The mount check allows possible contacts. Review [engineering assumptions](engineering.md).
 
 Unsupported propulsion, absent ratings or an unknown operating envelope are reasons to withhold a readiness claim. Before using a design in a mission, an authorized native trial still needs a pilot, measured mass, loaded acceleration and braking, rotation or steering, power loss and recovery, clearance and a safe return. A clean offline report alone cannot certify flight or driving.

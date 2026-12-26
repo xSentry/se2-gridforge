@@ -1,6 +1,6 @@
 # Blueprint exchange feasibility
 
-**Decision for retail 4.1.1.97.** Keep interchange at the GridForge project layer. No native blueprint writer or importer ships. The roadmap calls for a feasibility decision before committing to a format.
+**Decision for retail 4.1.1.97.** Keep interchange at the GridForge project layer. No native blueprint writer or importer ships.
 
 The installed Game2.Simulation assembly and XML expose `Keen.Game2.Simulation.GameSystems.Blueprints.BlueprintHelpers`. Inspection showed that `SerializeGrid` takes a live grid and a block through replication-aware wrappers. Its result is a network operation carrying a detached EntityBundle. The local documentation describes connected entities in the bundle. This is a server operation. It does not specify a portable disk format.
 

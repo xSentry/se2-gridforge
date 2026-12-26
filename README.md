@@ -68,8 +68,6 @@ GridForge rendered these 16 designs offline with the Space Engineers 2 Mod SDK. 
 | :---: | :---: |
 | ![Eight bases and stations including a freight depot, orbital platform and glazed workshops](docs/media/structures-selection.png) | ![Four spacecraft above four ground vehicles, including a rescue cutter, yard tug and hydrogen tender](docs/media/vehicles-selection.png) |
 
-[Build Dart](examples/dart.py) · [Build Brindle](examples/brindle.py) · [Build Marmot](examples/marmot.py) · [Build Meridian](examples/beacon.py) · [Design studies](docs/evidence.md)
-
 ## Setup notes
 
 You can leave these steps to your agent. For both prompts, use **Windows, Python 3.10+ and a local copy of SE2**. Keep the GridForge checkout beside the project. The [setup guide](docs/integration.md#agent-setup) explains how to connect them.
@@ -90,17 +88,15 @@ Check that the rear connector is still reachable and connected.
 
 ### What else can I ask it to check?
 
-| Ask your agent | What GridForge found in earlier projects |
-| --- | --- |
-| “Can my loaded tug stop before the gate on slippery ground?” | At 5 m/s, [Brindle](examples/brindle.py) needed an estimated **2.32 m** to stop. Reducing traction raised that to **12.74 m**. |
-| “The tank still fits. Why did the supply line break?” | At [Iris](docs/evidence.md#connected-designs-with-the-41197-catalogue), rotating a cargo container left its footprint unchanged but moved the ports out of alignment. |
-| “Will the base last a calm night?” | [Haven](docs/evidence.md#connected-designs-with-the-41197-catalogue) fell short on solar and wind alone. One full battery covered the modeled shift. |
-| “What happens when the lights go out?” | In a [recorded SE2 trial](docs/evidence.md#native-threshold-on-windows-retail-41197), the doorway stayed shut during a blackout and opened after power returned. |
+- “Estimate the stopping distance with a full load. Repeat on slippery ground.”
+- “Trace the conveyor ports from the rear connector to storage and show me any breaks.”
+- “How long can the base run on its batteries without wind or sunlight?”
+- “Check the sloped windows against their frames and show me a side view.”
 
-The first three results are offline estimates or geometry checks. Test actual walking, docking, power and handling in SE2 before relying on a new design.
+Confirm walking, docking, power and handling in SE2 before relying on a new design.
 
 ## Explore further
 
 [Ship and station designs](docs/design.md) · [Interactive previews](docs/preview.md) · [Crew shift replay](docs/npc.md) · [Conveyors and docking](docs/engineering.md) · [Flight and driving](docs/mobility.md) · [Fuel and production](docs/operations.md)
 
-**For developers** · [CLI, Python and JSON examples](docs/quickstart.md) · [Plan format](docs/contract.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Verification record](docs/evidence.md) · [Distribution status](docs/distribution.md) · [Roadmap](ROADMAP.md)
+**For developers** · [Developer quickstart](docs/quickstart.md) · [Plan format](docs/contract.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Verification record](docs/evidence.md) · [Distribution status](docs/distribution.md)

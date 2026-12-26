@@ -1,11 +1,9 @@
 include AGENTS.md ARCHITECTURE.md CHANGELOG.md CONTRIBUTING.md ROADMAP.md
 recursive-include docs *.md *.svg
-include examples/threshold.py examples/courier.py examples/dart.py examples/marmot.py examples/beacon.py examples/brindle.py examples/operations.py
 include skills/gridforge/SKILL.md
 include tools/setup_agent.py tools/Invoke-NativeBatch.ps1 tools/Verify-Native.ps1 tools/check_native.py tools/check_trial.py
 include tools/Compiler/Compiler.csproj tools/Compiler/Program.cs
-include tools/probes/Catalog.cs tools/probes/ThresholdProbe.cs
+include tools/probes/threshold.py tools/probes/Catalog.cs tools/probes/ThresholdProbe.cs
 include tests/test_*.py
-include tests/viewer_harness.js examples/shift.json
+include tests/viewer_harness.js
 include tools/NativeGuard.ps1
-include examples/demo.py docs/media/hulls.png

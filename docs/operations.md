@@ -2,18 +2,17 @@
 
 Use the matching catalogue and Mod SDK. Start with the maximum carried load, where the grid works, what must run together and how it gets home. Keep the assumptions beside the editable design. For a base, include the production shift and the longest interval without usable sun or wind. For a ship, include lift, thinning air, vacuum, recovery and a diversion reserve. A short full-power test alone says little about endurance.
 
-## Try the two test stands
+## Check your plan
 
 From the checkout with `GRIDFORGE_CATALOG` and `GRIDFORGE_SDK` configured, use a fresh destination.
 
 ```powershell
-python examples/operations.py local/stands
-gridforge operate local/stands/Crosswind.json
-gridforge validate local/stands/BatteryPoint.json --mounts --require-operations
-gridforge export local/stands/Crosswind.json --require-operations --output local/stand-build
+gridforge operate local/plan.json
+gridforge validate local/plan.json --mounts --require-operations
+gridforge export local/plan.json --require-operations --output local/export
 ```
 
-[Crosswind and Battery Point](../examples/operations.py) are compact engineering fixtures. Crosswind splits the ice feed from the tank branch and combines three propulsion classes. Battery Point keeps the reactor below a junction, leaving a clear lateral view for the rocket turret. In copies, set the initial tank fraction to 0.1, remove the rockets or move the reactor above the junction. Compare the first failed phase or blocked direction. Repeat after any change to the shell.
+In copies of your plan, set the initial tank fraction to 0.1, remove the rockets or move the reactor above the junction. Compare the first failed phase or blocked direction. Repeat after any change to the shell.
 
 ## Declare a scenario
 

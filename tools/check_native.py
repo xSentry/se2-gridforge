@@ -27,15 +27,15 @@ def stage(case, destination):
     if case == "catalog":
         shutil.copy(probes / "Catalog.cs", destination)
     else:
-        example = runpy.run_path(str(ROOT / "examples/threshold.py"))["threshold"]()
-        if len(example.parts) != 33 or len(example.cells) != 1629:
+        fixture = runpy.run_path(str(probes / "threshold.py"))["threshold"]()
+        if len(fixture.parts) != 33 or len(fixture.cells) != 1629:
             raise ValueError("Threshold geometry differs from the reference catalogue")
         if case == "builder":
             from gridforge import export
 
-            export("Threshold", [example], destination, target="builder")
+            export("Threshold", [fixture], destination, target="builder")
         else:
-            example.export(destination)
+            fixture.export(destination)
         if case in ("spawn", "reload"):
             source = (probes / "ThresholdProbe.cs").read_text(encoding="utf-8")
             token = "GF-" + ("Reload" if case == "reload" else "Threshold") + "-Offline"

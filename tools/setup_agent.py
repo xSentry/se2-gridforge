@@ -53,9 +53,18 @@ def inventory(directory, *, live=False):
         for name in dirs + names:
             path = Path(folder) / name
             if live and path.parent == directory and name in ("docs", "examples"):
-                if not _linked(path, ROOT / name):
+                # Older installs can have a dangling junction to retired assets.
+                if name == "examples":
+                    if (
+                        getattr(path.lstat(), "st_reparse_tag", None)
+                        != stat.IO_REPARSE_TAG_MOUNT_POINT
+                        or path.resolve(strict=False) != ROOT / name
+                    ):
+                        raise ValueError(f"Unexpected legacy link: {path}")
+                elif not _linked(path, ROOT / name):
                     raise ValueError(f"Unexpected shared directory: {path}")
-                dirs.remove(name)
+                if name in dirs:
+                    dirs.remove(name)
                 files[name] = "shared"
                 continue
             reject_link(path)
@@ -70,8 +79,7 @@ def prepare(directory, catalog, sdk=None, *, live=False):
     env = directory / "venv"
     venv.EnvBuilder(with_pip=False, symlinks=False).create(env)
     if live:
-        for folder in ("docs", "examples"):
-            _junction(ROOT / folder, directory / folder)
+        _junction(ROOT / "docs", directory / "docs")
         # A fresh interpreter reads the shared Python sources and C# runtime.
         # Fail explicitly if the checkout moves, even with a wheel installed.
         (env / "Lib/site-packages/gridforge.pth").write_text(
@@ -84,12 +92,6 @@ def prepare(directory, catalog, sdk=None, *, live=False):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         for asset in (
-            "examples/shift.json",
-            "examples/courier.py",
-            "examples/dart.py",
-            "examples/marmot.py",
-            "examples/beacon.py",
-            "examples/brindle.py",
             "docs/npc.md",
             "docs/preview.md",
             "docs/design.md",
@@ -97,7 +99,6 @@ def prepare(directory, catalog, sdk=None, *, live=False):
             "docs/engineering.md",
             "docs/mobility.md",
             "docs/operations.md",
-            "examples/operations.py",
             "docs/components.md",
         ):
             target = directory / asset
@@ -113,10 +114,10 @@ def prepare(directory, catalog, sdk=None, *, live=False):
         )
     if sdk:
         # Reuse the optional packages of the installing environment for
-        # render only. Keep the project's private copy of GridForge first.
+        # render and inspection. Keep the project's private copy of GridForge first.
         extra += (
             f"os.environ['GRIDFORGE_SDK'] = {str(sdk)!a}\n"
-            "if 'render' in sys.argv[1:4]:\n"
+            "if {'render', 'inspect'}.intersection(sys.argv[1:4]):\n"
             f"    sys.path.append({sysconfig.get_path('purelib')!a})\n"
         )
     (directory / "run.py").write_text(
@@ -244,7 +245,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--live",
         action="store_true",
-        help="use this shared checkout for code, skill, docs and examples",
+        help="use this shared checkout for code, skill and docs",
     )
     args = parser.parse_args()
     try:

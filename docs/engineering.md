@@ -31,62 +31,22 @@ The policy is conservative for vanilla designs. Manual-only stores, independentl
 
 Give the berth a visitor. Keep each root in its own plan first. Inspect the empty lane, pedestrian route, inventory face and access for repairs. Then put both in the same integer frame at the intended stop. A single port on an exterior wall cannot establish fit.
 
-The [Brindle example](../examples/brindle.py) produces the same hauler alone or at a simple receiving stand. With the local catalogue and Mod SDK configured, run these from the checkout.
+Use your own two-grid plan and substitute its root names, connector indices and camera positions.
 
 ```powershell
-python examples/brindle.py local/hauler.json
-python examples/brindle.py local/transfer.json --rack
 gridforge logistics local/transfer.json
 gridforge render local/transfer.json --network --view 145 22 --output local/lines
 gridforge inspect local/transfer.json --mounts --output local/transfer-review
-gridforge dock local/transfer.json --host Store 0 --visitor Brindle 0 --gap 0 --travel 52
+gridforge dock local/transfer.json --host Store 0 --visitor Hauler 0 --gap 0 --travel 52
 gridforge render local/transfer.json --look 14 6 4 0 4 4 --look 7 6 11 2 4 10 --output local/coupling
-gridforge mobility local/transfer.json drive --root Brindle --mass 14000 --gravity 9.81 --speed 5 --stop 8 --radius 0.5 --friction 0.55 --auxiliary 120
+gridforge mobility local/transfer.json drive --root Hauler --mass 14000 --gravity 9.81 --speed 5 --stop 8 --radius 0.5 --friction 0.55 --auxiliary 120
 ```
 
 Each reference is a root and a zero-based placement index. The host can be a ship held stationary. The visitor must be a separate dynamic root. Both must be complete. Local forward is assumed to point out of the mating face. The command checks the SDK connector size identifier, opposing directions, transverse face centres and `--gap` in whole cells. Zero puts the faces flush. One leaves 25 cm of free space. The gap is a design input. Capture distance, latch state and power remain unknown.
 
-In the example, both centres are at (−0.5, 3.5, 3.5) cells. The visitor starts 52 cells out along the host normal and moves straight to the authored pose. Each visitor box sweeps through the scene against the other roots. This tests the same space on departure. A nonzero gap also needs a clear host face. Check both steering locks, suspension travel, thruster plumes and deployable parts separately. No angular motion or native collision meshes are modeled.
+The visitor starts 52 cells out along the host normal and moves straight to the authored pose. Each visitor box sweeps through the scene against the other roots. This tests the same space on departure. A nonzero gap also needs a clear host face. Check both steering locks, suspension travel, thruster plumes and deployable parts separately. No angular motion or native collision meshes are modeled.
 
-Brindle carries freight directly from its rear connector to storage at row 1. A separate service branch climbs four cells to the cockpit through two adaptors, two elbows and a straight. The small branch cannot carry full-size items. Inspect the human hatch and leave standing room beside the receiving bin. The stand is an alignment fixture with no independent power budget.
-
-As a negative test, shift every visitor block one cell sideways in a copy. Expect `alignment`. Try a bollard inside the swept lane and expect `approach`. Turn the receiver to a face with a smaller port and expect `bore`. Run `inspect` separately on every state. At the stand the empty coupling volume becomes occupied, so the example checks the path to the receiving hatch there. A successful screen establishes neither locking nor inventory flow.
-
-## Try a powered doorway
-
-This example uses [Threshold](../examples/threshold.py) with the 4.1.1.97 catalogue. Save the following JSON as `local/checks.json`. Its opening dimensions and equal load units are deliberate model inputs. They do not measure actual game geometry or consumption.
-
-```json
-{
-  "doors": [{"root":"Threshold","index":6,"lower":[-2,0,0],"size":[4,8,2],"open":true}],
-  "routes": [{"name":"Panel to battery","points":[[-7,0,-5],[-2,0,-5],[-2,0,3],[-7,0,3]],"support":["DeckPanel250"]}],
-  "clearance": [{"name":"Panel","lower":[-7,0,-5],"size":[3,8,3],"eye":[-6,6,-4],"target":[-6,5,-2],"reach":4}],
-  "power": [{"root":"Threshold","index":10,"supply":3},{"root":"Threshold","index":6,"load":1},
-            {"root":"Threshold","index":13,"load":1},{"root":"Threshold","index":14,"load":1}],
-  "damage": [{"root":"Threshold","remove":[10]}]
-}
-```
-
-With a local catalogue configured, run this Python from the checkout root.
-
-```python
-import json
-from pathlib import Path
-from examples.threshold import threshold
-from gridforge.engineering import analyze
-
-plans = [threshold()]
-checks = json.loads(Path("local/checks.json").read_text(encoding="utf-8"))
-report = analyze(plans, checks)
-assert report["routes"][0]["ok"]
-assert report["issues"][0]["code"] == "power"  # Battery removed
-assert report["issues"][0]["deficit"] == 3
-
-del checks["damage"]
-assert analyze(plans, checks)["ok"]
-checks["doors"][0]["open"] = False
-print(analyze(plans, checks)["issues"])  # Door 6 blocks the second leg
-```
+As a negative test, shift every visitor block one cell sideways in a copy. Expect `alignment`. Try a bollard inside the swept lane and expect `approach`. Turn the receiver to a face with a smaller port and expect `bore`. Run `inspect` separately on every state. Check access to the receiving hatch with the visitor in place. A successful screen establishes neither locking nor inventory flow.
 
 ## Model the task
 

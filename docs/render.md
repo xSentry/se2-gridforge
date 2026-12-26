@@ -4,7 +4,7 @@
 
 ## Set up once
 
-From the GridForge checkout on Windows, use an environment with the optional dependencies. The regular install and all occupancy previews still work without them.
+Substitute the paths to your plans in the commands below. From the GridForge checkout on Windows, use an environment with the optional dependencies. The regular install and all occupancy previews still work without them.
 
 ```powershell
 python -m venv .venv-render
@@ -12,8 +12,7 @@ python -m venv .venv-render
 python -m pip install -e ".[render]"
 $env:GRIDFORGE_SDK = Read-Host "Full path to the Space Engineers 2 - Mod SDK folder"
 $env:GRIDFORGE_CATALOG = (Resolve-Path local/catalog.json).Path
-python examples/courier.py local/studies
-gridforge render local/studies/Swift.json --output local/swift-01
+gridforge render local/ship.json --output local/ship-01
 ```
 
 The SDK root contains both `GameData/Vanilla/Assets` and `GameData/Vanilla/Content`. An ordinary game folder with compiled content alone is insufficient. Supply `--sdk` on the render command to override the environment. The CLI accepts `--catalog` **before** the command. Use the same build family. Matching prefab identifiers alone cannot prove identical visuals across builds.
@@ -23,9 +22,9 @@ For a managed mod installation, use the Python environment above to run `python 
 ## Cameras for the revision loop
 
 ```powershell
-gridforge render local/studies/Yoke.json --view 35 22 --view 145 22 --view 90 0 --output local/yoke
-gridforge render local/studies/Swift.json --view 35 22 --view 145 22 --view 90 0 --output local/swift-02
-gridforge render local/studies/Swift.json --look 0 4 36 0 3 23 --output local/hatch
+gridforge render local/alternative.json --view 35 22 --view 145 22 --view 90 0 --output local/alternative
+gridforge render local/ship.json --view 35 22 --view 145 22 --view 90 0 --output local/ship-02
+gridforge render local/ship.json --look 0 4 36 0 3 23 --output local/hatch
 gridforge render local/plant.json --root PlantRover --width 1440 --output local/rover
 ```
 
@@ -56,7 +55,6 @@ Use `--network` to hide the structure and show the actual conveyors and supporte
 Repeat `--look` up to 32 times in route order to render several perspectives with one mesh load. The Python `render` function accepts either a six-number `look` or a list of such rows. The sheet numbers the stops. Each `views` entry in `render.json` records the eye and target. Use a separate command for each door, light or wheel state.
 
 ```powershell
-python examples/brindle.py local/yard.json --rack
 gridforge render local/yard.json --output local/yard-tour --look 12 6 -19 0 6 -12 --look 14 6 4 0 4 4 --look 7 6 11 2 4 10 --look 7 6 10 5 5 -12
 ```
 
@@ -64,11 +62,11 @@ Keep the eye inside a checked standing volume when testing a route. Include an a
 
 ## Separate shape from paint
 
-Use the same plan, root, pose and cameras for each pass. These commands use the Swift study above.
+Use the same plan, root, pose and cameras for each pass. Use your own ship plan below.
 
 ```powershell
 foreach ($finish in 'silhouette','clay','studio') {
-    gridforge render local/studies/Swift.json --finish $finish --view 0 90 --view 90 0 --view 35 14 --view 145 -14 --output "local/swift-$finish"
+    gridforge render local/ship.json --finish $finish --view 0 90 --view 90 0 --view 35 14 --view 145 -14 --output "local/ship-$finish"
 }
 ```
 
@@ -82,14 +80,14 @@ Both shape passes use the SDK meshes and posed parts. They treat glass as solid,
 
 ## Inspect a change of state
 
-Run the [studies](design.md#run-the-studies) first. Use the same camera at each endpoint. Keep a second view of the other side. Read `pose`, `lighting`, `wheel_contacts` and `notes` in each `render.json`.
+Use a completed rover plan. Use the same camera at each endpoint. Keep a second view of the other side. Read `pose`, `lighting`, `wheel_contacts` and `notes` in each `render.json`.
 
 ```powershell
-gridforge render local/stations/Meridian.json --look 1 6 0 20 5 0 --sun 162 12 --output local/shut
-gridforge render local/stations/Meridian.json --look 1 6 0 20 5 0 --sun 162 12 --door-open 1 --output local/open
-gridforge render local/stations/Meridian.json --look 1 6 0 20 5 0 --sun 162 12 --door-open 1 --lamps-off --output local/unlit
-gridforge render local/trucks/Marmot.json --view 37 12 --view 0 -90 --steer -20 --compression 1 --output local/left
-gridforge render local/trucks/Marmot.json --view 37 12 --view 0 -90 --steer 20 --compression 1 --output local/right
+gridforge render local/station.json --look 1 6 0 20 5 0 --sun 162 12 --output local/shut
+gridforge render local/station.json --look 1 6 0 20 5 0 --sun 162 12 --door-open 1 --output local/open
+gridforge render local/station.json --look 1 6 0 20 5 0 --sun 162 12 --door-open 1 --lamps-off --output local/unlit
+gridforge render local/rover.json --view 37 12 --view 0 -90 --steer -20 --compression 1 --output local/left
+gridforge render local/rover.json --view 37 12 --view 0 -90 --steer 20 --compression 1 --output local/right
 ```
 
 - `--sun YAW ELEVATION` moves the directional light and its shadow map. Default −32°, 45°. Local illumination uses up to 32 recognised point and spot lights in placement order at SDK light anchors. `--lamps-off` suppresses that light and the corresponding lamp lens emission. The studio fill, sunlight and other emissive materials remain. There is no power simulation, local shadowing or exposure adaptation. Check light leaking through walls.

@@ -2,7 +2,6 @@
 
 import json
 import os
-import runpy
 import struct
 import unittest
 from importlib.util import find_spec
@@ -13,11 +12,9 @@ from unittest.mock import patch
 from gridforge import Plan, PlanError
 from gridforge._sdk import SDK
 from gridforge.comparison import compare
-from gridforge.engineering import analyze
 from gridforge.render import _camera, _dds, _lamps, _perspective, _placements, render
 
 NUMPY = find_spec("numpy") is not None
-ROOT = Path(__file__).resolve().parents[1]
 
 
 class Design(unittest.TestCase):
@@ -419,33 +416,3 @@ class Design(unittest.TestCase):
         both = sample("two", [front, near, wall])
         self.assertNotEqual(both, single)
         self.assertEqual(both, sample("reordered", [near, front, wall]))
-
-    def test_courier_studies_and_rejected_service_obstruction(self):
-        example = runpy.run_path(str(ROOT / "examples/courier.py"))
-        sizes = {
-            "FighterCockpit300": [6, 8, 12],
-            "Battery150": [6, 4, 6],
-            "CargoContainer150": [6, 6, 6],
-            "IonThruster150": [6, 4, 6],
-            "Spotlight50": [2] * 3,
-            "Gyroscope50": [2] * 3,
-            "ArmorCubeLight50": [2] * 3,
-            "ArmorSlopeLight50": [2] * 3,
-        }
-        faces = ["Up", "Down", "Forward", "Backward", "Right", "Left"]
-        rows = {
-            k: dict(
-                self.row,
-                size=v,
-                min=[0, 0, 0],
-                faces=faces,
-                prefab=f"00000000-0000-0000-0000-{i:012}",
-            )
-            for i, (k, v) in enumerate(sizes.items(), 1)
-        }
-        self.cat.write_text(json.dumps(rows))
-        studies = example["studies"](self.base / "couriers", self.cat)
-        self.assertEqual(len(studies["rows"]), 4)
-        p, checks = example["courier"]("Swift", self.cat)
-        p.put("ArmorCubeLight50", 0, 2, 24)
-        self.assertEqual(analyze([p], checks)["issues"][0]["code"], "clearance")

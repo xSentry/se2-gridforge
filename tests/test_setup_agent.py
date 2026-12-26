@@ -59,17 +59,12 @@ class ProjectSetup(unittest.TestCase):
             "docs/render.md",
             "docs/mobility.md",
             "docs/operations.md",
-            "examples/operations.py",
-            "examples/courier.py",
-            "examples/dart.py",
-            "examples/brindle.py",
             "docs/engineering.md",
-            "examples/beacon.py",
-            "examples/marmot.py",
         ):
             self.assertEqual(
                 (self.managed / name).read_bytes(), (ROOT / name).read_bytes()
             )
+        self.assertFalse((self.managed / "examples").exists())
         self.assertTrue((self.project / "review/sheet.png").is_file())
         self.invoke("export", "plan.json")
         self.assertTrue((self.project / "generated/Forge.cs").is_file())
@@ -86,8 +81,8 @@ class ProjectSetup(unittest.TestCase):
         for _ in range(2):
             install(self.project, self.catalog, live=True)
             self.assertTrue(self.skill.samefile(ROOT / "skills/gridforge/SKILL.md"))
-            for name in ("docs", "examples"):
-                self.assertTrue((self.managed / name).samefile(ROOT / name))
+            self.assertTrue((self.managed / "docs").samefile(ROOT / "docs"))
+            self.assertFalse((self.managed / "examples").exists())
             self.assertFalse(
                 (self.managed / "venv/Lib/site-packages/gridforge").exists()
             )
