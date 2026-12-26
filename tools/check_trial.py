@@ -42,25 +42,36 @@ def check(before, after):
         "reload verified",
     }.issubset(after):
         raise ValueError("Missing reload or duplicate spawn")
-    for rows, ticks in (
-        (before, (480, 600, 720, 840, 960, 1080, 1200, 1500)),
-        (after, (360,)),
+    # The simulation can report further complete samples while the launcher
+    # closes. Require the exact callback cadence and identical saved state.
+    cadence = (360, 480, 600, 720, 840, 960, 1080, 1200, 1500)
+    count = after.count("reload verified")
+    if (
+        len(after) != 1 + 3 * count
+        or count > len(cadence)
+        or after[0] != "skipped occupied world"
     ):
-        samples = [row for row in rows if row.startswith("tick=")]
-        observed = [int(row.split()[0].split("=")[1]) for row in samples]
-        if observed != list(ticks) and not (
-            rows is before and observed == [360, *ticks]
-        ):
-            raise ValueError("Missing, repeated or out-of-order power observations")
-        for tick in ticks:
-            power = tick not in (840, 960)
-            opened = rows is after or tick in (600, 1200, 1500)
-            state = "Open ratio=1" if opened else "Closed ratio=0"
-            expected = f"tick={tick} blocks=33 door={state} supplied={power} lights={2 if power else 0}/2"
-            if expected not in rows:
-                raise ValueError(f"Missing observation: {expected}")
+        raise ValueError("Incomplete reload observations")
+    for index, tick in enumerate(cadence[:count]):
+        offset = 1 + 3 * index
+        if after[offset : offset + 3] != [
+            f"tick={tick} blocks=33 door=Open ratio=1 supplied=True lights=2/2",
+            after[2],
+            "reload verified",
+        ]:
+            raise ValueError(f"Inconsistent reload observation at {tick}")
+    samples = [row for row in before if row.startswith("tick=")]
+    observed = [int(row.split()[0].split("=")[1]) for row in samples]
+    if observed not in (list(cadence), list(cadence[1:])):
+        raise ValueError("Missing, repeated or out-of-order power observations")
+    for tick in cadence[1:]:
+        power = tick not in (840, 960)
+        state = "Open ratio=1" if tick in (600, 1200, 1500) else "Closed ratio=0"
+        expected = f"tick={tick} blocks=33 door={state} supplied={power} lights={2 if power else 0}/2"
+        if expected not in before:
+            raise ValueError(f"Missing observation: {expected}")
     a, first = snapshot(before)
-    b, second = snapshot(after)
+    b, second = snapshot(after[:4])
     if first != second or not math.dist(a[:3], b[:3]) < 0.001:
         raise ValueError("Paint or position changed on reload")
     if not math.isclose(abs(sum(x * y for x, y in zip(a[3:], b[3:]))), 1, abs_tol=1e-5):

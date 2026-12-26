@@ -39,6 +39,14 @@ class NativeEvidence(unittest.TestCase):
         with self.assertRaises(ValueError):
             check(self.before, self.after + [self.after[2]])
 
+    def test_shutdown_samples_must_agree(self):
+        extra = [self.after[1].replace("360", "480"), *self.after[2:]]
+        check(self.before, self.after + extra)
+        for old, new in (("480", "360"), ("480", "600"), ("2/2", "0/2"),
+                         ("Y:1", "Y:2"), ("paint=1", "paint=2")):
+            with self.subTest(change=new), self.assertRaises(ValueError):
+                check(self.before, self.after + [r.replace(old, new) for r in extra])
+
     def test_trial(self):
         check(self.before, self.after)
 
