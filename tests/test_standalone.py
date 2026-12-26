@@ -1,11 +1,14 @@
 import importlib.util
+import io
 import json
 import os
 import shutil
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from gridforge.catalog import snapshot
@@ -160,13 +163,74 @@ class Standalone(unittest.TestCase):
             patch.object(tool, "ROOT", clone),
             patch.object(tool, "UPSTREAM", origin.as_uri()),
         ):
-            self.assertTrue(tool.update())
+            self.assertEqual("updated", tool.update())
             self.assertEqual("new", (clone / "file").read_text())
-            self.assertFalse(tool.update())
+            self.assertEqual("current", tool.update())
+            with (
+                patch.object(tool, "UPSTREAM", "another-repository"),
+                self.assertRaisesRegex(ValueError, "origin"),
+            ):
+                tool.update()
             (clone / "file").write_text("local")
             with self.assertRaisesRegex(ValueError, "changed"):
                 tool.update()
             self.assertEqual("local", (clone / "file").read_text())
+            git(
+                "-C",
+                clone,
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=t@example.org",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-am",
+                "test: local work",
+            )
+            with self.assertRaisesRegex(ValueError, "local commits"):
+                tool.update()
+            commit("diverged")
+            with self.assertRaisesRegex(ValueError, "local commits"):
+                tool.update()
+            self.assertEqual("local", (clone / "file").read_text())
+
+    def test_explicit_update_fails_when_fetch_unavailable(self):
+        with patch.object(
+            tool,
+            "git",
+            side_effect=[
+                "main",
+                "",
+                tool.UPSTREAM,
+                "abc",
+                subprocess.TimeoutExpired("git", 30),
+            ],
+        ):
+            status = tool.update()
+        self.assertEqual(status, "unavailable")
+        with self.assertRaisesRegex(ValueError, "Could not check"):
+            tool.prepare(
+                self.home, SimpleNamespace(update_status=status, update_only=True)
+            )
+
+    def test_update_only_refreshes_skill_without_game_or_project(self):
+        output = io.StringIO()
+        with (
+            patch.object(tool, "environment"),
+            patch.object(tool, "git", return_value="abc"),
+            patch.object(Path, "home", return_value=self.home),
+            patch.object(tool, "steam_root", side_effect=AssertionError),
+            redirect_stdout(output),
+        ):
+            tool.prepare(
+                self.home, SimpleNamespace(update_status="updated", update_only=True)
+            )
+        self.assertEqual(
+            json.loads(output.getvalue()), {"revision": "abc", "update": "updated"}
+        )
+        self.assertTrue((self.home / ".agents/skills/gridforge/SKILL.md").is_file())
+        self.assertFalse((self.home / "work").exists())
 
     @unittest.skipUnless(os.name == "nt", "Windows launcher")
     def test_private_wrapper(self):

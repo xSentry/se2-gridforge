@@ -1,7 +1,11 @@
 ---
 name: gridforge
-description: Create, revise, render and inspect Space Engineers 2 (SE2) grid assets such as ships, rovers, moon bases, stations and encounter structures. Use for standalone designs and for delivering finished layouts into mods.
+description: Update GridForge or create, revise, render and inspect Space Engineers 2 (SE2) grid assets such as ships, rovers, moon bases, stations and encounter structures. Use for standalone designs and for delivering finished layouts into mods.
 ---
+
+## Update GridForge
+
+For an update request without design work, run `python -I -B "$env:LOCALAPPDATA\GridForge\source\tools\standalone.py" --update-only` in PowerShell. Report the returned update status and revision. A failed fetch leaves the latest version unknown. Stop here for update-only requests.
 
 ## Start every design request
 
@@ -11,6 +15,7 @@ Read the active project's instructions. Use the user installation even when a mo
 $source = "$env:LOCALAPPDATA\GridForge\source"
 $session = python -I -B "$source\tools\standalone.py" | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or !$session) { throw 'GridForge setup failed' }
+if ($session.update -eq 'unavailable') { Write-Warning 'Using installed GridForge. GitHub check failed.' }
 Set-Location -LiteralPath $session.workspace
 & $session.command query SlidingDoor
 ```

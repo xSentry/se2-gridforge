@@ -1,6 +1,6 @@
 # Distribution decision record
 
-**Keep this snapshot private.** This is an engineering risk assessment, not legal advice. No licence is selected. Review the applicable agreement again at release and obtain written clarification where scope is uncertain.
+The repository owner authorized publishing the full main history on GitHub, including the existing showcase images. No licence is selected. The assessment below records open distribution questions. Keep local game data, catalogues, session logs and new SDK renders private.
 
 ## Official guidance
 

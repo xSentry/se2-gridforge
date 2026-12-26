@@ -23,7 +23,9 @@ if ($LASTEXITCODE -or !$session) { throw 'GridForge startup failed' }
 
 Read `~/.agents/skills/gridforge/SKILL.md` directly if discovery hasn't refreshed. Continue the current request with the returned session. Keep the absolute command path for new shells. Use `& $session.command` in place of `gridforge` below. Relative inputs and outputs resolve inside `$session.workspace`. Keep each design in its own folder there. Copy only finished deliverables into a mod. Reuse an existing compatible runtime and preserve gameplay unless changes are requested.
 
-**Before the first GitHub release**, an agent with a trusted local GridForge checkout can use its committed main branch. Run this once from that checkout instead of the GitHub clone above. Return to the mod root for project registration, or omit `--project` for standalone work.
+**Update only** with `python -I -B "$env:LOCALAPPDATA\GridForge\source\tools\standalone.py" --update-only`. The command refreshes dependencies and the user skill without opening SE2, reading its catalogue or registering a project. It reports `updated` or `current` with the installed revision. A failed GitHub check returns a nonzero exit code. Normal design startup can continue with `unavailable` and a warning. A managed checkout with unpublished commits stops for review.
+
+**Local installation** is also possible using a trusted local GridForge checkout and its committed main branch. Run this once from that checkout instead of the GitHub clone above. Return to the mod root for project registration, or omit `--project` for standalone work.
 
 ```powershell
 $source = "$env:LOCALAPPDATA\GridForge\source"

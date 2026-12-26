@@ -43,7 +43,7 @@ GridForge rendered these 16 designs offline with the Space Engineers 2 Mod SDK. 
 
 ## Setup notes
 
-The install prompt needs access to a GitHub `main` branch containing the skill. For an unpublished checkout, follow the [local installation instructions](docs/integration.md#agent-setup).
+After installation, ask **“Update $gridforge”** to check for changes without opening SE2 or editing a project. New design requests already check for updates automatically.
 
 Use Windows with Git, Python 3.10+, PowerShell 7.3+ and a licensed Steam copy of SE2. Install the matching Mod SDK for textured renders and equipment checks. A first extraction needs the .NET 9 SDK, Steam running and SE2 closed. Let the agent handle the [setup](docs/integration.md#agent-setup).
 

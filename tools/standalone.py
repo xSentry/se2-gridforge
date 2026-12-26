@@ -100,9 +100,18 @@ def update():
         print(
             f"Update unavailable. Using installed GridForge {before}.", file=sys.stderr
         )
-        return False
-    git("merge", "--ff-only", "FETCH_HEAD")
-    return git("rev-parse", "HEAD") != before
+        return "unavailable"
+    target = git("rev-parse", "--verify", "FETCH_HEAD^{commit}")
+    if target == before:
+        return "current"
+    if git("rev-list", "--count", f"{target}..{before}") != "0":
+        raise ValueError(
+            "Managed main has local commits absent from upstream. Preserving them."
+        )
+    git("merge", "--ff-only", target)
+    if git("rev-parse", "HEAD") != target:
+        raise ValueError("GridForge did not reach the fetched revision")
+    return "updated"
 
 
 def environment(home):
@@ -110,9 +119,10 @@ def environment(home):
     python = folder / "Scripts/python.exe"
     stamp = folder / "dependencies.sha256"
     key = hashlib.sha256((ROOT / "pyproject.toml").read_bytes()).hexdigest()
-    if not python.is_file() or not (folder / "Scripts/pip.exe").exists():
+    rebuild = not python.is_file() or not (folder / "Scripts/pip.exe").exists()
+    if rebuild:
         venv.EnvBuilder(with_pip=True).create(folder)
-    if not stamp.exists() or stamp.read_text() != key:
+    if rebuild or not stamp.exists() or stamp.read_text() != key:
         subprocess.run(
             [python, "-m", "pip", "install", "-e", ".[render]"],
             cwd=ROOT,
@@ -311,21 +321,38 @@ def start():
     parser.add_argument(
         "--offline", action="store_true", help="Skip Git fetch and never launch SE2"
     )
+    parser.add_argument(
+        "--update-only",
+        action="store_true",
+        help="Refresh GridForge, dependencies and the user skill without accessing SE2 or a project",
+    )
     args = parser.parse_args()
+    if args.update_only and (args.offline or args.project or args.catalog):
+        parser.error("Use --update-only on its own")
     home = Path(os.environ["LOCALAPPDATA"]) / "GridForge"
     if ROOT != (home / "source").resolve():
         parser.error(f"Install in {home / 'source'} first. See README.md.")
     with (home / "setup.lock").open("a+b") as lock:
         msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        if not args.offline and update():
+        args.update_status = "offline" if args.offline else update()
+        if args.update_status == "updated":
             # Re-enter the new code without a second fetch while holding the lock.
             return runpy.run_path(__file__)["prepare"](home, args)
         return prepare(home, args)
 
 
 def prepare(home, args):
-    publish_skill(Path.home() / ".agents/skills/gridforge", home)
+    # Older launchers also enter prepare() immediately after a fast-forward.
+    status = getattr(args, "update_status", "updated")
+    only = getattr(args, "update_only", False)
+    if only and status == "unavailable":
+        raise ValueError("Could not check GitHub for updates")
     python = environment(home)
+    publish_skill(Path.home() / ".agents/skills/gridforge", home)
+    result = {"revision": git("rev-parse", "HEAD"), "update": status}
+    if only:
+        print(json.dumps(result))
+        return
     game, sdk = discover(steam_root())
     catalog = catalogue(home, game, python, args.catalog, args.offline)
     write(
@@ -350,7 +377,7 @@ def prepare(home, args):
                 "python": str(python),
                 "catalog": str(catalog),
                 "sdk": str(sdk) if sdk else None,
-                "revision": git("rev-parse", "HEAD"),
+                **result,
             }
         )
     )
