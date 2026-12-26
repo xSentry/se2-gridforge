@@ -77,6 +77,37 @@ Use one device entry per block. The required `kind` guards against selecting a d
 | `override_power` | Thruster value 0–1 |
 | `fill_ratio` | Fraction 0–1 on the prefab's existing resource cell, including batteries |
 
+### Terminal groups
+
+New template-free blueprints and generated spawn scripts automatically create K-menu groups per root. The [category list](../src/gridforge/_categories.py) combines size variants and propulsion types. For example, ion, atmospheric and hydrogen thrusters belong to **Thrusters**. Gatling cannons and turrets belong to **Gatlings**. Oxygen and hydrogen tanks have separate groups. Recognized equipment gets a group even when only one block is present. Structural blocks, mechanical heads and unclassified kinds stay ungrouped. Existing imports and repaints retain their original groups.
+
+Use `--no-auto-groups` on `blueprint create` or `export` to disable generated groups. The Python script exporter accepts `auto_groups=False`. A builder-only host has a [post-build grouping step](native.md). For native creation you can also set `"auto_groups": false` in the configuration file. Explicit groups are still written.
+
+In this example, the cockpit is block 0 and four thrusters are blocks 1 through 4. The first toolbar slot targets a subgroup. The second targets a generated tank group on a linked grid.
+
+```json
+{
+  "groups": [
+    {"root":"Hull","name":"Drives","subgroups":[
+      {"name":"Port","blocks":[1,2]},
+      {"name":"Starboard","blocks":[3,4],"show_in_terminal":false}
+    ]}
+  ],
+  "devices": [
+    {"block":["Hull",0],"kind":"Cockpit150","toolbar":[
+      {"page":1,"slot":1,"target":{"root":"Hull","group":["Drives","Port"]},"action":"toggle"},
+      {"page":1,"slot":2,"target":{"root":"Pod","group":"Hydrogen Tanks"},"action":"charge"}
+    ]}
+  ]
+}
+```
+
+Block indices start at zero on the named root. Each block can belong directly to one group. Put related groups under a parent to share actions. Sibling names must be unique ignoring case. Every group must contain equipment directly or through its children. Terminal visibility defaults to true. Explicit membership takes priority. If an explicit name matches a generated group, remaining blocks go into a separate group prefixed with `Other `.
+
+Target paths run from parent to child with exact spelling. Every member must support the same command. A toolbar on any root can target a group on another root. A single group's members must share a root.
+
+To inspect the stored result, run `gridforge blueprint import <folder> --game $game --equipment --output local/review`. The private `equipment.json` report lists grid names, group paths and direct members, group toolbar actions and inventory stacks. Grid and block indices start at zero. An unresolved member appears as null. Use the original configuration for edits.
+
 ### Toolbar slots
 
 Add a `toolbar` array to a device with an installed toolbar, such as a cockpit or timer. This entry binds a light on another grid and reverses the piston on the main grid.
@@ -96,6 +127,7 @@ Page and slot numbers start at **1**. The target block index starts at **0**. Th
 
 | Target | Actions |
 | --- | --- |
+| Resource tank or battery | `auto`, `charge`, `discharge` |
 | Powered block | `toggle`, `on`, `off` |
 | Piston, rotor or hinge | `reverse` |
 | Door | `open`, `close` |
@@ -103,7 +135,7 @@ Page and slot numbers start at **1**. The target block index starts at **0**. Th
 | Connector | `connect`, `disconnect` |
 | Magnetic block | `lock`, `unlock` |
 
-Group actions, ownership and raw native field injection remain unsupported.
+Ownership and arbitrary native type injection remain unsupported.
 
 ### Stock and special items
 
@@ -120,6 +152,19 @@ Special items require an unrestricted cargo container. Add a separate entry with
 ```
 
 Power cells and modules take a fraction from 0 to 1. Pistols, rifles and handheld rocket launchers take an integer from zero through the installed server prefab's initial ammunition count. The projectile comes from the same prefab.
+
+### Custom item metadata
+
+For a complete native record, use the `native` example from `blueprint items` in place of the shorthand `metadata` object. The example uses the maximum value. Change `FillRatio` or `Ammo` as appropriate. The type and projectile must match the installed item. The retail libraries inspected expose two concrete item metadata types, for resource containers and guns.
+
+For arbitrary JSON, use `custom` on any supported stack. Both forms can coexist.
+
+```json
+{"item":"ComponentPowerCell","amount":1,"metadata":{"fill_ratio":0.75},
+ "custom":{"locker":"Port","service":{"cycles":4,"last":null},"tags":["reserve"]}}
+```
+
+GridForge stores `custom` in `gridforge-items.json` alongside the native files. Keep this companion with the blueprint for offline work. SE2 does not consume these annotations. They are tied to the exact binary grid by SHA-256 and addressed by grid, block and stack. Import automatically produces the equipment report when a companion is present. Repainting preserves the annotations and updates the binding. A mismatched companion fails import. If SE2 or another tool rewrites the binary, retain the original files together and review the new inventory before reapplying annotations.
 
 ### Joint starting positions
 

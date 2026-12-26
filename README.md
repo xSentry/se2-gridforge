@@ -33,7 +33,7 @@ structures into the mod. Preserve the existing encounter and save logic.
 
 GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod.
 
-You can also [create a native SE2 ship blueprint from a plan](docs/blueprints.md#create-a-ship-from-scratch), import and render an existing ship or stage a repaint. The offline writer uses local game and Mod SDK definitions for equipment. Supply [a configuration file](docs/blueprints.md#configure-devices-cargo-and-joints) for device settings, toolbar actions, stocked cargo and articulated subgrids. No saved blueprint is required. In-game loading is unverified.
+You can also [create a native SE2 ship blueprint from a plan](docs/blueprints.md#create-a-ship-from-scratch), import and render an existing ship or stage a repaint. New blueprints and generated spawn scripts automatically group equipment in the K menu, including Thrusters, Gatlings and Hydrogen Tanks. See [terminal groups](docs/blueprints.md#terminal-groups) for overrides. The offline writer uses local game and Mod SDK definitions for equipment. Supply [a configuration file](docs/blueprints.md#configure-devices-cargo-and-joints) for device settings, toolbar actions, stocked cargo and articulated subgrids. No saved blueprint is required. In-game loading is unverified.
 
 ## Built with GridForge
 

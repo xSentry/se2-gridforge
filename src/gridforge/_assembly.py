@@ -2,9 +2,10 @@
 
 from math import cos, pi, radians, sin
 
+from ._groups import References, build_groups, group_path
 from ._joints import IDENTITY, align, clearance
 from ._outfit import component, configure, definition, fields, item_index, stock
-from ._toolbar import reference, toolbar
+from ._toolbar import group_reference, reference, toolbar
 from .systems import number
 
 
@@ -58,7 +59,10 @@ def connect(lib, plan, base, entity, head_server, link):
 
 
 def assemble(plans, builders, lib, config):
-    fields(config, (), ("devices", "links"))
+    fields(config, (), ("devices", "links", "groups", "auto_groups"))
+    automatic = config.get("auto_groups", True)
+    if type(automatic) != bool:
+        raise ValueError("Expected boolean auto_groups")
     devices, links = config.get("devices", []), config.get("links", [])
     if not isinstance(devices, list) or not isinstance(links, list):
         raise ValueError("Expected arrays of devices and links")
@@ -120,7 +124,7 @@ def assemble(plans, builders, lib, config):
     pairs = set()
     bearings = set()
     edges = {}
-    references = []
+    references = References(children, len(builders))
     for link in links:
         fields(link, ("base", "head"), ("extension", "velocity", "force", "angle"))
         a, b = target(link["base"]), target(link["head"])
@@ -148,8 +152,7 @@ def assemble(plans, builders, lib, config):
         if "Angle" in motor and turn != IDENTITY and turn[2]:
             bearings.update(((a, b[0]), (b, a[0])))
         # Entity proxies index the bundle. Tail entries reference existing object IDs.
-        motor["ConnectedEntity"] = len(builders) + len(references)
-        references.append(children[b]["$ObjectId"])
+        motor["ConnectedEntity"] = references(b)
         edges.setdefault(parent.name, []).append(
             (child.name, base, head, distance, turn)
         )
@@ -164,15 +167,28 @@ def assemble(plans, builders, lib, config):
     if links:
         clearance(plans, frames, pairs, bearings)
     grid_ids = {p.name: i for i, p in enumerate(plans)}
+    groups = build_groups(
+        config.get("groups", []),
+        dict(zip(roots, builders, strict=True)),
+        references,
+        plans if automatic and lib is not None else (),
+    )
 
     def resolve(ref):
+        if isinstance(ref, dict):
+            fields(ref, ("root", "group"))
+            name, path = ref["root"], group_path(ref["group"])
+            if not isinstance(name, str) or (name, path) not in groups:
+                raise ValueError(f"Unknown group target {ref}")
+            grid_id = grid_ids[name]
+            indices = groups[name, path]
+            return group_reference(
+                lib, roots[name], path, indices, children, builders[grid_id], grid_id
+            )
         key = target(ref)
         name, index = key
         grid_id = grid_ids[name]
         entity = children[key]
-        oid = entity["$ObjectId"]
-        if oid not in references:
-            references.append(oid)
         return reference(
             lib,
             roots[name],
@@ -180,11 +196,11 @@ def assemble(plans, builders, lib, config):
             entity,
             builders[grid_id],
             grid_id,
-            len(builders) + references.index(oid),
+            references(key),
         )
 
     for device in devices:
         if "toolbar" in device:
             toolbar(children[target(device["block"])], device["toolbar"], resolve)
-    builders.extend(references)
+    builders.extend(references.aliases)
     return frames

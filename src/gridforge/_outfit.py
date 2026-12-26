@@ -105,8 +105,30 @@ def available_items(lib):
                     "mass": row["MassPerUnit"],
                     "metadata": spec[0],
                     "maximum": spec[2],
+                    "native": native_metadata(spec, {spec[0]: spec[2]}),
                 }
     return result
+
+
+def native_metadata(spec, data):
+    """Accept the short form or a complete native record for this exact item."""
+    field, defaults, limit = spec
+    key = "Ammo" if field == "ammo" else "FillRatio"
+    if isinstance(data, dict) and "$Type" in data:
+        fields(data, set(defaults) | {key})
+        if any(data[k] != v for k, v in defaults.items() if k != key):
+            raise ValueError(
+                "Metadata type or definition does not match installed item"
+            )
+        value = data[key]
+    else:
+        fields(data, (field,))
+        value = data[field]
+    number(value, field, 0, limit)
+    if field == "ammo" and type(value) != int:
+        raise ValueError("Expected integer ammo")
+    # SE2 requires the type discriminator first, independent of input key order.
+    return {"$Type": defaults["$Type"], **defaults, key: value}
 
 
 def stock(lib, items, server, kind, entity, stacks):
@@ -133,7 +155,7 @@ def stock(lib, items, server, kind, entity, stacks):
     packed = []
     seen = set()
     for stack in stacks:
-        fields(stack, ("item", "amount"), ("metadata",))
+        fields(stack, ("item", "amount"), ("metadata", "custom"))
         name, amount = stack["item"], stack["amount"]
         if not isinstance(name, str) or len(items.get(name, ())) != 1:
             raise ValueError(f"Missing or ambiguous item {name}")
@@ -147,13 +169,7 @@ def stock(lib, items, server, kind, entity, stacks):
             spec = special(lib, items[name][0], row)
             if not spec or not cargo or amount != 1:
                 raise ValueError(f"Unsupported item or quantity {name}")
-            field, defaults, limit = spec
-            data = stack.get("metadata")
-            fields(data, (field,))
-            value = number(data[field], field, 0, limit)
-            if field == "ammo" and type(value) != int:
-                raise ValueError("Expected integer ammo")
-            meta = {**defaults, ("Ammo" if field == "ammo" else "FillRatio"): value}
+            meta = native_metadata(spec, stack.get("metadata"))
         if filtered and (row["Type"] != "Item" or row["Guid"] not in allowed):
             raise ValueError(f"Inventory rejects {name}")
         if type(amount) != int or not 1 <= amount <= 2147483647:

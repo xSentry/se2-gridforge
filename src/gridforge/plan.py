@@ -138,12 +138,30 @@ class Plan:
                     at=part.lower,
                 )
 
-    def source(self, start=0, *, namespace="GridForge.Generated", sdk=None):
+    def source(
+        self, start=0, *, namespace="GridForge.Generated", sdk=None, auto_groups=True
+    ):
         from .export import source
 
-        return source(self.name, [self], namespace, start=start, sdk=sdk)
+        return source(
+            self.name, [self], namespace, start=start, sdk=sdk, auto_groups=auto_groups
+        )
 
-    def export(self, output="generated", *, namespace="GridForge.Generated", sdk=None):
+    def export(
+        self,
+        output="generated",
+        *,
+        namespace="GridForge.Generated",
+        sdk=None,
+        auto_groups=True,
+    ):
         from .export import export
 
-        return export(self.name, [self], output, namespace=namespace, sdk=sdk)
+        return export(
+            self.name,
+            [self],
+            output,
+            namespace=namespace,
+            sdk=sdk,
+            auto_groups=auto_groups,
+        )

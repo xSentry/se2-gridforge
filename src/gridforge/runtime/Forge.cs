@@ -1,5 +1,7 @@
 using System;
 using Keen.Game2.Simulation.Utils;
+using Keen.Game2.Simulation.WorldObjects.CubeBlocks;
+using Keen.Game2.Simulation.WorldObjects.CubeGrids;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.Core.Game.Definitions;
 using Keen.VRage.DCS.Components;
@@ -30,6 +32,27 @@ internal sealed partial class Forge
         grid.SetPosition(position);
         grid.SetRotation(forward,up);
         grid.SetMotionType(dynamicGrid ? BodyArgs.Motion.Dynamic : BodyArgs.Motion.Static);
+    }
+
+    // Called only on newly built grids. Query occupied cells, since some
+    // block pivots are outside their footprint.
+    static void TerminalGroup(Entity root, string name, params Vector3I[] cells)
+    {
+        var groups = root.TryGet<CubeGridGroupsComponent>();
+        var blocks = root.TryGet<CubeGridComponent>();
+        if (groups == null || blocks == null) return;
+        GridGroup group = null;
+        foreach (var cell in cells)
+        {
+            var block = blocks.GetBlock(cell);
+            if (block == null || groups.TryGetGroupOfBlock(block) != null) continue;
+            if (group == null)
+            {
+                group = new GridGroup { DisplayName = name, ShowInTerminal = true, Depth = 1 };
+                groups.AddNewGroup(group);
+            }
+            groups.AddToGroup(block, group);
+        }
     }
 
     void Block(string id, int x, int y, int z, D forward, D up, ColorHSV paint, float progress=1f)

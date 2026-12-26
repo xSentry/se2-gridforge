@@ -225,7 +225,8 @@ class Bridge:
         )
         self.cmd = ["dotnet", helper / "out/Bridge.dll", binary, helper / "types.json"]
 
-    def load(self, folder, target):
+    def load(self, folder, target, *, inspect_equipment=False):
+        from ._equipment import SIDECAR, equipment, load_annotations
         from .installation import identity
 
         meta = metadata(folder)
@@ -247,6 +248,7 @@ class Bridge:
                 "snapshot.vrb",
                 ".container-info",
                 "icon.png",
+                SIDECAR,
             ):
                 if (folder / name).is_file():
                     shutil.copyfile(folder / name, native / name)
@@ -258,12 +260,23 @@ class Bridge:
             if not {"grid.json.vrb", "grid.json"}.intersection(files):
                 raise ValueError("No grid payload found")
             raw = stage / "raw.json"
-            execute([*self.cmd, native, raw])
+            rows = load_annotations(native, files)
+            extra = stage / "bundle.json"
+            command = [*self.cmd, native, raw]
+            if rows or inspect_equipment:
+                command.extend(["equipment", extra])
+            execute(command)
             data = read(raw)
             raw.unlink()
             if not data["grids"] or not any(g["blocks"] for g in data["grids"]):
                 raise ValueError("No supported grid builders")
             report = convert(data, self.catalog, self.index, self.sources)
+            if rows or inspect_equipment:
+                details = equipment(read(extra)["$Value"], rows)
+                extra.unlink()
+                dump(stage / "equipment.json", details)
+                report["equipment"] = {k: len(v) for k, v in details.items()}
+                report["custom_items"] = len(rows)
             report.update(declared=meta.get("BlockCount"), catalogue=self.status)
             if report["declared"] not in (None, report["blocks"]):
                 report["issues"]["Metadata block count differs"] = 1
@@ -449,7 +462,7 @@ def run_blueprint(args):
         if args.action == "import":
             game = select_game(args.game, metadata(args.file))
             return Bridge(game, args.catalog, Path(tmp), preview=args.preview).load(
-                args.file, args.output
+                args.file, args.output, inspect_equipment=args.equipment
             )
         from .blueprint_write import write_native
 

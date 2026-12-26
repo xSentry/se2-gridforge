@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import UUID
 
 from ._assembly import assemble
+from ._equipment import SIDECAR, annotations, equipment, load_annotations, payload
 from ._joints import quaternion
 from ._outfit import component
 from ._prefabs import BLOCK_TYPES, Prefabs, instantiate, short, snapshot
@@ -350,15 +351,19 @@ def write_native(args, temp):
             config = read(args.config) if getattr(args, "config", None) else None
             if getattr(args, "config", None) and not isinstance(config, dict):
                 raise ValueError("Expected configuration object")
+            if lib is not None and getattr(args, "no_auto_groups", False):
+                config = {**(config or {}), "auto_groups": False}
             grid, expected = create_bundle(
                 plans, bridge, schema, root, name, lib, grid_rows, config
             )
+            custom = annotations(config, plans)
             stage = temp / "input"
             stage.mkdir()
             dump(stage / "grid.json", grid)
             dump(stage / "snapshot.json", schema)
             execute([*bridge.cmd, stage, temp / "written.json", "create", out])
         else:
+            custom = load_annotations(native, data["files"])
             name = args.name.strip()
             if not name:
                 raise ValueError("Supply a local display name")
@@ -385,13 +390,21 @@ def write_native(args, temp):
             check.extend(
                 ["verify", temp / "verified-schema.json", temp / "verified-grid.json"]
             )
+        elif custom:
+            check.extend(["equipment", temp / "verified-grid.json"])
         execute(check)
         actual = read(temp / "reread.json")
         verify(expected, actual)
         if create:
             if schema["$Value"] != read(temp / "verified-schema.json")["$Value"]:
                 raise ValueError("Native snapshot changed on reread")
-            verify_fields(grid["$Value"], read(temp / "verified-grid.json")["$Value"])
+            verified = read(temp / "verified-grid.json")["$Value"]
+            verify_fields(grid["$Value"], verified)
+        if custom:
+            if not create:
+                verified = read(temp / "verified-grid.json")["$Value"]
+            equipment(verified, custom)
+            dump(out / SIDECAR, payload(out, custom))
         count = sum(len(g["blocks"]) for g in actual["grids"])
         version, build = game_code(bridge.version)
         meta = {
@@ -452,6 +465,7 @@ def write_native(args, temp):
     return {
         "blocks": count,
         "roots": actual["roots"],
+        "custom_items": len(custom),
         "output": str(args.output),
         "verified": "offline grid fields and snapshot"
         if create

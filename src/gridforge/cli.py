@@ -264,6 +264,7 @@ def run(args):
                 args.output,
                 namespace=args.namespace,
                 target=args.target,
+                auto_groups=not args.no_auto_groups,
                 sdk=args.sdk,
             )
         )
@@ -298,15 +299,25 @@ def main():
             )
         if action == "import":
             sub.add_argument(
+                "--equipment",
+                action="store_true",
+                help="write a local group and inventory report",
+            )
+            sub.add_argument(
                 "--preview",
                 action="store_true",
                 help="allow different catalogue build for viewing only",
             )
         if action == "create":
             sub.add_argument(
+                "--no-auto-groups",
+                action="store_true",
+                help="only create explicitly configured groups",
+            )
+            sub.add_argument(
                 "--config",
                 type=Path,
-                help="device settings, cargo and subgrid links JSON",
+                help="devices, groups, cargo and subgrid links JSON",
             )
             sub.add_argument(
                 "--no-thumbnail",
@@ -542,6 +553,11 @@ def main():
             sub.add_argument("output", type=Path)
             sub.add_argument("--limit", type=int, default=8)
         if command == "export":
+            sub.add_argument(
+                "--no-auto-groups",
+                action="store_true",
+                help="omit automatic terminal groups",
+            )
             sub.add_argument("--output", type=Path, default=Path("generated"))
             sub.add_argument("--namespace", default="GridForge.Generated")
             sub.add_argument("--target", choices=["spawn", "builder"], default="spawn")

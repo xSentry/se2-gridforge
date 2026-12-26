@@ -14,6 +14,22 @@ BUTTONS = (
 
 
 def command(entity, action):
+    if isinstance(entity, tuple):
+        first = command(entity[0], action)
+        if any(command(member, action) != first for member in entity[1:]):
+            raise ValueError(f"Group members require different commands for {action}")
+        return first
+    if action in ("auto", "charge", "discharge"):
+        component(entity, "ResourceContainer", "ResourceContainerInventory")
+        return {
+            "$Type": ACTIONS + "DetailModelSetToolbarAction",
+            "DetailModelType": DETAILS + "ResourceContainerBlockDetailModel",
+            "PropertyName": "Mode",
+            "Value": {
+                "$Type": "Game2:Keen.Game2.Simulation.WorldObjects.CubeBlocks.ResourceDistribution.Resources.ContainerMode",
+                "$Value": action.capitalize(),
+            },
+        }
     if action in ("toggle", "on", "off"):
         component(entity, "PowerableBlock")
         operation = "Toggle" if action == "toggle" else "Set"
@@ -72,15 +88,46 @@ def toolbar(owner, entries, resolve):
         }
 
 
-def reference(lib, plan, index, entity, grid, grid_id, block_id):
+def icon(lib, plan, index, entity):
     part = plan.parts[index]
     server = lib.content / plan.catalog[part.kind]["source"]
-    ui = definition(lib, server, part.kind, "PowerableBlockDefinition")["UIData"]
+    block = component(entity, "PowerableBlock", "FunctionalBlock")
+    suffix = (
+        "PowerableBlockDefinition"
+        if block["$Type"].endswith(".PowerableBlockObjectBuilder")
+        else "FunctionalBlockDefinition"
+    )
+    return definition(lib, server, part.kind, suffix)["UIData"]["Icon"]
+
+
+def group_reference(lib, plan, path, indices, children, grid, grid_id):
+    members = tuple(children[plan.name, index] for index in indices)
+    image = icon(lib, plan, indices[0], members[0])
+    return (
+        image,
+        {
+            "$Type": SYSTEM + "Targets.ToolbarActionGroup",
+            "GroupName": list(path),
+            "Grid": grid_id,
+            "Label": {"RawText": path[-1]},
+            "Valid": True,
+            "GridName": component(grid, "CubeGrid")["DisplayName"],
+            "GroupIcon": image,
+        },
+        members,
+    )
+
+
+def reference(lib, plan, index, entity, grid, grid_id, block_id):
+    part = plan.parts[index]
     label = (
-        component(entity, "PowerableBlock")["DisplayName"].get("RawText") or part.kind
+        component(entity, "PowerableBlock", "FunctionalBlock")["DisplayName"].get(
+            "RawText"
+        )
+        or part.kind
     )
     return (
-        ui["Icon"],
+        icon(lib, plan, index, entity),
         {
             "$Type": SYSTEM + "Targets.ToolbarActionBlock",
             "Block": block_id,

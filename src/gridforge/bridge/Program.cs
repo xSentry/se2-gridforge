@@ -64,11 +64,6 @@ void Run()
         }
         using var input = File.OpenRead(binary);
         bundle = Read<EntityBundle>(input);
-        if (args.Length > 4 && args[4] == "verify")
-        {
-            using var context = Context(new FileStream(args[6], FileMode.CreateNew));
-            new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EntityBundle>().Serialize(context, bundle);
-        }
     }
     else
     {
@@ -79,6 +74,11 @@ void Run()
             using var schema = Context(File.OpenRead(Path.Combine(folder, "snapshot.json")));
             Save("snapshot.vrb", new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EOBUpdateContext>().Deserialize(schema));
         }
+    }
+    if (args.Length > 4 && args[4] is "verify" or "equipment")
+    {
+        using var context = Context(new FileStream(args[4] == "verify" ? args[6] : args[5], FileMode.CreateNew));
+        new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<EntityBundle>().Serialize(context, bundle);
     }
     var paint = args.Length > 4 && args[4] == "paint" ?
         JsonSerializer.Deserialize<Dictionary<string, float[]>>(File.ReadAllText(args[6])) : null;

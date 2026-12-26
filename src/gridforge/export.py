@@ -4,6 +4,7 @@ import re
 from importlib.resources import files
 from pathlib import Path
 
+from ._categories import categories
 from .logistics import require_network
 from .plan import PlanError, neighbours
 
@@ -57,7 +58,9 @@ def validate_roots(plans, *, isolated=False):
         occupied.update(dict.fromkeys(plan.cells, plan))
 
 
-def source(name, plans, namespace, start=0, *, target="spawn", sdk=None):
+def source(
+    name, plans, namespace, start=0, *, target="spawn", sdk=None, auto_groups=True
+):
     identifier(name)
     for segment in namespace.split("."):
         identifier(segment)
@@ -81,6 +84,40 @@ def source(name, plans, namespace, start=0, *, target="spawn", sdk=None):
     ]
     for index, plan in enumerate(plans):
         lines.extend(_method(plan, f"Add_{name}_{index}", start))
+    if type(auto_groups) != bool:
+        raise ValueError("Expected boolean auto_groups")
+    if auto_groups and not start:
+        if target == "builder":
+            lines.extend(
+                [
+                    f"    internal static void Group_{name}(System.Action<int, string, Vector3I[]> collect)",
+                    "    {",
+                ]
+            )
+        else:
+            lines.extend(
+                [
+                    f"    internal static void Group_{name}(Entity[] roots)",
+                    "    {",
+                    f'        if (roots == null || roots.Length != {len(plans)}) throw new System.ArgumentException("Expected {len(plans)} grids");',
+                ]
+            )
+        for i, plan in enumerate(plans):
+            for label, indices in categories(plan).items():
+                cells = ", ".join(
+                    f"new Vector3I({x}, {y}, {z})"
+                    for j in indices
+                    for x, y, z in [plan.parts[j].lower]
+                )
+                if target == "builder":
+                    lines.append(
+                        f'        collect({i}, "{label}", new Vector3I[] {{ {cells} }});'
+                    )
+                else:
+                    lines.append(
+                        f'        TerminalGroup(roots[{i}], "{label}", {cells});'
+                    )
+        lines.append("    }")
     if target == "builder":
         if start or any(p.progress for p in plans):
             raise ValueError("Builder export requires complete blocks and whole roots")
@@ -115,7 +152,17 @@ def source(name, plans, namespace, start=0, *, target="spawn", sdk=None):
                 ]
             )
         roots = ", ".join(f"g{i}.Spawn()" for i in range(len(plans)))
-        lines.extend([f"        return new[] {{ {roots} }};", "    }"])
+        if auto_groups:
+            lines.extend(
+                [
+                    f"        var roots = new[] {{ {roots} }};",
+                    f"        Group_{name}(roots);",
+                    "        return roots;",
+                ]
+            )
+        else:
+            lines.append(f"        return new[] {{ {roots} }};")
+        lines.append("    }")
     return "\n".join(lines + ["}", ""])
 
 
@@ -157,8 +204,11 @@ def export(
     namespace="GridForge.Generated",
     target="spawn",
     sdk=None,
+    auto_groups=True,
 ):
-    code = source(name, list(plans), namespace, target=target, sdk=sdk)
+    code = source(
+        name, list(plans), namespace, target=target, sdk=sdk, auto_groups=auto_groups
+    )
     directory = Path(output)
     directory.mkdir(parents=True, exist_ok=True)
     runtime = runtime_source(namespace)
