@@ -1,5 +1,22 @@
 # Extraction record
 
+## Native Threshold on Windows retail 4.1.1.97
+
+A clean clone at `5350e16` passed the Python suite and retail compilation before launching the [native batch](native.md#run-a-native-batch-from-a-clean-checkout). The earlier `be969ac` attempt failed during project loading. Its unordered project envelope lost the vanilla dependency. The owned process and world were removed before correcting the field order and repeating offline checks.
+
+| Observation | Result |
+| --- | --- |
+| Catalogue | Fresh EmptyWorld callback and local join returned 361 prefabs. Canonical data digest `85ef935aefc8e94e31a5dfc7d1c73e19927734ef0b3f6943a7c53efcccf80cad`. The previous catalogue was used only for preflight. |
+| Spawn | The freshly exported Threshold compiled and spawned once as one grid with 33 blocks. |
+| Five captures | Front closed and lit, front open, closed and dark during blackout, reopened after restoration, then reverse view with battery and rail. |
+| Power | Two supplied lights and an open door at tick 600. Both lights and door unsupplied at 840 and 960. The opening request during blackout left the door closed. Supply returned by 1080 and the door opened by 1200. |
+| Persistence | The same-build autosave loaded without a second spawn. Both reload samples showed 33 blocks, two supplied lights and an open door. Pose stayed within tolerance and the sorted paint values matched. |
+| Cleanup | All three owned worlds were removed. The archive, checkpoint and original logs remain local. |
+
+The initial checker expected exactly one reload report. A second complete report arrived at tick 480 during shutdown. Checker `23389e1` verified both against the original archive, including timing and identical state. All 52 offline tests passed, including negative cases for missing, repeated and inconsistent observations.
+
+A separate wheel-only project generated Plant with 198 blocks across two roots. The original and fresh catalogues produced identical C# and the fresh export compiled. This did not test walking, driving, Hostile Frontiers gameplay, independent asset acceptance or another engine version.
+
 ## Origin and scope
 
 Read-only reference was Sentry’s Hostile Frontiers at 6a46b75. The internal tool began with catalogue and doorway work in 3f2ec5b. Later changes added reload and traversal checks (4bdb576), terrain approaches (9029a3e), damaged dynamic grids (19b40fc) and regional multi-root generation (6464db3). The parent initially retained its implementation. It now consumes the standalone library as recorded below.
@@ -14,7 +31,7 @@ Read-only reference was Sentry’s Hostile Frontiers at 6a46b75. The internal to
 
 Historical records for 4.1.1.97 describe two 33-block grids with different rotations, door commands, battery cut and restoration, and reload. The original Threshold570 capture shows a lit open doorway and the reverse view with battery and rail. Later walking tests in the parent mod found a 25 cm lip that blocked a character despite valid placement. This motivates physical traversal checks. None of those results certifies this package.
 
-## Standalone acceptance
+## Initial standalone acceptance · historical
 
 | Tier | Result | Scope |
 | --- | --- | --- |

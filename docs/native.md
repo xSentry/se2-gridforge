@@ -4,7 +4,7 @@ Finish the full feature and pass all applicable offline tests before launching S
 
 ## Catalogue
 
-Use an existing local catalogue or a completed matching probe log. No vanilla assets, game assemblies or extracted identifiers are shipped. Without a local catalogue or prior log only synthetic tests and the catalogue compiler case are available. This is a first-use limitation.
+Use an existing local catalogue or a completed matching probe log. No vanilla assets, game assemblies or extracted identifiers are shipped. For a first extraction, run the [native batch](#run-a-native-batch-from-a-clean-checkout) from a Git checkout. Reuse its catalog.json for subsequent projects on the same game build.
 
 The [probe](../tools/probes/Catalog.cs) joins runtime prefab bounds and local group directions with server filenames through the Python extractor. Current source also enumerates group cells. A recorded older log has directions only. Input runs begin with `[GridForge] start` and end with `[GridForge] done`. Each mount row refers to its preceding prefab. Reject incomplete runs. Unknown names, missing files and changed counts need investigation.
 
