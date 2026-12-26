@@ -112,6 +112,39 @@ def _mesh(path):
         )
 
 
+def _wheel_contacts(parts, copies, meshes, rotation, offset):
+    """One sample per wheel / occupied block pair. Never change plan geometry."""
+    import numpy as np
+
+    # Sample once per wheel model before instancing. Signed axis permutations
+    # preserve the cell lattice. Ignore vertices grazing cell faces so exact
+    # contact and small floating point errors are not reported as penetration.
+    vertices = np.vstack([v[:, :3] for _, v, _ in meshes])
+    points = (vertices @ rotation.T + offset) * 4
+    cells = np.rint(points)
+    inside = (np.abs(points - cells) < 0.4999).all(axis=1)
+    samples = np.unique(cells[inside].astype("i8"), axis=0)
+    for root, index, placement in copies:
+        axes = BY_DIRECTION[placement.forward, placement.up]
+        columns = [abs(axis) - 1 for axis in axes]
+        world = samples[:, columns] * np.sign(axes) + placement.pivot
+        seen = {(root.name, index)}  # The tyre is attached to its own suspension.
+        for sample in world.tolist():
+            cell = tuple(sample)
+            for other in parts:
+                hit = other.cells.get(cell)
+                if hit is None or (other.name, hit) in seen:
+                    continue
+                seen.add((other.name, hit))
+                yield {
+                    "root": root.name,
+                    "index": index,
+                    "other_root": other.name,
+                    "other_index": hit,
+                    "cell": sample,
+                }
+
+
 def _placements(parts, sdk, mesh_data=None):
     import numpy as np
 
@@ -121,8 +154,8 @@ def _placements(parts, sdk, mesh_data=None):
     for plan in parts:
         if plan.progress:
             raise ValueError("SDK renders require completed placements")
-        for p in plan.parts:
-            grouped[p.kind].append(p)
+        for index, p in enumerate(plan.parts):
+            grouped[p.kind].append((plan, index, p))
     for kind, copies in grouped.items():
         entry = parts[0].catalog[kind]
         try:
@@ -163,8 +196,14 @@ def _placements(parts, sdk, mesh_data=None):
                 hi + lo
             ) / 2
         for path, slots, rot, offset in pieces:
+            if path in sdk.wheel_meshes:
+                sdk.wheel_contacts.extend(
+                    _wheel_contacts(
+                        parts, copies, mesh_data[path], rot, offset + correction
+                    )
+                )
             instances = []
-            for p in copies:
+            for _, _, p in copies:
                 axes = BY_DIRECTION[p.forward, p.up]
                 pose = np.array([np.eye(3)[abs(d) - 1] * np.sign(d) for d in axes])
                 origin = np.array(p.pivot) * 0.25 + pose @ (offset + correction)
@@ -220,7 +259,24 @@ def _perspective(look, aspect):
     return projection @ view, eye
 
 
-def _studio(ctx, sdk, plans, angles, width, resolution, look):
+def _lamps(sdk, plans):
+    """Place lights at model dummies. The cone points along local -Z."""
+    from .rotation import rotate
+
+    for plan in plans:
+        for part in plan.parts:
+            if part.kind not in sdk.emitters:
+                continue
+            point, strength, cone = sdk.emitters[part.kind]
+            axes = BY_DIRECTION[part.forward, part.up]
+            pos = tuple(a * 0.25 + b for a, b in zip(part.pivot, rotate(point, axes)))
+            yield (
+                (*pos, strength / 100),
+                (*rotate((0, 0, -1), axes), math.cos(cone / 2) if cone else -1),
+            )
+
+
+def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
     import moderngl as gl
     import numpy as np
     from PIL import Image
@@ -233,8 +289,12 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look):
 
     def texture(key, default):
         if key not in maps:
-            if isinstance(key, Path):
-                image = _dds(key, resolution)
+            if isinstance(key, (Path, tuple)):
+                image = (
+                    _dds(key, resolution)
+                    if isinstance(key, Path)
+                    else sdk.armor_atlas(*key, resolution, _dds)
+                )
                 tex = ctx.texture(image.size, 4, image.tobytes())
                 tex.build_mipmaps()
                 tex.anisotropy = 4
@@ -268,6 +328,9 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look):
                 ("NormalRoughnessTexture", (128, 128, 255, 140)),
                 ("ExtensionsTexture", (255, 0, 0, 255)),
             ):
+                if isinstance(slots, str):
+                    textures.append(texture((key, channel), default))
+                    continue
                 guid = material.get(channel) or ""
                 file = sdk.textures.get(guid.removeprefix("{G}"))
                 if not file or not file.is_file():
@@ -290,7 +353,11 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look):
                 ],
                 indices,
             )
-            glass = "glass" in name.lower() or "transparent" in name.lower()
+            glass = (
+                "FresnelTightness" in material
+                or "glass" in name.lower()
+                or "transparent" in name.lower()
+            )
             decal = "decal" in name.lower()
             draws.append(
                 (
@@ -300,7 +367,10 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look):
                     shadow,
                     textures,
                     len(instances),
-                    isinstance(slots, str),
+                    sdk.armor_period(key) if isinstance(slots, str) else (0, 0),
+                    material.get("FresnelTightness", 1.0),
+                    kind in sdk.emitters
+                    and name in ("EmissiveWhite", "EmissiveColorable"),
                 )
             )
             corners.append(
@@ -312,17 +382,32 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look):
         raise ValueError("No SDK mesh triangles found")
     points = np.vstack(corners)
     draws.sort(key=lambda d: d[:2])
-    light, direction = _camera(points, -32, 45, 1)
+    light, direction = _camera(points, *sun, 1)
+    lights = list(_lamps(sdk, plans)) if lamps else []
+    if lights:
+        sdk.notes.add(
+            "Local lights use SDK anchors, estimated cones and intensity without local shadows"
+        )
+    if len(lights) > 32:
+        sdk.notes.add("Only the first 32 local lights are shown")
+    shader["lightCount"].value = min(len(lights), 32)
+    data = np.zeros((32, 2, 4), dtype="f4")
+    data[: min(32, len(lights))] = np.asarray(lights[:32]).reshape(-1, 2, 4)
+    for i, key in enumerate(("lamp", "beam")):
+        shader[key].write(data[:, i].tobytes())
     target = ctx.depth_texture((2048, 2048))
     target.repeat_x = target.repeat_y = False
     shadows = ctx.framebuffer(depth_attachment=target)
     shadows.use()
     ctx.enable(gl.DEPTH_TEST)
     ctx.clear(depth=1)
+    # Offset steep shadow casters according to the slope in light space.
+    ctx.polygon_offset = (1.5, 1)
     depth["camera"].write(light.T.astype("f4").tobytes())
-    for glass, decal, _, vao, _, count, _ in draws:
+    for glass, decal, _, vao, _, count, *_ in draws:
         if not glass and not decal:
             vao.render(instances=count)
+    ctx.polygon_offset = (0, 0)
     shader["lightCamera"].write(light.T.astype("f4").tobytes())
     shader["light"].value = tuple(direction)
     for n, key in enumerate(("cm", "nr", "extra", "shadows")):
@@ -335,12 +420,17 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look):
     z.repeat_x = z.repeat_y = False
     picture = ctx.texture(size, 4)
     resolved = ctx.framebuffer([picture], z)
+    # Accumulate optical thickness additively against the opaque depth buffer.
+    # A window behind another window must survive instance and material order.
+    panes = ctx.texture(size, 4, dtype="f2")
+    glazing = ctx.framebuffer([panes], z)
     contact = ctx.program(vertex_shader=QUAD, fragment_shader=CONTACT)
     contact["depth"].value = 0
     contact["picture"].value = 1
+    contact["panes"].value = 2
     quad = ctx.vertex_array(contact, [])
     result = ctx.simple_framebuffer(size)
-    ctx.blend_func = gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA
+    ctx.blend_func = gl.ONE, gl.ONE
     ctx.depth_func = "<="
     shader["perspective"].value = look is not None
     for yaw, pitch in angles:
@@ -356,20 +446,33 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look):
         frame.clear(0.058, 0.078, 0.11)
         ctx.disable(gl.BLEND)
         ctx.enable(gl.DEPTH_TEST)
-        for glass, decal, vao, _, textures, count, plate in draws:
-            if glass:
-                ctx.enable(gl.BLEND)
-            shader["glass"].value = glass
-            shader["plate"].value = plate
-            shader["decal"].value = decal
-            for i, tex in enumerate(textures):
-                tex.use(i)
-            vao.render(instances=count)
+
+        def draw_group(transparent):
+            for glass, decal, vao, _, textures, count, period, fresnel, lens in draws:
+                if glass != transparent:
+                    continue
+                shader["glass"].value = glass
+                shader["fresnel"].value = fresnel
+                shader["lens"].value = (1 if lamps else -1) if lens else 0
+                shader["armorPeriod"].value = period
+                shader["decal"].value = decal
+                for i, tex in enumerate(textures):
+                    tex.use(i)
+                vao.render(instances=count)
+
+        draw_group(False)
         ctx.copy_framebuffer(resolved, frame)
+        glazing.use()
+        glazing.depth_mask = False
+        glazing.clear(0, 0, 0, 0)
+        if any(d[0] for d in draws):
+            ctx.enable(gl.BLEND)
+            draw_group(True)
         result.use()
         ctx.disable(gl.DEPTH_TEST | gl.BLEND)
         z.use(0)
         picture.use(1)
+        panes.use(2)
         contact["inverseCamera"].write(np.linalg.inv(matrix).T.astype("f4").tobytes())
         quad.render(vertices=3)
         yield Image.frombytes("RGB", size, result.read(alignment=1)).transpose(
@@ -388,11 +491,18 @@ def render(
     width=960,
     resolution=1024,
     look=None,
+    steer=0,
+    compression=0,
+    door_open=0,
+    sun=(-32, 45),
+    lamps=True,
 ):
     location = sdk or os.environ.get("GRIDFORGE_SDK")
     if not location:
         raise ValueError("Supply --sdk or GRIDFORGE_SDK with the Mod SDK folder")
-    source = SDK(location)
+    if len(sun) != 2 or not math.isfinite(sun[0]) or not -90 <= sun[1] <= 90:
+        raise ValueError("Supply finite sun yaw and elevation in [-90,90]")
+    source = SDK(location, steer=steer, compression=compression, door_open=door_open)
     source_hash = sha256(Path(path).read_bytes()).hexdigest()
     name, plans, _ = parse(read(path), catalog)
     validate_roots(plans)
@@ -447,7 +557,7 @@ def render(
         ) from error
     try:
         for i, image in enumerate(
-            _studio(ctx, source, plans, angles, width, resolution, look)
+            _studio(ctx, source, plans, angles, width, resolution, look, sun, lamps)
         ):
             file = f"view-{i + 1:02}.png"
             image.save(folder / file, compress_level=2)
@@ -476,16 +586,32 @@ def render(
     finally:
         ctx.release()
     board.save(folder / "sheet.png")
+    if source.wheel_contacts:
+        source.notes.add(
+            "Wheel mesh vertices enter occupied block cells. Inspect wheel_contacts "
+            "for potential interference, not confirmed collisions"
+        )
     report = {
         "name": name,
         "root": root,
         "views": files,
         "parts": sum(len(p.parts) for p in plans),
+        "wheel_contacts": source.wheel_contacts,
         "catalog": fingerprint(plans[0].catalog),
         "build": plans[0].catalog.build,
         "source_sha256": source_hash,
         "width": width,
         "texture_limit": resolution,
+        "lighting": {
+            "sun": list(sun),
+            "lamps": lamps,
+            "active_lights": min(32, len(list(_lamps(source, plans)))) if lamps else 0,
+        },
+        "pose": {
+            "steer_degrees": steer,
+            "compression_cells": compression,
+            "door_open": door_open,
+        },
         "notes": sorted(source.notes),
         "mode": "SDK meshes, approximate studio materials and lighting",
     }

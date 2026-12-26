@@ -1,6 +1,7 @@
 """Read installed Mod SDK sources in place. Never serialize meshes or textures."""
 
 import json
+import math
 from functools import cached_property
 from pathlib import Path
 
@@ -23,8 +24,54 @@ def xyz(values):
     return tuple(float(str(values[k]).removeprefix("Rotate")) for k in "XYZ")
 
 
+def _tile(image, transform, normals):
+    """Transform a rectangular tile, reflecting its tangent-space axes too."""
+    from PIL import Image, ImageOps
+
+    # A half turn preserves the 2:1 aspect of the standard armor maps.
+    axes = {
+        "NoTransform": (),
+        "Mirrored": (0,),
+        "Rotated": (0, 1),
+        "RotatedMirrored": (1,),
+    }
+    if transform not in axes:
+        raise ValueError(f"Unknown SDK armor transform {transform!r}")
+    for axis in axes[transform]:
+        image = image.transpose(
+            Image.Transpose.FLIP_TOP_BOTTOM if axis else Image.Transpose.FLIP_LEFT_RIGHT
+        )
+        if normals:
+            channels = list(image.split())
+            channels[axis] = ImageOps.invert(channels[axis])
+            image = Image.merge("RGBA", channels)
+    return image
+
+
+def _door_position(anchors, label, amount):
+    closed = anchors[label + "Closed"]
+    if not amount:
+        return closed
+    opened = anchors.get(label + "Open")
+    if opened is None:
+        raise ValueError(f"Missing SDK open position for {label!r}")
+    return tuple(a + (b - a) * amount for a, b in zip(closed, opened))
+
+
 class SDK:
-    def __init__(self, path):
+    def __init__(self, path, *, steer=0, compression=0, door_open=0):
+        if not (
+            -60 <= steer <= 60 and -10 <= compression <= 10 and 0 <= door_open <= 1
+        ):
+            raise ValueError(
+                "Use steer in [-60,60] degrees, compression in [-10,10] cells and door-open in [0,1]"
+            )
+        self.steer = steer
+        self.compression = compression
+        self.door_open = door_open
+        self.emitters = {}
+        self.wheel_meshes = set()
+        self.wheel_contacts = []
         vanilla = Path(path).resolve() / "GameData/Vanilla"
         self.content = vanilla / "Content"
         self.assets = vanilla / "Assets"
@@ -64,32 +111,89 @@ class SDK:
             **_index(self.assets / "Blocks/DetailingBlocks", "*.comparm"),
         }
 
+    @cached_property
+    def armor_tiles(self):
+        return {
+            path.stem: _read(path)
+            for path in (self.content / "ArmorSkins").rglob("PBR*Tiled_*.def")
+        }
+
+    def armor_period(self, key):
+        spec = self.armor_tiles[key]
+        if not key.endswith("_Standard"):
+            return (0, 0)  # Rounded side meshes have locked UVs.
+        return tuple(spec["TilesCount"][k] * spec["TileSize"][k] for k in "XY")
+
+    def armor_atlas(self, key, channel, resolution, decode):
+        """Assemble one repeating set of tiles in memory for the current draw."""
+        from PIL import Image
+
+        spec = self.armor_tiles[key]
+        nx, ny = (spec["TilesCount"][k] for k in "XY")
+        if not (
+            1 <= nx <= 8
+            and 1 <= ny <= 8
+            and nx * ny == len(spec["Tiles"])
+            and spec["MaterialInstances"]
+        ):
+            raise ValueError(f"Invalid tile dimensions for {key}")
+        images = []
+        for entry in spec["MaterialInstances"]:
+            material = self.materials.get(entry["Value"], {})
+            path = self.textures.get(_id(material.get(channel) or ""))
+            if not path:
+                raise ValueError(f"Missing SDK {channel} for {key}")
+            images.append(decode(path, min(resolution, 8192 // max(nx, ny))))
+        width, height = images[0].size
+        if any(im.size != (width, height) for im in images):
+            raise ValueError(f"Inconsistent tile sizes for {key}")
+        atlas = Image.new("RGBA", (nx * width, ny * height))
+        transformed = {}
+        for i, tile in enumerate(spec["Tiles"]):
+            data = tile["Value"]
+            index, transform = data["MaterialIndex"], data["Transform"]
+            if not 0 <= index < len(images):
+                raise ValueError(f"Invalid material index for {key}")
+            pair = index, transform
+            if pair not in transformed:
+                transformed[pair] = _tile(
+                    images[index], transform, channel == "NormalRoughnessTexture"
+                )
+            atlas.paste(transformed[pair], (i % nx * width, i // nx * height))
+        return atlas
+
     def armor(self, folder, model):
         shape = self.composites[model]
         sides, meshes = self.plates
         skin = "HeavyArmor" if folder.name == "Heavy" else "LightArmor"
-        material = _read(
-            self.content
-            / "ArmorSkins"
-            / skin
-            / "Standard/V1"
-            / f"{skin}_Standard_V1.def"
-        )
+        standard = f"PBR{skin}Tiled_Standard"
+        if standard not in self.armor_tiles:
+            raise ValueError(f"Missing SDK tile definitions for {skin}")
         self.notes.add(
-            "Armor uses the standard V1 skin without procedural tile selection or displacement"
+            "Armor approximates SDK tile order, metre scale and transforms without displacement"
         )
         for face in _read(shape)["SideMeshes"]:
             side = _read(sides[_id(face["SideMesh"])])
             if face.get("PlanarOffset", 0):
                 raise ValueError(f"Unsupported plate offset in {shape.name}")
+            material = standard
+            if variant := side.get("MaterialVariant"):
+                name = f"PBR{skin}Tiled_{variant.split('_')[-1]}"
+                spec = self.armor_tiles.get(name)
+                if spec and all(
+                    row["Value"] in self.materials for row in spec["MaterialInstances"]
+                ):
+                    material = name
+                else:
+                    self.notes.add(f"{variant} uses fallback standard armor")
             yield (
                 meshes[_id(side["ModelAsset"])],
                 side,
                 xyz(face["Rotation"]),
-                material["Guid"],
+                material,
             )
 
-    def block(self, kind, entry):
+    def server(self, kind, entry):
         source = (self.content / entry.get("source", "")).resolve()
         if (
             not source.is_relative_to(self.content)
@@ -101,6 +205,10 @@ class SDK:
             )
         if _read(source)["Guid"] != entry["prefab"]:
             raise ValueError(f"Catalogue and SDK prefab mismatch for {kind!r}")
+        return source
+
+    def block(self, kind, entry):
+        source = self.server(kind, entry)
         folder = self.assets / source.parent.relative_to(self.content)
         definitions = [_read(p) for p in source.parent.glob(kind + "_*Definition.def")]
         candidates = [
@@ -141,6 +249,13 @@ class SDK:
             if d.get("Name")
             and "Position" in d.get("Transform", {}).get("Transform", {})
         }
+        for spec in definitions:
+            if "MaxLightBrightness" in spec and "Light" in anchors:
+                self.emitters[kind] = (
+                    anchors["Light"],
+                    spec["MaxLightBrightness"],
+                    spec.get("OuterAngle"),
+                )
         used = {key}
         attachment = next(
             (
@@ -158,9 +273,9 @@ class SDK:
                 continue
             label = files[part].stem.removeprefix(files[key].stem + "_")
             if label + "Closed" in anchors:
-                delta = anchors[label + "Closed"]
+                delta = _door_position(anchors, label, self.door_open)
                 self.notes.add(
-                    f"{kind} shown closed regardless of declared route apertures"
+                    f"{kind} shown {self.door_open:.0%} open using SDK anchors, independent of route apertures"
                 )
                 yield from self.model(files[part], delta=delta)
             elif attachment:
@@ -191,20 +306,59 @@ class SDK:
                     )
                 )
                 wheels = _index(self.assets / "Blocks/Wheels", "*.model")
-                rest = next(
-                    d
-                    for d in dummies
-                    if d.get("Name") == "Wheel Rest Position"
-                    or (
-                        "Name" not in d
-                        and "Position" in d.get("Transform", {}).get("Transform", {})
-                    )
+                rest = self._wheel_anchor(
+                    definition,
+                    "Wheel Rest Position",
+                    "Blocks/BaseDefinitions/WheelCornerModuleBlockModelDefinition.def",
                 )
-                position = xyz(rest["Transform"]["Transform"]["Position"])
-                self.notes.add(
-                    "Wheel positions approximate unloaded suspension at rest"
+                axle = self._wheel_anchor(
+                    driver,
+                    "Wheel Attachment Position",
+                    "BaseDefinitions/DrivingWheel/DrivingWheelModelComponentDefinition.def",
                 )
-                yield from self.model(wheels[_id(driver["Model"])], position)
+                yield from self._wheel(wheels[_id(driver["Model"])], rest, axle)
+
+    def _wheel_anchor(self, definition, name, template):
+        # An updated dummy can inherit just its name from the base template.
+        # Match by SDK key, never by order or the first unnamed position.
+        data = definition.get("Dummies", [])
+        changes = data.get("Changed", []) if isinstance(data, dict) else data
+        names = {}
+        for change in changes:
+            value = change.get("Value", {})
+            label = value.get("Name")
+            if not label and change.get("Kind") == "Update":
+                if not names:
+                    base = _read(self.content / "Templates" / template)["Dummies"]
+                    names = {
+                        base["Keys"][row["Index"]]: row["Value"].get("Name")
+                        for row in base["Changed"]
+                        if "Value" in row
+                    }
+                label = names.get(data["Keys"][change["Index"]])
+            if label == name:
+                return xyz(value["Transform"]["Transform"]["Position"])
+        raise ValueError(f"Missing SDK {name}")
+
+    def _wheel(self, path, position, axle):
+        if not (self.steer or self.compression):
+            self.notes.add("Wheel positions approximate unloaded suspension at rest")
+        else:
+            self.notes.add(
+                "All wheels posed equally at their attachments, suspension fixed. "
+                "Steering and travel limits unverified"
+            )
+        # A right turn sends local -Z toward +X. The renderer applies the
+        # outer rotation to translation too. Undo it on the hub alone so
+        # steering pivots the tyre in place instead of orbiting the mount.
+        x, y, z = position
+        angle = math.radians(self.steer)
+        c, s = math.cos(angle), math.sin(angle)
+        hub = (x * c + z * s, y + self.compression * 0.25, z * c - x * s)
+        delta = tuple(a - b for a, b in zip(hub, axle))
+        for mesh, transform, _, slots in self.model(path, delta=delta):
+            self.wheel_meshes.add(mesh)
+            yield mesh, transform, (0, -self.steer, 0), slots
 
     @staticmethod
     def model(path, offset=None, delta=(0, 0, 0)):

@@ -14,7 +14,7 @@ from gridforge import Plan, PlanError
 from gridforge._sdk import SDK
 from gridforge.comparison import compare
 from gridforge.engineering import analyze
-from gridforge.render import _camera, _dds, _perspective, _placements, render
+from gridforge.render import _camera, _dds, _lamps, _perspective, _placements, render
 
 NUMPY = find_spec("numpy") is not None
 ROOT = Path(__file__).resolve().parents[1]
@@ -128,6 +128,25 @@ class Design(unittest.TestCase):
                 render(self.a, self.output, catalog=self.cat, sdk=self.base, **args)
         self.assertFalse(self.output.exists())
 
+    def test_posed_lamp_and_render_limits(self):
+        sdk = self.sdk()
+        p = Plan("Light", catalog=self.cat)
+        p.put("Rib", 10, 2, -3, pose="E")
+        sdk.emitters["Rib"] = ((0.25, 0, -0.5), 150, None)
+        [(point, beam)] = _lamps(sdk, [p])
+        self.assertEqual(point, (3.25, 0.5, -0.75, 1.5))
+        self.assertEqual(beam, (1, 0, 0, -1))
+        for args in (
+            {"steer": 61},
+            {"compression": -11},
+            {"door_open": 1.1},
+            {"sun": (0, float("nan"))},
+            {"sun": (float("inf"), 5)},
+        ):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                render(self.a, self.output, catalog=self.cat, sdk=self.base, **args)
+        self.assertFalse(self.output.exists())
+
     @unittest.skipUnless(NUMPY, "optional render extra")
     def test_composite_alignment_preserves_shape(self):
         import numpy as np
@@ -223,6 +242,48 @@ class Design(unittest.TestCase):
             self.assertNotEqual(im.getpixel((190, 140)), im.getpixel((1, 1)))
             self.assertEqual(im.getpixel((110, 60)), im.getpixel((1, 1)))
         self.assertTrue((self.output / "render.json").exists())
+
+    @unittest.skipUnless(
+        os.environ.get("GRIDFORGE_TEST_GL"), "optional offscreen GPU test"
+    )
+    def test_window_layers_and_opaque_depth(self):
+        import numpy as np
+        from PIL import Image
+
+        self.sdk()
+
+        def triangle(name, z):
+            points = np.array([[0, 0, z], [1, 0, z], [0, 1, z]], dtype="f4")
+            vertices = np.hstack((points, np.tile([0, 0, -1, 0, 0], (3, 1)))).astype(
+                "f4"
+            )
+            return (name, vertices, np.arange(3, dtype="u4"))
+
+        def sample(label, meshes):
+            folder = self.base / label
+            with patch("gridforge.render._mesh", return_value=meshes):
+                render(
+                    self.a,
+                    folder,
+                    catalog=self.cat,
+                    sdk=self.base,
+                    width=240,
+                    views=[(0, 0)],
+                )
+            with Image.open(folder / "view-01.png") as im:
+                return im.getpixel((148, 112))
+
+        wall = triangle("Plate", 0)
+        front = triangle("WindowGlass", -0.25)
+        near = triangle("ClearGlass", -0.5)
+        back = triangle("WindowGlass", 0.25)
+        solid = sample("wall", [wall])
+        self.assertEqual(solid, sample("hidden", [back, wall]))
+        single = sample("one", [front, wall])
+        self.assertNotEqual(single, solid)
+        both = sample("two", [front, near, wall])
+        self.assertNotEqual(both, single)
+        self.assertEqual(both, sample("reordered", [near, front, wall]))
 
     def test_courier_studies_and_rejected_service_obstruction(self):
         example = runpy.run_path(str(ROOT / "examples/courier.py"))

@@ -34,10 +34,29 @@ gridforge render local/plant.json --root PlantRover --width 1440 --output local/
 - `--look X Y Z TX TY TZ` places a perspective eye and target at cell centres in the shared frame. One metre spans four cells. Vertical field of view is 64 degrees. Try six cells above a standing point. Check door, service position, exit, cockpit and underside. Keep these coordinates fixed across revisions. The camera can pass through geometry. Check occupancy and routes separately.
 - `--root` selects one exact root after geometry validation. Omit it for interactions. Width defaults to 960 pixels, range 240–3840. `--texture 512` selects smaller mip levels for faster feedback. Default 1024, choices 256, 512, 1024, 2048. Reduce width and texture size for limited GPU memory.
 
+## Inspect a change of state
+
+Run the [studies](design.md#run-the-studies) first. Use the same camera at each endpoint. Keep a second view of the other side. Read `pose`, `lighting`, `wheel_contacts` and `notes` in each `render.json`.
+
+```powershell
+gridforge render local/stations/Meridian.json --look 1 6 0 20 5 0 --sun 162 12 --output local/shut
+gridforge render local/stations/Meridian.json --look 1 6 0 20 5 0 --sun 162 12 --door-open 1 --output local/open
+gridforge render local/stations/Meridian.json --look 1 6 0 20 5 0 --sun 162 12 --door-open 1 --lamps-off --output local/unlit
+gridforge render local/trucks/Marmot.json --view 37 12 --view 0 -90 --steer -20 --compression 1 --output local/left
+gridforge render local/trucks/Marmot.json --view 37 12 --view 0 -90 --steer 20 --compression 1 --output local/right
+```
+
+- `--sun YAW ELEVATION` moves the directional light and its shadow map. Default −32°, 45°. Local illumination uses up to 32 recognised point and spot lights in placement order at SDK light anchors. `--lamps-off` suppresses that light and the corresponding lamp lens emission. The studio fill, sunlight and other emissive materials remain. There is no power simulation, local shadowing or exposure adaptation. Check light leaking through walls.
+- `--door-open` interpolates supported sliding panels between named closed and open anchors. Use 0, 0.5 and 1 for closed, halfway and open. This global presentation setting and each route's declared aperture are independent. Compare the panel reveal to the actual work position.
+- `--steer` sets all wheel hubs to the same angle in degrees (−60 to 60, positive right). `--compression` adds travel along local up in cells (−10 to 10). These ranges are preview controls. They do not specify physical limits, steering geometry or spring behavior. The suspension body stays fixed.
+- `wheel_contacts` reports a sampled tyre vertex inside another placement's occupied box. Each pair gets one example cell and two root-local placement indices. Grazing cell boundaries, the wheel's own suspension and roots excluded by `--root` are ignored. A slope's empty half can trigger a warning. A triangle can cross a block without a sampled vertex entering it. Render intermediate poses and reserve an explicit sweep around the vehicle.
+
 ## Fidelity and failure modes
 
-The renderer checks the exact server source and prefab ID, resolves source model references, loads the first geometry level with Assimp and applies SDK transforms, grid pivots and signed poses. It assembles composite armor from the referenced side meshes, centres the combined surface in the declared bounds and uses the standard V1 skin with approximate planar tiling. It instances repeated meshes. Material slots reference the SDK's own color/metal, normal/roughness and extension DDS maps. Offscreen shaders approximate paint masking, rough metal, ambient occlusion, shadows, glass and emission.
+The renderer checks the exact server source and prefab ID, resolves source model references, loads the first geometry level with Assimp and applies SDK transforms, grid pivots and signed poses. It instances repeated meshes. Material slots reference the SDK's own color/metal, normal/roughness and extension DDS maps. Glass uses the material's Fresnel setting, surface texture and viewing angle. Overlapping panes accumulate optical thickness against opaque depth, without refraction or a native reflection environment.
 
-These are **studio renders**. SE2 controls final color grading, exposure, procedural tiles, hidden faces, material overrides, decals, reflections, emissive states, wear and lighting. Some maps fall back to constants. Unsupported model references fail the render. Static subparts, unloaded wheels and closed doors are approximations. Articulation, effects, damage, partial construction, NPCs and environmental lighting require separate evidence. A door aperture declared open in a route does not operate a rendered door. Never infer mount validity or physical clearance from a mesh view.
+Composite armor uses the referenced side meshes centred in their declared bounds. A temporary atlas combines the SDK tile sequence, material variants, mirrored and rotated tiles and corrected normal channels. Standard panels share a projected grid. Rounded variants use mesh UVs when supported. Row order, half-turns, mirroring, tile dimensions in metres and the projection origin are assumptions. No atlas is saved.
+
+These are **studio renders**. SE2 controls final color grading, exposure, procedural tiles, displacement, hidden faces, material overrides, decals, reflections, emissive states, wear and lighting. Some maps fall back to constants. Unsupported model references fail the render. Other subparts can remain at rest or be omitted. Effects, damage, partial construction, NPCs and environmental lighting require separate evidence. Never infer mount validity or physical clearance from a mesh view.
 
 Use `inspect` for conservative occupied volumes, placement indices, cutaways and engineering checks. Use `render` for appearance. If optional packages, the SDK, a supported display driver or matching source records are missing, report that gap and keep the proxy review explicitly labelled. Finish offline iteration before an authorized native session.

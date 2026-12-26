@@ -78,6 +78,11 @@ def run(args):
             width=args.width,
             resolution=args.texture,
             look=args.look,
+            steer=args.steer,
+            compression=args.compression,
+            door_open=args.door_open,
+            sun=args.sun,
+            lamps=not args.lamps_off,
         )
     if command == "compare":
         from .comparison import compare
@@ -194,6 +199,24 @@ def main():
     studio.add_argument("--root", help="show only this exact root")
     studio.add_argument("--output", required=True, type=Path, help="new directory")
     studio.add_argument("--width", type=int, default=960)
+    studio.add_argument(
+        "--steer", type=float, default=0, help="wheel angle in degrees, positive right"
+    )
+    studio.add_argument(
+        "--compression",
+        type=float,
+        default=0,
+        help="wheel travel in cells, positive up",
+    )
+    studio.add_argument(
+        "--door-open", type=float, default=0, help="sliding door travel fraction 0 to 1"
+    )
+    studio.add_argument(
+        "--sun", type=float, nargs=2, default=(-32, 45), metavar=("YAW", "ELEVATION")
+    )
+    studio.add_argument(
+        "--lamps-off", action="store_true", help="omit local lamp illumination"
+    )
     studio.add_argument(
         "--texture", type=int, default=1024, choices=[256, 512, 1024, 2048]
     )
