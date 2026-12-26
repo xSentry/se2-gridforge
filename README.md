@@ -20,9 +20,11 @@ Give a coding agent a building brief. GridForge lets it compare silhouettes, ren
 ```powershell
 $catalog = Read-Host 'Full path to catalog.json'
 $sdk = Read-Host 'Full path to the matching Mod SDK'
-python ..\se2-gridforge\tools\setup_agent.py . --catalog $catalog --sdk $sdk
+python ..\se2-gridforge\tools\setup_agent.py . --live --catalog $catalog --sdk $sdk
 .\.gridforge\gridforge.cmd query SlidingDoor
 ```
+
+Live setup reads the sibling checkout, guides, examples and skill on each new invocation. Keep project-specific plans and the catalogue in the mod. Omit `--live` to install a private snapshot instead.
 
 The SDK is required for conveyor checks, including validation and export of plans with logistics devices. Geometry-only drafts and previews can omit it. For textured renders, install the [render extra](docs/render.md) in the environment used for setup. The standard setup includes silhouette comparison, the design guide and occupied-volume previews.
 
@@ -36,7 +38,9 @@ Compare three distinct silhouettes with the same payload and routes.
 Trace every connector, machine and refill point to storage or gas supply.
 Inspect the network alone and break a branch in a copy. Check the truck
 with the wheels turned both ways under compression.
-Run a loaded drive estimate and repeat with low traction.
+Budget the plant through a calm night and the loaded truck through its return.
+Run operate and validate with --require-operations on the completed plan.
+Repeat the drive estimate with low traction.
 Develop the strongest one and explain its trade-off. Show the approach
 at eye height and the weakest view before and after revision. Use the SDK
 renderer when available. Check walking, battery access and vehicle exit.
@@ -73,6 +77,7 @@ The editable blueprint is **GridForge JSON**. Your agent can also write Python l
 | --- | --- |
 | Verify cargo, gas and production lines | [Brindle with receiving stand](examples/brindle.py) and [conveyor and berth checks](docs/engineering.md) |
 | Build a ship, rover or station | [Design studies](docs/design.md#run-the-studies), [Dart rescue cutter](examples/dart.py), [Marmot tender](examples/marmot.py), [Meridian exchange](examples/beacon.py) |
+| Check production shifts, fuel, lift through changing air and weapon coverage | [Operating profiles and examples](docs/operations.md) |
 | Estimate loaded braking, thrust, traction and power | [Offline mobility checks](docs/mobility.md) and [wheel and door poses](docs/render.md#inspect-a-change-of-state) |
 | Find steps and gaps in the actual mesh before painting | [Outline and clay views](docs/render.md#separate-shape-from-paint) and [contour exercises](docs/design.md#remove-unintended-steps) |
 | See the actual cockpit, slopes, wheels and paint | [Studio renders and eye-level cameras](docs/render.md) |

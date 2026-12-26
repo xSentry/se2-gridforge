@@ -1,5 +1,13 @@
 # Extraction record
 
+## Operating studies with the 4.1.1.97 catalogue
+
+Both [test stands](operations.md) passed offline mount, network and operating checks. GridForge rendered them via the live consumer launcher. They illustrate systems layout. No game session, inventory loading or native operation was tested.
+
+- Crosswind used an assumed 40 t loaded mass, three propulsion classes, 10 m/s approach speed, 45 m stopping allowance and 20% lift margin. Two 200 m ascent legs and a 400 m descent ran through a synthetic atmosphere and back over 150 seconds. The weakest estimated lift ratio was 4.85. Stored hydrogen fell from 6,400 to 2,887.5 SDK units with 200 ice consumed. The original converter touching the tank lacked a cargo feed. A separate branch corrected it.
+- Battery Point used a reactor, battery and three different ammunition types. The 300 s watch included 3,000 auxiliary units and 3,030 total demand. A reactor above the junction obstructed the right sector. Moving it below cleared the four requested horizontal directions. The static turret view does not prove deployment, tracking, loading or firing.
+- The large GatlingTurret600 socket in this SDK fell outside the conveyor alignment tolerance. That placement remains unverified. Keep the failed network check until a usable route can be demonstrated.
+
 ## Connected designs with the 4.1.1.97 catalogue
 
 The [supply check](engineering.md#trace-supplies-before-adding-the-shell) exposed breaks in several earlier designs. A structural attachment can leave opposing conveyor ports mismatched or a machine isolated. Earlier evidence below applies to the tested revisions only. No live trial followed these changes.

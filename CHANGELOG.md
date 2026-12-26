@@ -2,6 +2,9 @@
 
 ## Unreleased · 0.1.0.dev1
 
+- Added [live project setup](docs/integration.md) for shared source, runtime, guidance and examples. Standalone snapshots remain available.
+- Added [operating profiles](docs/operations.md), a strict export option, mixed propulsion and staged power, gas and armament checks. Added the Crosswind and Battery Point test stands.
+
 - Added [conveyor and docking checks](docs/engineering.md), isolated network renders, numbered player tours and [Brindle](examples/brindle.py). Revised Marmot, Meridian and the industrial generator to route real supplies. Review any stored placement indices. Existing designs with logistics blocks now need a matching SDK and a connected network to validate or export. Render dependencies remain optional.
 
 - Added [outline and clay finishes](docs/render.md#separate-shape-from-paint) for inspecting SDK geometry without paint. The [agent workflow](docs/design.md#remove-unintended-steps) now checks the same contour in plan, elevation and a low reverse view before the studio pass.
