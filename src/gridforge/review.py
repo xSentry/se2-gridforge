@@ -23,7 +23,7 @@ def _issue(error):
 
 def _evaluate(plans, checks, report, isolated, mounts, sdk):
     validate_roots(plans, isolated=isolated)
-    report["engineering"] = analysis = analyze(plans, checks)
+    report["engineering"] = analysis = analyze(plans, checks, sdk=sdk)
     report["issues"].extend(analysis["issues"])
     report["logistics"] = network = screen(plans, sdk=sdk)
     if network:

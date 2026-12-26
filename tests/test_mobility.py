@@ -1,12 +1,15 @@
 """Exercise SDK-driven flight and driving with one-cell fictional machines."""
 
 import json
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from gridforge import Plan
 from gridforge.mobility import assess
+from gridforge.project import document
 from gridforge.rotation import DIRECTION
 
 
@@ -60,6 +63,22 @@ class Mobility(unittest.TestCase):
             "Tyre_WheelPropulsionControllerDefinition",
             Guid="driver",
             PropulsionSpeedLimit=15,
+        )
+        config = self.blocks.parent / "System/Configurations"
+        config.mkdir(parents=True)
+        self.definition(
+            "../System/Configurations/ThrustClassesConfiguration",
+            ThrustClasses=[
+                {
+                    "$Key": kind,
+                    "$Value": {"MinThrustAirDensity": low, "MaxThrustAirDensity": high},
+                }
+                for kind, low, high in [
+                    ("Ion", 0.75, 0.25),
+                    ("Atmospheric", 0.25, 0.75),
+                    ("Hydrogen", -1, 0),
+                ]
+            ],
         )
         self.plan = Plan("Test", catalog=self.catalog, dynamic=True)
         self.plan.put("Pilot", 0, 0, 0)
@@ -192,3 +211,184 @@ class Mobility(unittest.TestCase):
         self.definition("Jet_Server", Guid="other")
         with self.assertRaisesRegex(ValueError, "mismatch"):
             self.assess()
+
+    def test_density_transition_and_gravity(self):
+        self.flight()
+        phases = [
+            {
+                "seconds": 12,
+                "density": 0.5,
+                "end_density": 0,
+                "gravity": 2,
+                "rise_m": 30,
+            },
+            {
+                "seconds": 12,
+                "density": 0,
+                "end_density": 0.5,
+                "gravity": 2,
+                "rise_m": -30,
+            },
+        ]
+        result = self.assess(phases=phases, speed=5, margin=0.25)
+        self.assertTrue(result["ok"], result["issues"])
+        first, last = result["phases"]
+        self.assertEqual(
+            [s["density"] for s in first["flight"]["density_samples"]], [0, 0.25, 0.5]
+        )
+        self.assertEqual(first["flight"]["lift_ratio"], 2.5)
+        self.assertEqual(last["power"]["stored_before"], 7000 - 12 * 63)
+        self.failure("battery_reserve", phases=phases, speed=5, end_charge=0.8)
+        self.failure("vertical_time", phases=[dict(phases[0], seconds=1)], speed=5)
+        self.failure("lift_margin", phases=phases, speed=5, margin=2)
+        self.failure("thrust", density=1)
+        self.failure("endurance", phases=phases, speed=5, charge=0.2)
+        with self.assertRaisesRegex(ValueError, "gravity and density"):
+            self.assess(phases=[{"seconds": 10}])
+        with self.assertRaisesRegex(ValueError, "end_density"):
+            self.assess(phases=[phases[0], phases[0]])
+        self.definition(
+            "Jet_ThrusterDefinition",
+            ThrustClass="Atmospheric",
+            ThrustPower=100,
+            ResourcesRequiredToThrust=10,
+        )
+        self.assertTrue(self.assess(density=1)["ok"])
+        self.failure("thrust", density=0)
+        self.definition(
+            "Jet_ThrusterDefinition",
+            ThrustClass="Hydrogen",
+            ThrustPower=100,
+            ResourcesRequiredToThrust=10,
+        )
+        report = self.assess(density=1)
+        self.assertEqual(report["power"]["demand"], 3)
+        self.assertEqual(report["hydrogen"]["demand"], 60)
+        self.failure("hydrogen_storage")
+        self.definition(
+            "Jet_ThrusterDefinition",
+            ThrustClass="Unknown",
+            ThrustPower=100,
+            ResourcesRequiredToThrust=10,
+        )
+        with self.assertRaisesRegex(ValueError, "Unsupported thrust"):
+            self.assess()
+
+    def test_declared_mission_is_enforced_by_cli(self):
+        self.flight()
+        path = self.base / "plan.json"
+        out = self.base / "output"
+        profile = {
+            "root": "Test",
+            "mode": "flight",
+            "mass": 10,
+            "speed": 5,
+            "stop": 10,
+            "exhaust": 2,
+            "phases": [{"seconds": 10, "gravity": 0, "density": 0}],
+        }
+
+        def run(command, *options):
+            return subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "gridforge",
+                    "--catalog",
+                    str(self.catalog),
+                    command,
+                    str(path),
+                    "--sdk",
+                    str(self.base),
+                    *options,
+                ],
+                capture_output=True,
+                timeout=3,
+                check=False,
+            )
+
+        path.write_text(json.dumps(document("Ship", [self.plan])))
+        self.assertEqual(
+            json.loads(run("validate").stdout)["unassessed_roots"], ["Test"]
+        )
+        missing = run("export", "--require-operations", "--output", str(out))
+        self.assertEqual(json.loads(missing.stderr)["error"]["code"], "unassessed")
+        self.assertFalse(out.exists())
+        self.assertNotEqual(run("operate").returncode, 0)
+        scenario = self.base / "profile.json"
+        scenario.write_text(json.dumps(profile))
+        self.assertEqual(
+            json.loads(run("operate", "--profile", str(scenario)).stdout)[
+                "unassessed_roots"
+            ],
+            [],
+        )
+        profile["phases"].append(
+            {"name": "Return", "seconds": 105, "gravity": 0, "density": 0}
+        )
+        path.write_text(
+            json.dumps(document("Ship", [self.plan], {"operations": [profile]}))
+        )
+        for command, options in (
+            ("operate", []),
+            ("validate", []),
+            ("export", ["--output", str(out)]),
+        ):
+            result = run(command, *options)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"endurance", result.stderr)
+            self.assertIn(b"Return", result.stderr)
+        self.assertFalse(out.exists())
+
+    def test_inherited_weapon_and_inventory(self):
+        templates = self.blocks.parent / "Templates"
+        templates.mkdir()
+        (self.blocks.parent / "Items").mkdir()
+        self.definition(
+            "../Items/Cartridge", Guid="item", MassPerUnit=2, DisplayName="Cartridge"
+        )
+        self.definition(
+            "../Templates/Weapon",
+            Guid="base",
+            RoundsPerMinute=90,
+            AmmoTypes=[{"Value": "other"}],
+        )
+        self.definition(
+            "Pilot_ProjectileWeaponDefinition",
+            AmmoTypes={"Changed": [{"Index": 0, "Kind": "Update", "Value": "item"}]},
+        )
+        partial = (
+            self.base
+            / "GameData/Vanilla/Assets/Blocks/Pilot_ProjectileWeaponDefinition.partialdef"
+        )
+        partial.write_text(json.dumps({"$Value": {"BaseDefinition": "base"}}))
+        self.definition(
+            "Pilot_InventoryDefinition", WhitelistedItems=["item"], MaxMass=6
+        )
+        self.flight()
+        self.failure("ammunition")
+        result = self.assess(stock={"Cartridge": 4}, ammo_per_mount=4)
+        self.assertEqual(result["armament"]["minimum_stock"], {"Cartridge": 4})
+        self.assertEqual(result["armament"]["weapons"][0]["reload_from_cargo"], 1)
+        self.assertEqual(result["equipment"][0]["rpm"], 90)
+        self.definition(
+            "Pilot_InventoryDefinition", WhitelistedItems=["other"], MaxMass=6
+        )
+        with self.assertRaisesRegex(ValueError, "rejected"):
+            self.assess(stock={"Cartridge": 1})
+
+    def test_mission_input_errors(self):
+        self.flight()
+        for change in (
+            {"phases": []},
+            {"phases": [{"seconds": 10, "wind": 0.5}]},
+            {"phases": [{"seconds": 10, "unknown": 1}]},
+            {"charge": 2},
+            {"stock": {"item": True}},
+            {"ammo_per_mount": 0},
+            {"sectors": ["Right", "Right"]},
+            {"density": float("nan")},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.assess(**change)
+        self.failure("unrecognised_stock", stock={"Fake": 1})

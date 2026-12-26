@@ -2,6 +2,8 @@
 
 Start with the loaded mission. Choose the mass including cargo, gravity, speed at the approach and the distance remaining to brake. Record where each number came from. A plausible mass range needs a second run at its upper end. The tool does not weigh a grid. The ratings come from exact local block definitions, matched against the catalogue's server prefab. A matching Mod SDK is required. This command uses only the Python standard library.
 
+For a full mission use [operating profiles](operations.md). The single-case command accepts `--density`, `--margin`, `--charge`, `--hydrogen`, `--seconds`, `--stock items.json`, `--clearance` and repeatable `--sector`. It budgets at least the straight return time. It assumes vacuum, full charge, empty tanks, no fuel stock and no renewables unless supplied by the relevant check.
+
 ## Reproduce two checks
 
 From the checkout, set `GRIDFORGE_CATALOG` and `GRIDFORGE_SDK` as in [render setup](render.md). Choose fresh output paths. In a managed project, the wrapper supplies both paths for the CLI. See [running the examples](design.md#run-the-studies) for Python.
@@ -19,8 +21,8 @@ These are author-supplied scenarios. Dart is a vacuum rescue cutter with a 35 t 
 | --- | --- |
 | `equipment` | Root-local device indices, headings and recognised SDK ratings. Check for missing devices, particularly inherited or modded components. Recheck indices after edits. |
 | `logistics` | Selected root only. [Check cargo paths, production links and gas feeds](engineering.md#trace-supplies-before-adding-the-shell). Disabled devices provide no service. |
-| `power` | Sum of full battery discharge rates against all recognised motors at once, explicit consumption, active gas and production converters and `--auxiliary` for extra loads in the same rate units. Capacity divided by demand estimates full-load seconds assuming compatible units and fully charged batteries. No fuel routing, charge state, device settings or power switching is simulated. |
-| `flight` | Six independent force totals and net accelerations in m/s². Local forward is assumed to be force direction. Each ion nozzle needs its full box cross-section clear for `--exhaust` cells behind it. This depth is a design allowance. Gravity acts down. Upward force must beat weight. A forward-moving ship uses **Backward** for stopping. A positive gyro torque is required. |
+| `power` | Battery discharge and available reactor output against all recognised motors at once, explicit consumption, active gas and production converters and `--auxiliary` for extra loads in the same rate units. Check both rate and remaining energy. Hydrogen has a separate rate and reserve budget. No actual inventory or power switching is simulated. |
+| `flight` | Six independent force totals and net accelerations in m/s². Local forward is assumed to be force direction. Each nozzle needs its full box cross-section clear for `--exhaust` cells behind it. This depth is a design allowance. Gravity acts down. Upward force must beat weight. A forward-moving ship uses **Backward** for stopping. A positive gyro torque is required. |
 | `drive` | At least two aligned pairs of upright, outward-facing wheel modules on a common centreline. Checks axle spacing against the assumed tyre diameter and speed against the SDK controller limit. Ideal acceleration and braking are capped by the smaller of total torque divided by radius and mass, and friction times gravity. All wheels are assumed driven and equally capable of braking. |
 | `straight_trip` | Accelerate from rest to test speed, brake to rest, reverse and stop at the starting point. Each phase uses constant acceleration. The occupied bounding box sweeps toward −Z and back against other roots, rounding travel up to whole cells. Add a wider authored sweep for tyres and end clearance. The energy check budgets peak demand over the whole manoeuvre. There is no cruise leg. |
 

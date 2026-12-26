@@ -90,6 +90,23 @@ def run(args):
         if not report["ok"]:
             raise PlanError("dock", "Review the berth and approach", **report)
         return report
+    if command == "operate":
+        from .engineering import analyze
+
+        _, plans, checks = parse(read(args.file), data)
+        if args.profile:
+            if "operations" in checks and not isinstance(checks["operations"], list):
+                raise ValueError("Expected a list for operations")
+            checks = {
+                **checks,
+                "operations": [*checks.get("operations", []), read(args.profile)],
+            }
+        if not checks.get("operations"):
+            raise ValueError("Supply --profile or checks.operations")
+        report = analyze(plans, checks, sdk=args.sdk)
+        if not report["ok"]:
+            raise PlanError("operations", "Review failed operating phases", **report)
+        return report
     if command == "mobility":
         from .mobility import assess
 
@@ -109,6 +126,14 @@ def run(args):
             friction=args.friction,
             disable=args.disable,
             auxiliary=args.auxiliary,
+            density=args.density,
+            seconds=args.seconds,
+            margin=args.margin,
+            charge=args.charge,
+            hydrogen=args.hydrogen,
+            stock=read(args.stock) if args.stock else {},
+            sectors=args.sector,
+            clearance=args.clearance,
         )
         if not report["ok"]:
             raise PlanError(
@@ -197,9 +222,16 @@ def run(args):
     if checks or command == "analyze":
         from .engineering import analyze
 
-        result["engineering"] = analyze(plans, checks)
+        result["engineering"] = analyze(plans, checks, sdk=args.sdk)
         if not result["engineering"]["ok"]:
             raise PlanError("engineering", "Resolve failed design checks", **result)
+    result["unassessed_roots"] = result.get("engineering", {}).get(
+        "unassessed_roots", [p.name for p in plans]
+    )
+    if getattr(args, "require_operations", False) and result["unassessed_roots"]:
+        raise PlanError(
+            "unassessed", "Declare checks.operations for each root", **result
+        )
     if command == "analyze" or getattr(args, "mounts", False):
         from .mounts import contacts, disconnected
 
@@ -274,8 +306,17 @@ def main():
         "--travel", type=int, required=True, help="visitor approach in cells"
     )
     berth.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
+    operate = commands.add_parser(
+        "operate",
+        help="test stationary, flight and drive missions with staged power and supplies",
+    )
+    operate.add_argument("file", type=Path)
+    operate.add_argument("--sdk", type=Path)
+    operate.add_argument(
+        "--profile", type=Path, help="additional JSON scenario for one root"
+    )
     motion = commands.add_parser(
-        "mobility", help="screen ion flight or wheel drive against local SDK ratings"
+        "mobility", help="screen flight or wheel drive against local SDK ratings"
     )
     motion.add_argument("file", type=Path)
     motion.add_argument("mode", choices=["flight", "drive"])
@@ -293,6 +334,30 @@ def main():
         type=float,
         default=0,
         help="extra simultaneous demand in SDK rate units",
+    )
+    motion.add_argument(
+        "--stock", type=Path, help="JSON item counts by SDK display key"
+    )
+    motion.add_argument(
+        "--density", type=float, default=0, help="air density 0..1, default vacuum"
+    )
+    motion.add_argument(
+        "--seconds", type=float, default=1, help="minimum full load duration"
+    )
+    motion.add_argument(
+        "--charge", type=float, default=1, help="initial battery fraction"
+    )
+    motion.add_argument(
+        "--hydrogen", type=float, default=0, help="initial tank fraction"
+    )
+    motion.add_argument(
+        "--margin", type=float, default=0, help="minimum fractional lift reserve"
+    )
+    motion.add_argument(
+        "--sector", action="append", default=[], help="required clear weapon direction"
+    )
+    motion.add_argument(
+        "--clearance", type=float, default=25, help="firing clearance metres"
     )
     motion.add_argument("--exhaust", type=int, help="flight exhaust depth in cells")
     motion.add_argument("--radius", type=float, help="drive tyre radius in metres")
@@ -402,6 +467,12 @@ def main():
             sub.add_argument("--isolated", action="store_true")
             if command != "analyze":
                 sub.add_argument("--mounts", action="store_true")
+        if command in ("validate", "analyze", "export"):
+            sub.add_argument(
+                "--require-operations",
+                action="store_true",
+                help="require a passing operating profile for every root",
+            )
         if command == "repair":
             sub.add_argument("output", type=Path)
             sub.add_argument("--limit", type=int, default=8)

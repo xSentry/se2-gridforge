@@ -6,6 +6,8 @@ Attach a `checks` object to a GridForge JSON project, or call `gridforge.enginee
 
 Each check uses the same quarter-metre grid as `put`. Coordinates are absolute in the shared grid. Positions for bodies and swept volumes refer to the **lower corner**. Sizes count cells in X, Y, Z order. A reference such as `{"root":"Threshold","index":6}` selects the seventh placement **within that root**. Update indices after changing insertion order.
 
+Use [operating profiles](operations.md) to check timed demand, fuel, braking, lift and armament against the local SDK. A manual `power` check remains a separate scenario. It does not configure the SDK estimate or initial inventories.
+
 ## Trace supplies before adding the shell
 
 Choose an actual job. For a workshop, name the arriving ore, storage hatch, machine inputs and outputs, finished item, collecting player and waste or return path. Check which recipes and inventory restrictions the installed definitions support. For a refill point, allow space to deliver ice, run an O2/H2 generator and reach the use face. Size power for simultaneous loads and test the dark or failed-source case. Count each load once, including auxiliary equipment. State what is assumed to be installed, fuelled and switched on.

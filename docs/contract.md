@@ -2,6 +2,8 @@
 
 The Python library, console command and `python -m gridforge` share one implementation. Use `gridforge schema` to generate a Draft 2020-12 JSON Schema for editors and structured agent responses. Schema validation checks shape. The parser also rejects duplicate keys, invalid identifiers and invalid game data.
 
+The optional [checks.operations array](operations.md) ties timed scenarios to roots. CLI validation and export enforce embedded profiles. Add `--require-operations` to reject uncovered roots. Inspect `unassessed_roots` even on a passing analysis.
+
 ## JSON and Python
 
 ```json

@@ -448,11 +448,15 @@ def _electrical(scene, checks, report):
         )
 
 
-def analyze(plans, checks):
+def analyze(plans, checks, *, sdk=None):
     """Test declared scenarios on a shared grid, returning a JSON-ready diagnostic report."""
     plans = list(plans)
     validate_roots(plans)
-    _fields(checks, (), ("routes", "doors", "clearance", "sweeps", "damage", "power"))
+    _fields(
+        checks,
+        (),
+        ("routes", "doors", "clearance", "sweeps", "damage", "power", "operations"),
+    )
     for name, rows in checks.items():
         if not isinstance(rows, list):
             raise ValueError(f"Expected a list for {name}")
@@ -489,5 +493,55 @@ def analyze(plans, checks):
         if issue:
             issues.append({"check": "routes", "name": row["name"], "row": n, **issue})
     _electrical(scene, checks, report)
+    if "operations" in checks:
+        from .mobility import assess
+
+        if not checks["operations"]:
+            raise ValueError("Supply at least one operation")
+        report["operations"] = []
+        for i, scenario in enumerate(checks["operations"]):
+            _fields(
+                scenario,
+                ("root", "mode", "phases"),
+                (
+                    "auxiliary",
+                    "disable",
+                    "stock",
+                    "sectors",
+                    "clearance",
+                    "charge",
+                    "hydrogen",
+                    "end_charge",
+                    "end_hydrogen",
+                    "ammo_per_mount",
+                    "mass",
+                    "speed",
+                    "stop",
+                    "exhaust",
+                    "margin",
+                    "radius",
+                    "friction",
+                ),
+            )
+            if (
+                not isinstance(scenario["root"], str)
+                or not scenario["root"]
+                or not isinstance(scenario["phases"], list)
+                or not scenario["phases"]
+            ):
+                raise ValueError("Supply a root name and list of operating phases")
+            result = assess(plans, {}, sdk=sdk, **scenario)
+            report["operations"].append(result)
+            for problem in result["issues"]:
+                issues.append(
+                    {
+                        "check": "operations",
+                        "scenario": i,
+                        "root": scenario["root"],
+                        **problem,
+                    }
+                )
+    assessed = {r["root"] for r in report.get("operations", [])}
+    report["unassessed_roots"] = [p.name for p in plans if p.name not in assessed]
     report["ok"] = not issues
     return report

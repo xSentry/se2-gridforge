@@ -63,8 +63,49 @@ def schema():
         "root index", **reference, supply=amount, load=amount, enabled=boolean
     )
     power["anyOf"] = [{"required": ["supply"]}, {"required": ["load"]}]
+    fraction = {"type": "number", "minimum": 0, "maximum": 1}
+    phase = record(
+        "seconds",
+        name=label,
+        seconds={"type": "number", "exclusiveMinimum": 0},
+        gravity=amount,
+        density=fraction,
+        end_density=fraction,
+        rise_m={"type": "number"},
+        solar=fraction,
+        wind=fraction,
+    )
+    operation = record(
+        "root mode phases",
+        root=name,
+        mode={"enum": ["station", "flight", "drive"]},
+        phases=array(phase, 1),
+        charge=fraction,
+        hydrogen=fraction,
+        end_charge=fraction,
+        end_hydrogen=fraction,
+        ammo_per_mount={"type": "integer", "minimum": 1},
+        auxiliary=amount,
+        disable=array(index),
+        sectors=array(label),
+        clearance=amount,
+        mass=amount,
+        speed=amount,
+        stop=amount,
+        exhaust=index,
+        radius=amount,
+        friction=amount,
+        margin=amount,
+        stock={"type": "object", "additionalProperties": index},
+    )
+    operation["if"] = {"properties": {"mode": {"const": "flight"}}}
+    operation["then"] = {
+        "required": ["mass", "speed", "stop", "exhaust"],
+        "properties": {"phases": {"items": {"required": ["density", "gravity"]}}},
+    }
     checks = record(
         "",
+        operations=array(operation, 1),
         doors=array(
             record(
                 "root index lower size open",

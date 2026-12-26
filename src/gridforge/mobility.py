@@ -5,71 +5,15 @@ from collections import defaultdict
 from itertools import pairwise
 from math import ceil
 
-from ._sdk import SDK, _read
+from ._sdk import SDK
 from .catalog import fingerprint
 from .engineering import analyze
 from .logistics import screen
 from .mounts import disconnected
+from .operations import Reserves, armament, vertical_leg
 from .rotation import DIRECTION
-
-
-def _number(value, name, minimum=0):
-    if type(value) not in (int, float) or not minimum <= value <= 1e15:
-        raise ValueError(f"Expected {name} between {minimum} and 1e15")
-    return value
-
-
-def _ratings(sdk, kind, entry):
-    """Use only the exact block's local definitions, never a similarly named sibling."""
-    server = sdk.server(kind, entry)
-    row = {}
-    for path in sorted(server.parent.glob("*.def")):
-        if not path.name.startswith(kind + "_"):
-            continue
-        # A definition suffix can have whitespace before the extension. Keep
-        # the exact block prefix, including any trailing spaces in its key.
-        name = path.stem.removeprefix(kind + "_").rstrip() + path.suffix
-        if name == "ControllableSeatComponent.def":
-            row["seat"] = True
-        elif name.endswith("PowerableBlockDefinition.def"):
-            use = _read(path).get("ConsumedResource") or {}
-            row["load"] = row.get("load", 0) + _number(
-                use.get("Amount", 0), "idle load"
-            )
-        elif name == "Battery_ResourceContainerInventoryDefinition.def":
-            battery = _read(path)
-            row["supply"] = _number(battery["MaxDischargeRate"], "rate")
-            row["capacity"] = _number(battery["MaxCapacity"], "capacity")
-        elif name == "ThrusterDefinition.def":
-            motor = _read(path)
-            if motor["ThrustClass"] != "Ion":
-                raise ValueError(
-                    f"Unsupported fuel model for {kind}. Use ion drives in vacuum"
-                )
-            row["force"] = _number(motor["ThrustPower"], "thrust", 1e-9)
-            row["motor"] = _number(
-                motor["ResourcesRequiredToThrust"], "drive demand", 1e-9
-            )
-        elif name == "GyroscopeDefinition.def":
-            row["gyro"] = _number(_read(path)["MaxTorque"], "gyro torque")
-        elif name == "WheelCornerModuleDefinition.def":
-            wheel = _read(path)
-            row["torque"] = _number(wheel["MaxTorque"], "wheel torque", 1e-9)
-            row["motor"] = _number(
-                wheel["PropulsionResourceConsumption"], "wheel demand", 1e-9
-            )
-            row["controller"] = wheel["PropulsionController"]
-        elif name.endswith("WheelPropulsionControllerDefinition.def"):
-            controller = _read(path)
-            row["limit"] = _number(
-                controller["PropulsionSpeedLimit"], "speed limit", 1e-9
-            )
-            row["driver"] = controller["Guid"]
-    if "torque" in row and (
-        not row["controller"] or row["controller"] != row.get("driver")
-    ):
-        raise ValueError(f"Missing matching wheel propulsion controller for {kind}")
-    return row
+from .systems import Ratings, efficiency
+from .systems import number as _number
 
 
 def _blocker(plans, part, depth):
@@ -91,8 +35,26 @@ def _blocker(plans, part, depth):
                 return {"root": other.name, "index": index, "kind": block.kind}
 
 
-def _flight(plans, devices, report, mass, gravity, speed, stop, exhaust):
-    force = dict.fromkeys(DIRECTION, 0)
+def _flight(
+    plans,
+    devices,
+    report,
+    mass,
+    gravity,
+    speed,
+    stop,
+    exhaust,
+    curves,
+    density,
+    end,
+    margin,
+):
+    # A sum of linear ramps can bottom out between the two endpoints.
+    lo, hi = sorted((density, end))
+    samples = sorted(
+        {lo, hi} | {x for curve in curves.values() for x in curve if lo < x < hi}
+    )
+    thrust = {sample: dict.fromkeys(DIRECTION, 0) for sample in samples}
     issues = report["issues"]
     torque = sum(row.get("gyro", 0) for _, _, row in devices)
     if not torque:
@@ -103,7 +65,15 @@ def _flight(plans, devices, report, mass, gravity, speed, stop, exhaust):
             if hit:
                 issues.append({"code": "exhaust", "index": i, "blocker": hit})
             else:
-                force[part.forward] += row["force"]
+                for sample in samples:
+                    thrust[sample][part.forward] += row["force"] * efficiency(
+                        curves[row["class"]], sample
+                    )
+    force = {key: min(row[key] for row in thrust.values()) for key in DIRECTION}
+    if gravity and force["Up"] < mass * gravity * (1 + margin):
+        issues.append(
+            {"code": "lift_margin", "required_n": mass * gravity * (1 + margin)}
+        )
     acceleration = {key: f / mass for key, f in force.items()}
     acceleration["Up"] -= gravity
     acceleration["Down"] += gravity
@@ -117,6 +87,13 @@ def _flight(plans, devices, report, mass, gravity, speed, stop, exhaust):
             issues.append({"code": "braking", "direction": key})
     report["flight"] = {
         "thrust_n": force,
+        "density_samples": [{"density": x, "thrust_n": y} for x, y in thrust.items()],
+        "lift_ratio": force["Up"] / (mass * gravity) if gravity else None,
+        "hover_mass_kg": force["Up"] / gravity if gravity else None,
+        "thrust_deficit_n": {
+            key: max(0, mass * (speed**2 / (2 * stop) - a))
+            for key, a in acceleration.items()
+        },
         "gyro_torque": torque,
         "net_m_s2": acceleration,
         "stop_m_by_braking_direction": distance,
@@ -185,10 +162,7 @@ def _return_trip(report, speed, plans, plan, checks):
         "turnaround_m": far,
         "seconds": duration,
         "phases_s": {"accelerate": out, "brake": back, "reverse": back, "stop": out},
-        "energy_at_full_load": duration * report["power"]["demand"],
     }
-    if duration * report["power"]["demand"] > report["power"]["capacity"]:
-        report["issues"].append({"code": "endurance"})
 
     # Sweep the entire occupied hull. Keep authored margins and door states.
     start = list(map(min, zip(*(b.lower for b in plan.parts))))
@@ -207,15 +181,68 @@ def _return_trip(report, speed, plans, plan, checks):
         report["issues"].extend(result["issues"])
 
 
+def _phases(rows, mode, gravity, density, seconds):
+    if rows is None:
+        rows = [{"seconds": seconds, "gravity": gravity, "density": density}]
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 64:
+        raise ValueError("Supply 1 to 64 operating phases")
+    result = []
+    for i, phase in enumerate(rows):
+        if not isinstance(phase, dict) or set(phase) - {
+            "name",
+            "gravity",
+            "density",
+            "end_density",
+            "seconds",
+            "solar",
+            "wind",
+            "rise_m",
+        }:
+            raise ValueError("Unexpected phase fields")
+        if mode == "flight" and not {"gravity", "density"} <= phase.keys():
+            raise ValueError("Declare gravity and density for each flight phase")
+        name = phase.get("name", str(i + 1))
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Name each operating phase")
+        g = _number(
+            phase.get("gravity", gravity), "gravity", 1e-6 if mode == "drive" else 0
+        )
+        air = _number(phase.get("density", density), "air density", 0, 1)
+        end = _number(phase.get("end_density", air), "end density", 0, 1)
+        if mode == "flight" and result and result[-1]["end_density"] != air:
+            raise ValueError("Join successive air densities with end_density")
+        sun = _number(phase.get("solar", 0), "solar factor", 0, 1)
+        wind = _number(phase.get("wind", 0), "wind factor", 0, 1)
+        rise = _number(phase.get("rise_m", 0), "vertical travel", -1e9, 1e9)
+        duration = _number(phase.get("seconds"), "phase seconds", 1e-6, 1e9)
+        if rise and mode != "flight":
+            raise ValueError("Vertical legs require flight")
+        if wind and min(air, end) <= 0:
+            raise ValueError("A wind scenario requires air")
+        result.append(
+            {
+                "name": name,
+                "gravity": g,
+                "density": air,
+                "end_density": end,
+                "solar": sun,
+                "wind": wind,
+                "rise_m": rise,
+                "seconds": duration,
+            }
+        )
+    return result
+
+
 def assess(
     plans,
     checks,
     mode,
     *,
-    mass,
-    gravity,
-    speed,
-    stop,
+    mass=None,
+    gravity=0,
+    speed=None,
+    stop=None,
     root=None,
     sdk=None,
     exhaust=None,
@@ -223,21 +250,38 @@ def assess(
     friction=None,
     disable=(),
     auxiliary=0,
+    density=0,
+    seconds=1,
+    charge=1,
+    hydrogen=0,
+    stock=None,
+    sectors=(),
+    clearance=25,
+    phases=None,
+    margin=0,
+    end_charge=0,
+    end_hydrogen=0,
+    ammo_per_mount=1,
 ):
-    """Return conditional estimates, never a native motion verdict."""
+    """Estimate a stationary shift, flight or drive, carrying reserves between phases."""
     location = sdk or os.environ.get("GRIDFORGE_SDK")
     if not location:
         raise ValueError("Supply --sdk or GRIDFORGE_SDK")
-    source = SDK(location)
+    ratings = Ratings(SDK(location))
     plans = list(plans)
-    choices = [p for p in plans if p.dynamic and (root is None or p.name == root)]
+    choices = [
+        p
+        for p in plans
+        if (p.dynamic or mode == "station") and (root is None or p.name == root)
+    ]
     if len(choices) != 1:
-        raise ValueError("Select exactly one dynamic root using --root")
+        raise ValueError("Select exactly one eligible root using --root")
     plan = choices[0]
-    for key, val in (("mass", mass), ("speed", speed), ("stop", stop)):
-        _number(val, key, 1e-6)
-    _number(auxiliary, "auxiliary")
-    _number(gravity, "gravity", 1e-6 if mode == "drive" else 0)
+    if mode not in ("flight", "drive", "station"):
+        raise ValueError("Choose flight, drive or station")
+    if mode != "station":
+        for key, val in (("mass", mass), ("speed", speed), ("stop", stop)):
+            _number(val, key, 1e-6)
     if mode == "flight":
         if (
             type(exhaust) is not int
@@ -250,15 +294,29 @@ def assess(
             )
     elif mode == "drive":
         if exhaust is not None:
-            raise ValueError("Drive requires positive gravity and no exhaust option")
+            raise ValueError("Drive does not use exhaust")
         _number(radius, "tyre radius", 1e-6)
         _number(friction, "friction", 1e-6)
-    else:
-        raise ValueError("Choose flight or drive")
-    if any(type(i) is not int or not 0 <= i < len(plan.parts) for i in disable) or len(
-        set(disable)
-    ) != len(disable):
+    elif any(x is not None for x in (radius, friction, mass, speed, stop, exhaust)):
+        raise ValueError("Station checks do not use motion parameters")
+    if (
+        not isinstance(disable, (list, tuple))
+        or any(type(i) is not int or not 0 <= i < len(plan.parts) for i in disable)
+        or len(set(disable)) != len(disable)
+    ):
         raise ValueError("Disable unique root-local placement indices")
+    if stock is None:
+        stock = {}
+    if not isinstance(stock, dict) or any(
+        not isinstance(k, str) or type(v) is not int or not 0 <= v <= 10**12
+        for k, v in stock.items()
+    ):
+        raise ValueError("Supply whole nonnegative stock counts by SDK item name")
+    _number(auxiliary, "auxiliary")
+    _number(margin, "lift margin", 0, 10)
+    _number(end_charge, "battery reserve fraction", 0, 1)
+    _number(end_hydrogen, "tank reserve fraction", 0, 1)
+    profile = _phases(phases, mode, gravity, density, seconds)
     issues = []
     report = {
         "root": plan.name,
@@ -266,23 +324,28 @@ def assess(
         "catalog": fingerprint(plan.catalog),
         "build": plan.catalog.build,
         "loaded_kg": mass,
-        "gravity_m_s2": gravity,
+        "gravity_m_s2": profile[0]["gravity"],
         "speed_m_s": speed,
         "max_stop_m": stop,
         "disabled": sorted(disable),
         "issues": issues,
+        "phases": [],
+        "stock": stock,
         "assumptions": [
-            "Offline estimate only. Full batteries, simultaneous rated motors, explicit SDK loads plus auxiliary.",
-            "Loaded mass supplied by author. SDK forces, torque, speed and time interpreted in SI.",
-            "No control simulation, native physics, battery state, network or component damage model.",
+            "Static SDK estimates. Declared mass includes supplies and payload.",
+            "Simultaneous rated motors and converters, stated solar and wind availability. Include unlisted loads in auxiliary.",
+            "No live inventory, power switching, drag, attitude control, terrain, targeting or firing simulation.",
+            "Weapons use cardinal centre lines and a declared stock of ammunition items per mount. Check turret sweep, reload and protected lanes separately.",
             (
-                "Ion vacuum thrust along local forward, gravity along -Y, independent braking axes."
+                "Local forward thrust, fixed upright attitude. Piecewise linear density response, gravity along -Y."
                 if mode == "flight"
-                else "Level ground, all wheels driven, ideal equal braking torque, no slip below traction cap. Steering and suspension untested."
+                else "Level ground and equal ideal braking torque."
+                if mode == "drive"
+                else "Stationary load case."
             ),
         ],
     }
-    engineering = analyze(plans, checks)
+    engineering = analyze(plans, checks, sdk=location)
     issues.extend(engineering["issues"])
     report["logistics"] = network = screen([plan], sdk=location, disabled=disable)
     if network:
@@ -292,13 +355,21 @@ def assess(
     missing = disconnected(plan)
     if missing:
         issues.append({"code": "mounts", "unreachable": sorted(missing)})
-    ratings = {
-        k: _ratings(source, k, plan.catalog[k])
-        for k in sorted({p.kind for p in plan.parts})
-    }
-    devices = [
-        (i, p, ratings[p.kind]) for i, p in enumerate(plan.parts) if i not in disable
-    ]
+    try:
+        table = {
+            k: ratings.equipment(k, plan.catalog[k])
+            for k in sorted({p.kind for p in plan.parts})
+        }
+        devices = [
+            (i, p, table[p.kind]) for i, p in enumerate(plan.parts) if i not in disable
+        ]
+        families = {r["class"] for _, _, r in devices if "class" in r}
+        curves = {}
+        if mode == "flight":
+            for family in families:
+                curves[family] = ratings.curve(family)
+    except (TypeError, KeyError, AttributeError, StopIteration) as error:
+        raise ValueError(f"Incomplete SDK operating data: {error}") from error
     report["equipment"] = [
         {
             "index": i,
@@ -307,42 +378,85 @@ def assess(
             "enabled": i not in disable,
             **{
                 k: v
-                for k, v in ratings[p.kind].items()
+                for k, v in table[p.kind].items()
                 if k not in ("controller", "driver")
             },
         }
         for i, p in enumerate(plan.parts)
-        if ratings[p.kind]
+        if table[p.kind]
     ]
-    if not any(
-        row.get("seat") and p.forward == "Forward" and p.up == "Up"
-        for _, p, row in devices
+    if mode != "station" and not any(
+        r.get("seat") and p.forward == "Forward" and p.up == "Up" for _, p, r in devices
     ):
         issues.append({"code": "control"})
-
-    def total(key):
-        return sum(row.get(key, 0) for _, _, row in devices)
-
-    supply = total("supply")
+    if mode == "station" and plan.dynamic:
+        raise ValueError("Station checks require a static root")
+    stock_types = {r[k] for r in table.values() for k in ("ammo", "fuel") if k in r}
+    if any("gas_output" in r for r in table.values()):
+        stock_types.add("OreIce")
+    for item in sorted(set(stock) - stock_types):
+        issues.append({"code": "unrecognised_stock", "item": item})
+    report["armament"] = armament(
+        plans, devices, stock, sectors, clearance, issues, ammo_per_mount=ammo_per_mount
+    )
     conversion = network["roots"][0]["converter_load"] if network else 0
-    demand = total("load") + total("motor") + auxiliary + conversion
-    capacity = total("capacity")
-    report["power"] = {
-        "supply": supply,
-        "demand": demand,
-        "auxiliary": auxiliary,
-        "converter_load": conversion,
-        "reserve": supply - demand,
-        "capacity": capacity,
-        "full_load_seconds": capacity / demand if demand and supply >= demand else None,
-    }
-    if supply <= 0 or capacity <= 0 or demand > supply:
-        issues.append({"code": "battery"})
-    if mode == "flight":
-        _flight(plans, devices, report, mass, gravity, speed, stop, exhaust)
-    else:
-        _drive(devices, report, mass, gravity, speed, stop, radius, friction)
-    if not issues:
-        _return_trip(report, speed, plans, plan, checks)
+    stores = Reserves(devices, stock, charge, hydrogen, conversion, auxiliary)
+    for phase in profile:
+        result = {**phase, "issues": []}
+        failures = result["issues"]
+        g = phase["gravity"]
+        if mode == "flight":
+            _flight(
+                plans,
+                devices,
+                result,
+                mass,
+                g,
+                speed,
+                stop,
+                exhaust,
+                curves,
+                phase["density"],
+                phase["end_density"],
+                margin,
+            )
+            vertical_leg(
+                result["flight"], phase["rise_m"], speed, phase["seconds"], failures
+            )
+        elif mode == "drive":
+            _drive(devices, result, mass, g, speed, stop, radius, friction)
+        duration = phase["seconds"]
+        if mode != "station" and phases is None and not failures:
+            _return_trip(result, speed, plans, plan, checks)
+            duration = max(duration, result["straight_trip"]["seconds"])
+        if plan.dynamic and phase["wind"]:
+            failures.append({"code": "mobile_wind"})
+        result["budget_seconds"] = duration
+        power, gas = stores.phase(
+            duration, phase["solar"], 0 if plan.dynamic else phase["wind"], failures
+        )
+        result.update(power=power, hydrogen=gas)
+        if "straight_trip" in result:
+            result["straight_trip"]["energy_at_full_load"] = (
+                result["straight_trip"]["seconds"] * power["demand"]
+            )
+        report["phases"].append(result)
+        issues.extend(
+            failures
+            if len(profile) == 1
+            else [dict(x, phase=phase["name"]) for x in failures]
+        )
+    if len(profile) == 1:
+        for key in ("power", "flight", "drive", "straight_trip", "hydrogen"):
+            if key in result:
+                report[key] = result[key]
+    for code, remaining, capacity, fraction in (
+        ("battery_reserve", stores.battery, stores.total["capacity"], end_charge),
+        ("hydrogen_reserve", stores.gas, stores.total["tank"], end_hydrogen),
+    ):
+        if fraction and (not capacity or remaining < capacity * fraction):
+            issues.append(
+                {"code": code, "remaining": remaining, "required_fraction": fraction}
+            )
     report["ok"] = not issues
     return report
