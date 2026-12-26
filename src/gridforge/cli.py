@@ -18,6 +18,21 @@ def write(path, value):
 
 def run(args):
     command = args.command
+    if command == "inspect":
+        from .review import inspect_project
+
+        result = inspect_project(
+            args.file,
+            args.output,
+            catalog=args.catalog,
+            isolated=args.isolated,
+            mounts=args.mounts,
+            cut=args.cut,
+            highlights=args.highlight,
+        )
+        if not result["ok"]:
+            raise PlanError("inspection", "Review the reported failures", **result)
+        return result
     if command == "schema":
         from .schema import schema
 
@@ -50,6 +65,14 @@ def run(args):
         ]
         return result
     data = load_catalog(args.catalog)
+    if command == "npc":
+        from .npc import simulate
+
+        _, plans, checks = parse(read(args.file), data)
+        report = simulate(plans, checks, read(args.scenario))
+        if not report["ok"]:
+            raise PlanError("npc", "Review NPC diagnostics", **report)
+        return report
     if command == "query":
         return {
             key: value
@@ -145,19 +168,28 @@ def main():
     )
     locate.add_argument("file", type=Path)
     locate.add_argument("cell", type=int, nargs=3)
+    npc = commands.add_parser("npc", help="simulate declared NPC scenarios offline")
+    npc.add_argument("file", type=Path)
+    npc.add_argument("scenario", type=Path)
     gen = commands.add_parser("generate", help="create a seeded industrial project")
     gen.add_argument("name")
     gen.add_argument("output", type=Path)
     gen.add_argument("--seed", type=int, default=0)
     gen.add_argument("--options", type=Path)
-    for command in ("validate", "analyze", "export", "preview", "repair"):
+    for command in ("validate", "analyze", "export", "preview", "inspect", "repair"):
         sub = commands.add_parser(command)
         sub.add_argument("file", type=Path)
-        if command == "preview":
+        if command in ("preview", "inspect"):
             sub.add_argument("--highlight", type=int, action="append", default=[])
             sub.add_argument("--cut", type=int)
-            sub.add_argument("--output", type=Path, default=Path("generated/preview"))
-        else:
+            sub.add_argument(
+                "--output",
+                type=Path,
+                default=Path(
+                    "generated/preview" if command == "preview" else "generated/review"
+                ),
+            )
+        if command != "preview":
             sub.add_argument("--isolated", action="store_true")
             if command != "analyze":
                 sub.add_argument("--mounts", action="store_true")

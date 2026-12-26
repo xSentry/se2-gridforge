@@ -148,7 +148,7 @@ def _face(lo, hi, axis, positive):
         yield vertex
 
 
-def _outline(vertices, points, lower, end, axis):
+def _edges(vertices, lower, end, axis):
     # Do not draw internal seams where a partition cut through one placement.
     result = []
     for i, p in enumerate(vertices):
@@ -156,11 +156,11 @@ def _outline(vertices, points, lower, end, axis):
         if any(
             k != axis and p[k] == q[k] and p[k] in (lower[k], end[k]) for k in range(3)
         ):
-            result.append(f"M{points[i - 1]} L{points[i]}")
-    return " ".join(result)
+            result.append(i)
+    return result
 
 
-def _image(name, scene, tree):
+def _image(name, scene, tree, sheet):
     view, project = _projection(scene["bounds"], VIEWS[name])
     eye = view["eye"]
     cut = scene["cut"]
@@ -197,11 +197,15 @@ def _image(name, scene, tree):
             if not d or (hi[axis] != end[axis] if d > 0 else lo[axis] != lower[axis]):
                 continue
             vertices = list(_face(lo, hi, axis, d > 0))
-            points = [f"{x},{y}" for x, y in map(project, vertices)]
-            outline = _outline(vertices, points, lower, end, axis)
+            pixels = list(map(project, vertices))
+            points = [f"{x},{y}" for x, y in pixels]
+            edges = _edges(vertices, lower, end, axis)
+            outline = " ".join(f"M{points[j - 1]} L{points[j]}" for j in edges)
             colour = part["colors"][axis]
             stroke = part["accent"] or "#0a141f"
             width = 2 if part["accent"] else 1
+            if sheet:
+                sheet.face(pixels, colour, stroke, edges)
             svg.append(
                 f'<g data-part="{i}"><title>#{i} {escape(part["kind"])}</title>'
                 f'<polygon points="{" ".join(points)}" fill="{colour}"/>'
@@ -214,7 +218,10 @@ def _image(name, scene, tree):
         for axis, d in enumerate(eye):
             if d:
                 verts = _face(c["lower"], _clipped(c["end"], cut), axis, d > 0)
-                points = " ".join(f"{x},{y}" for x, y in map(project, verts))
+                pixels = list(map(project, verts))
+                points = " ".join(f"{x},{y}" for x, y in pixels)
+                if sheet:
+                    sheet.face(pixels, "#ff5669", "#ffe0db", range(4))
                 svg.append(
                     f'<polygon data-collision="{index}" points="{points}" '
                     'fill="#ff5669" fill-opacity=".72" stroke="#ffe0db"/>'
@@ -265,7 +272,7 @@ def locate(scene, cell):
     return {"cell": list(cell), "parts": ids, "centre_px": points}
 
 
-def preview(plans, output, *, cut=None, highlights=()):
+def preview(plans, output, *, cut=None, highlights=(), contact_sheet=False):
     """Write standalone HTML, four SVGs and preview.json. Y cut is inclusive."""
     roots, parts = [], []
     for root, plan in enumerate(plans):
@@ -353,8 +360,19 @@ def preview(plans, output, *, cut=None, highlights=()):
     html = VIEWER.replace("/*SCENE*/", payload)
     views = {}
     files = {"preview.html": html}
-    for name in VIEWS:
-        views[name], files[f"{name}.svg"] = _image(name, scene, tree)
+    sheet = None
+    if contact_sheet:
+        from ._sheet import Sheet
+
+        sheet = Sheet()
+    for i, name in enumerate(VIEWS):
+        if sheet:
+            sheet.tile(i, name, cut)
+        views[name], files[f"{name}.svg"] = _image(name, scene, tree, sheet)
+    if sheet:
+        path = folder / "sheet.png"
+        path.write_bytes(sheet.png())
+        summary["files"].append(str(path))
     files["preview.json"] = json.dumps({**scene, "views": views}, indent=2) + "\n"
     for filename, data in files.items():
         (folder / filename).write_text(data, encoding="utf-8", newline="\n")

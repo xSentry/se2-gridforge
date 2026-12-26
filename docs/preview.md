@@ -11,6 +11,24 @@ Open `preview.html` directly. It embeds all scene data and runs offline. Drag to
 
 The cut includes cells through Y = `cut` and clips through tall blocks. The slider can restore the full model. Static SVGs keep the full-model framing to make section comparisons easier. Cyan outlines mark requested highlights. Red marks overlapping placements, and the red overlay shows the intersecting region even when occluded. Selecting an overlap repeatedly alternates its two placements and restores every root and Y layer.
 
+## Inspect a revision before export
+
+```powershell
+gridforge inspect plan.json --output local/review --mounts --isolated
+gridforge locate local/review/preview.json 0 0 0
+```
+
+Use `inspect` to check one revision and draw it in a single pass. The default destination is `generated/review`. Use a dedicated output folder because subsequent calls replace the named artifacts. The command keeps the source layout intact. It adds two files to the six preview outputs.
+
+- `report.json` records the source SHA-256, catalogue digest, game build when known, check options, diagnostic issues and drawing paths. Each issue with an integer cell includes a `location` mapping to global placements and the four projection centres. Placements implicated in failures are highlighted automatically. Repeat `--highlight INDEX` for additional outlines.
+- `sheet.png` is a dependency-free 1200 × 800 contact sheet. It shows front and side on the first row and top and isometric below. Each tile uses half the matching SVG coordinates plus the tile's top-left offset. The Y readout is the highest included cell. An optional `--cut Y` changes only the images and initial browser section. The checks always cover the entire project.
+
+The exit status is 0 for a passing review and 1 for a failed review. A compact result appears on stdout on success and under `error` on stderr on failure. Start with `first_issue`, check the projections, then edit the source. Rerun inspection after every change. Only use files listed by the current report. When parsing fails without usable geometry, `preview` is null and any prior images belong to an older run.
+
+Root validation runs first. Add `--isolated` when roots require a gap. An invalid layout can still produce pictures, including the full list of intersecting pairs under `preview.collisions`. The engineering pass needs valid geometry. It checks declared scenarios and cannot infer missing gameplay requirements. Add `--mounts` to include opposing contact diagnostics. A possible connection still requires in-game confirmation. No export or game launch occurs.
+
+For automation call `gridforge.review.inspect_project(path, output, catalog=path_to_catalog)`. A Python caller receives the same compact result and can branch on `result["ok"]`. The CLI has no browser dependency. When Node is installed, the optional viewer test exercises picking, section clipping, filtering and overlap selection against a simulated canvas interface.
+
 ## Correct a collision
 
 The CLI preview can display a rejected placement by putting it and subsequent rows in a separate preview root. Global IDs stay in input order. For an edit, resolve the source row with `source_root` and `source_index`. Validation and export still reject overlaps. In Python, `put` rejects a collision before the bad part enters a plan. Pass the original document to `parse(..., allow_overlap=True)` for diagnosis.
