@@ -8,6 +8,7 @@ from math import ceil
 from ._sdk import SDK, _read
 from .catalog import fingerprint
 from .engineering import analyze
+from .logistics import screen
 from .mounts import disconnected
 from .rotation import DIRECTION
 
@@ -283,6 +284,9 @@ def assess(
     }
     engineering = analyze(plans, checks)
     issues.extend(engineering["issues"])
+    report["logistics"] = network = screen([plan], sdk=location, disabled=disable)
+    if network:
+        issues.extend(network["issues"])
     if plan.progress:
         issues.append({"code": "unfinished"})
     missing = disconnected(plan)
@@ -320,12 +324,14 @@ def assess(
         return sum(row.get(key, 0) for _, _, row in devices)
 
     supply = total("supply")
-    demand = total("load") + total("motor") + auxiliary
+    conversion = network["roots"][0]["converter_load"] if network else 0
+    demand = total("load") + total("motor") + auxiliary + conversion
     capacity = total("capacity")
     report["power"] = {
         "supply": supply,
         "demand": demand,
         "auxiliary": auxiliary,
+        "converter_load": conversion,
         "reserve": supply - demand,
         "capacity": capacity,
         "full_load_seconds": capacity / demand if demand and supply >= demand else None,

@@ -25,6 +25,7 @@ def run(args):
             args.file,
             args.output,
             catalog=args.catalog,
+            sdk=args.sdk,
             isolated=args.isolated,
             mounts=args.mounts,
             cut=args.cut,
@@ -65,6 +66,30 @@ def run(args):
         ]
         return result
     data = load_catalog(args.catalog)
+    if command == "logistics":
+        from .logistics import logistics
+
+        _, plans, _ = parse(read(args.file), data)
+        validate_roots(plans)
+        report = logistics(plans, sdk=args.sdk)
+        if not report["ok"]:
+            raise PlanError("logistics", "Repair the conveyor network", **report)
+        return report
+    if command == "dock":
+        from .docking import dock
+
+        _, plans, _ = parse(read(args.file), data)
+        report = dock(
+            plans,
+            (args.host[0], int(args.host[1])),
+            (args.visitor[0], int(args.visitor[1])),
+            gap=args.gap,
+            travel=args.travel,
+            sdk=args.sdk,
+        )
+        if not report["ok"]:
+            raise PlanError("dock", "Review the berth and approach", **report)
+        return report
     if command == "mobility":
         from .mobility import assess
 
@@ -183,6 +208,10 @@ def run(args):
         }
         if any(m["unreachable"] for m in result["mounts"].values()):
             raise PlanError("mounts", "Disconnected opposing mounts", **result)
+    if command in ("validate", "analyze", "generate", "repair"):
+        from .logistics import require_network
+
+        result["logistics"] = require_network(plans, sdk=args.sdk)
     if command == "repair":
         result["edits"] = edits
     if command in ("generate", "repair"):
@@ -191,7 +220,12 @@ def run(args):
     if command == "export":
         result["path"] = str(
             export(
-                name, plans, args.output, namespace=args.namespace, target=args.target
+                name,
+                plans,
+                args.output,
+                namespace=args.namespace,
+                target=args.target,
+                sdk=args.sdk,
             )
         )
     return result
@@ -219,6 +253,26 @@ def main():
     board.add_argument("files", nargs="+", type=Path, help="one to four projects")
     board.add_argument("--root", help="show only this exact root in every project")
     board.add_argument("--output", required=True, type=Path, help="new PNG file")
+    network = commands.add_parser(
+        "logistics", help="trace cargo and gas networks through SDK sockets"
+    )
+    network.add_argument("file", type=Path)
+    network.add_argument("--sdk", type=Path)
+    berth = commands.add_parser(
+        "dock", help="check a connector pair and straight approach"
+    )
+    berth.add_argument("file", type=Path)
+    for side in ("host", "visitor"):
+        berth.add_argument(
+            "--" + side, nargs=2, metavar=("ROOT", "INDEX"), required=True
+        )
+    berth.add_argument(
+        "--gap", type=int, required=True, help="empty cells between faces"
+    )
+    berth.add_argument(
+        "--travel", type=int, required=True, help="visitor approach in cells"
+    )
+    berth.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
     motion = commands.add_parser(
         "mobility", help="screen ion flight or wheel drive against local SDK ratings"
     )
@@ -319,11 +373,14 @@ def main():
     gen = commands.add_parser("generate", help="create a seeded industrial project")
     gen.add_argument("name")
     gen.add_argument("output", type=Path)
+    gen.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
     gen.add_argument("--seed", type=int, default=0)
     gen.add_argument("--options", type=Path)
     for command in ("validate", "analyze", "export", "preview", "inspect", "repair"):
         sub = commands.add_parser(command)
         sub.add_argument("file", type=Path)
+        if command != "preview":
+            sub.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
         if command in ("preview", "inspect"):
             sub.add_argument("--highlight", type=int, action="append", default=[])
             sub.add_argument("--cut", type=int)

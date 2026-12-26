@@ -8,6 +8,7 @@ from pathlib import Path
 from .catalog import fingerprint, load_catalog
 from .engineering import analyze
 from .export import validate_roots
+from .logistics import screen
 from .mounts import contacts, disconnected
 from .plan import PlanError
 from .preview import VIEWS, locate, preview
@@ -20,10 +21,13 @@ def _issue(error):
     return {"code": "input", "message": str(error)}
 
 
-def _evaluate(plans, checks, report, isolated, mounts):
+def _evaluate(plans, checks, report, isolated, mounts, sdk):
     validate_roots(plans, isolated=isolated)
     report["engineering"] = analysis = analyze(plans, checks)
     report["issues"].extend(analysis["issues"])
+    report["logistics"] = network = screen(plans, sdk=sdk)
+    if network:
+        report["issues"].extend(network["issues"])
     if mounts:
         report["mounts"] = {}
         for p in plans:
@@ -59,7 +63,15 @@ def _highlights(plans, issues):
 
 
 def inspect_project(
-    path, output, *, catalog=None, isolated=False, mounts=False, cut=None, highlights=()
+    path,
+    output,
+    *,
+    catalog=None,
+    sdk=None,
+    isolated=False,
+    mounts=False,
+    cut=None,
+    highlights=(),
 ):
     """Return a compact result. Read report.json for full checks and failed locations."""
     path, folder = Path(path), Path(output)
@@ -102,7 +114,7 @@ def inspect_project(
             name, plans, checks = parse(layout, data, allow_overlap=True)
         report["name"] = name
         if not issues:
-            _evaluate(plans, checks, report, isolated, mounts)
+            _evaluate(plans, checks, report, isolated, mounts, sdk)
     except (OSError, ValueError, KeyError) as error:
         issues.append(_issue(error))
 

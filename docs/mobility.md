@@ -10,7 +10,7 @@ From the checkout, set `GRIDFORGE_CATALOG` and `GRIDFORGE_SDK` as in [render set
 python examples/dart.py local/dart.json
 gridforge mobility local/dart.json flight --mass 36000 --gravity 0 --speed 10 --stop 25 --exhaust 8
 python examples/marmot.py local/trucks
-gridforge mobility local/trucks/Marmot.json drive --mass 30000 --gravity 9.81 --speed 10 --stop 30 --radius 1.25 --friction 0.6
+gridforge mobility local/trucks/Marmot.json drive --mass 30000 --gravity 9.81 --speed 10 --stop 30 --radius 1.25 --friction 0.6 --auxiliary 500
 ```
 
 These are author-supplied scenarios. Dart is a vacuum rescue cutter with a 35 t dry allowance and 1 t payload. Marmot is a 30 t loaded tanker on a level surface. Both start facing −Z with +Y up. Use `--root` for one dynamic root in a fleet. Other roots remain obstacles. Read the full report on stdout or the error object on stderr when a check fails.
@@ -18,7 +18,8 @@ These are author-supplied scenarios. Dart is a vacuum rescue cutter with a 35 t 
 | What to inspect | How to interpret it |
 | --- | --- |
 | `equipment` | Root-local device indices, headings and recognised SDK ratings. Check for missing devices, particularly inherited or modded components. Recheck indices after edits. |
-| `power` | Sum of full battery discharge rates against all recognised motors at once, explicit consumption and `--auxiliary` for extra loads in the same rate units. Capacity divided by demand estimates full-load seconds assuming compatible units and fully charged batteries. No fuel routing, charge state, device settings or power switching is simulated. |
+| `logistics` | Selected root only. [Check cargo paths, production links and gas feeds](engineering.md#trace-supplies-before-adding-the-shell). Disabled devices provide no service. |
+| `power` | Sum of full battery discharge rates against all recognised motors at once, explicit consumption, active gas and production converters and `--auxiliary` for extra loads in the same rate units. Capacity divided by demand estimates full-load seconds assuming compatible units and fully charged batteries. No fuel routing, charge state, device settings or power switching is simulated. |
 | `flight` | Six independent force totals and net accelerations in m/s². Local forward is assumed to be force direction. Each ion nozzle needs its full box cross-section clear for `--exhaust` cells behind it. This depth is a design allowance. Gravity acts down. Upward force must beat weight. A forward-moving ship uses **Backward** for stopping. A positive gyro torque is required. |
 | `drive` | At least two aligned pairs of upright, outward-facing wheel modules on a common centreline. Checks axle spacing against the assumed tyre diameter and speed against the SDK controller limit. Ideal acceleration and braking are capped by the smaller of total torque divided by radius and mass, and friction times gravity. All wheels are assumed driven and equally capable of braking. |
 | `straight_trip` | Accelerate from rest to test speed, brake to rest, reverse and stop at the starting point. Each phase uses constant acceleration. The occupied bounding box sweeps toward −Z and back against other roots, rounding travel up to whole cells. Add a wider authored sweep for tyres and end clearance. The energy check budgets peak demand over the whole manoeuvre. There is no cruise leg. |
@@ -29,6 +30,6 @@ Use SI units except where stated. Each stopping estimate uses speed squared divi
 
 - Repeat Dart's command with `--disable 1`. The battery stays in place and stops contributing. Expect a battery deficit. Increase gravity to 9.81 in a separate run and check that insufficient lift fails. Disabling a single sideways jet should fail its axis.
 - Repeat Marmot's command with `--friction 0.1`. At 10 m/s the ideal stop grows past 50 m. Reduce approach speed or require a longer lane. Repeat with a disabled wheel index from the report to check the missing pair.
-- An issue in a declared route, clearance, sweep, power or damage check also fails the command. Those scenarios run as authored, independently of `--disable`, which changes only the mobility calculation. The mount check allows possible contacts. Review [engineering assumptions](engineering.md).
+- An issue in a declared route, clearance, sweep, power or damage check also fails the command. Those scenarios run as authored, independently of `--disable`, which changes mobility and the selected network. The mount check allows possible contacts. Review [engineering assumptions](engineering.md).
 
 Unsupported propulsion, absent ratings or an unknown operating envelope are reasons to withhold a readiness claim. Before using a design in a mission, an authorized native trial still needs a pilot, measured mass, loaded acceleration and braking, rotation or steering, power loss and recovery, clearance and a safe return. A clean offline report alone cannot certify flight or driving.

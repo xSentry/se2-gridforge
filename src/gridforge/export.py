@@ -4,6 +4,7 @@ import re
 from importlib.resources import files
 from pathlib import Path
 
+from .logistics import require_network
 from .plan import PlanError, neighbours
 
 KEYWORDS = set(
@@ -56,11 +57,12 @@ def validate_roots(plans, *, isolated=False):
         occupied.update(dict.fromkeys(plan.cells, plan))
 
 
-def source(name, plans, namespace, start=0, *, target="spawn"):
+def source(name, plans, namespace, start=0, *, target="spawn", sdk=None):
     identifier(name)
     for segment in namespace.split("."):
         identifier(segment)
     validate_roots(plans)
+    require_network(plans, sdk=sdk)
     if (
         type(start) != int
         or not 0 <= start < len(plans[0].parts)
@@ -129,9 +131,10 @@ def _method(plan, name, start):
     return lines + ["    }"]
 
 
-def method(plan, start=0):
+def method(plan, start=0, *, sdk=None):
     """Emit a standalone method for a host that manages its own spawn lifecycle."""
     plan.validate()
+    require_network([plan], sdk=sdk)
     if type(start) is not int or not 0 <= start < len(plan.parts):
         raise ValueError("Invalid extension start")
     return "\n".join(_method(plan, plan.name, start))
@@ -147,9 +150,15 @@ def runtime_source(namespace="GridForge.Generated"):
 
 
 def export(
-    name, plans, output="generated", *, namespace="GridForge.Generated", target="spawn"
+    name,
+    plans,
+    output="generated",
+    *,
+    namespace="GridForge.Generated",
+    target="spawn",
+    sdk=None,
 ):
-    code = source(name, list(plans), namespace, target=target)
+    code = source(name, list(plans), namespace, target=target, sdk=sdk)
     directory = Path(output)
     directory.mkdir(parents=True, exist_ok=True)
     runtime = runtime_source(namespace)

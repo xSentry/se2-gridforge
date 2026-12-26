@@ -211,9 +211,8 @@ class SDK:
             raise ValueError(f"Catalogue and SDK prefab mismatch for {kind!r}")
         return source
 
-    def block(self, kind, entry):
+    def definition(self, kind, entry):
         source = self.server(kind, entry)
-        folder = self.assets / source.parent.relative_to(self.content)
         definitions = [_read(p) for p in source.parent.glob(kind + "_*Definition.def")]
         candidates = [
             p
@@ -230,7 +229,11 @@ class SDK:
             models = [d for d in definitions if isinstance(d.get("Model"), str)]
         if len(models) != 1:
             raise ValueError(f"Expected one SDK block model for {kind!r}")
-        definition = models[0]
+        return source, definitions, models[0]
+
+    def block(self, kind, entry):
+        source, definitions, definition = self.definition(kind, entry)
+        folder = self.assets / source.parent.relative_to(self.content)
         key = _id(definition["Model"])
         if key in self.composites:
             yield from self.armor(folder, key)

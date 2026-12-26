@@ -4,7 +4,7 @@ Use the generator when the brief fits a control room between a marked landing pa
 
 ## Generate a project
 
-Use a local catalogue that matches your target build. Save this options object in `local/options.json`.
+Set `GRIDFORGE_SDK` to the installed Mod SDK root. Use a matching local catalogue with source paths. The room has two side-by-side stores with facing large ports. The rover feeds its cockpit from the cargo row and carries the battery aft. Both networks are checked independently. The older layout placed a battery between the cockpit and cargo. Regenerating a seed changes placement indices, so review scenario references. Save this options object in `local/options.json`.
 
 ```json
 {"bays": 4, "depth": 3, "pad": 5, "axles": 2, "paint": "Amber"}

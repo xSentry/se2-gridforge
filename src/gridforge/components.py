@@ -97,7 +97,9 @@ def service_core(
     plan.put("ControlPanel25", panel, y + 5, z + 9, paint, face)
     battery, cargo = (right - 8, x + 2) if mirrored else (x + 2, right - 8)
     plan.put("Battery150", battery, y, back - 8, "Steel")
-    plan.put("CargoContainer150", cargo, y, back - 8, paint)
+    # Two accessible stores share opposed large ports along the back wall.
+    for dx in (0, 6 if mirrored else -6):
+        plan.put("CargoContainer150", cargo + dx, y, back - 8, paint, "E")
     entry, leave = x + 10 * entrance + 3, x + 10 * exit_bay + 3
     points = [
         [entry, y, z - 8],
@@ -191,11 +193,10 @@ def rover(plan, x, y, z, *, axles=2, paint="Amber"):
     """Populate a cab, battery, cargo and paired lights over the frame."""
     length = chassis(plan, x, y, z, axles=axles)
     plan.put("Cockpit150", x - 3, y + 2, z, paint)
-    plan.put("Battery150", x - 3, y + 2, z + 6, "Steel", "D")
-    for dz in range(10, length, 6):
-        # A long wheelbase needs side access to the forward container.
-        pose = "S" if dz + 6 == length else "E"
-        plan.put("CargoContainer150", x - 3, y + 2, z + dz, paint, pose)
+    plan.put("Battery150", x - 3, y + 2, z + length - 4, "Steel", "D")
+    # Align both large ports with the cab. Leave the sides clear for access.
+    for dz in range(6, length - 4, 6):
+        plan.put("CargoContainer150", x - 3, y + 2, z + dz, paint, "S")
     for dx in (-5, 3):
         plan.put("Gyroscope50", x + dx, y + 2, z + 4)
         plan.put(CUBE, x + dx, y + 2, z, paint)

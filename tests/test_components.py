@@ -4,6 +4,7 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from uuid import UUID
 
 from gridforge import CUBE, DOOR, FLOOR, LIGHT, WALL, Plan, PlanError
@@ -45,7 +46,43 @@ class Components(unittest.TestCase):
         work = TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.catalog = Path(work.name) / "synthetic.json"
-        self.catalog.write_text(json.dumps(fixture()), encoding="utf-8")
+        rows = fixture()
+        vanilla = self.catalog.parent / "GameData/Vanilla"
+        (vanilla / "Assets/Blocks").mkdir(parents=True)
+        folder = vanilla / "Content/Blocks"
+        folder.mkdir(parents=True)
+        for k in ("CargoContainer150", "Cockpit150"):
+            rows[k]["source"] = f"Blocks/{k}_Server.def"
+            markers = []
+            for sign in (-1, 1):
+                position = {"X": 0.625, "Y": 0.625, "Z": 0.625 + sign * 0.75}
+                orientation = {
+                    "X": 0,
+                    "Y": int(sign == 1),
+                    "Z": 0,
+                    "W": int(sign == -1),
+                }
+                markers.append(
+                    {
+                        "Name": f"Conveyor{sign}",
+                        "Scale": {"X": 1.5, "Y": 1.5, "Z": 0.1},
+                        "Transform": {
+                            "Transform": {
+                                "Position": position,
+                                "Orientation": orientation,
+                            }
+                        },
+                    }
+                )
+            for suffix, data in (
+                ("Server", {"Guid": rows[k]["prefab"]}),
+                ("BlockModelDefinition", {"Model": "fixture", "Dummies": markers}),
+            ):
+                (folder / f"{k}_{suffix}.def").write_text(json.dumps({"$Value": data}))
+        self.catalog.write_text(json.dumps(rows), encoding="utf-8")
+        env = patch.dict("os.environ", GRIDFORGE_SDK=str(self.catalog.parent))
+        env.start()
+        self.addCleanup(env.stop)
 
     def design(self, **options):
         return industrial("Plant", catalog=self.catalog, **options)

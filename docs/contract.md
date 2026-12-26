@@ -31,7 +31,7 @@ if report["ok"]:
 round_trip = document(name, plans, checks)
 ```
 
-`parse` places blocks and returns checks for the caller to evaluate. `Plan.validate` checks connectivity. `validate_roots` adds cross-root collision checks. `export` always checks geometry. In Python explicitly run engineering and mount checks before export. The CLI runs declared engineering checks on validate, generate, analyze, repair and export. Use analyze or add `--mounts` to require a connected opposing-face graph. `--isolated` rejects inter-root face contact. A host with delayed spawning can combine `gridforge.export.method(plan)` and `runtime_source(namespace)` from the export module.
+`parse` places blocks and returns checks for the caller to evaluate. `Plan.validate` checks connectivity. `validate_roots` adds cross-root collision checks. `export` always checks geometry and [recognised conveyor networks](engineering.md#trace-supplies-before-adding-the-shell). For logistics equipment supply the matching Mod SDK via `sdk=`, `--sdk` or `GRIDFORGE_SDK`. In Python use `gridforge.logistics.logistics(plans, sdk=folder)` to read individual socket paths separately. In Python explicitly run engineering and mount checks before export. The CLI runs declared engineering checks on validate, generate, analyze, repair and export. Use analyze or add `--mounts` to require a connected opposing-face graph. `--isolated` rejects inter-root face contact. A host with delayed spawning can combine `gridforge.export.method(plan)` and `runtime_source(namespace)` from the export module.
 
 ## Diagnostics
 
