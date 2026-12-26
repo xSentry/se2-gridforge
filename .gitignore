@@ -16,3 +16,38 @@ catalog.json
 *.zip
 *.pdb
 *.exe
+
+# Local configuration and editor state
+.env
+.env.*
+!.env.example
+.gridforge/
+.idea/
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db
+
+# Test, lint and packaging output
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+TestResults/
+artifacts/
+*.whl
+*.tar.gz
+
+# GridForge outputs outside local/ and generated/
+Layout_*.cs
+Forge.cs
+!src/gridforge/runtime/Forge.cs
+preview.html
+preview.json
+sheet.png
+GF-Threshold-*.png
