@@ -2,63 +2,36 @@
 
 Describe a ship, rover or station to your AI coding agent. GridForge lets it build with real SE2 blocks, show you the design from any angle and generate code to spawn it in a mod.
 
-## Give this to your agent
+## Install once
 
-Pick a prompt, replace the build description with your own idea and paste the whole message into a coding agent that can work with files on your PC. Your agent can handle [setup](#setup-notes).
-
-### Add an encounter to my mod
-
-Open your **existing mod folder**. Tell the agent what the player should see, do and take away.
+Open your SE2 mod folder and paste this into Codex.
 
 ```text
-Use GridForge to add a salvage encounter to my Space Engineers 2 mod.
-
-Build a stranded freight depot with a disabled rover outside. From the
-landing area, the player should see a lit service entrance, reach the
-breaker, restore power, collect cargo and drive the rover out. Leave
-room to repair the rover without blocking the entrance.
-
-Read this mod's instructions and find how it handles encounters, spawning
-and saves. Reuse its GridForge setup. If missing, clone
-https://github.com/xSentry/se2-gridforge beside this mod and follow its
-README setup notes and docs/integration.md. Read the GridForge skill.
-
-Use my game build's block catalogue. Show me textured Mod SDK renders
-from the approach, inside the depot and behind the wheel. Check the
-walking route, power assumptions and exit clearance. Fix any problems.
-
-Save the editable plans. Integrate the generated C# using this mod's
-existing encounter and save logic. Guard against duplicate spawns on
-reload. Run the offline tests and tell me what still needs an in-game
-trial. Ask before launching SE2. Leave player saves untouched.
+Install GridForge (https://github.com/xSentry/se2-gridforge) and use it in my project.
 ```
 
-### Design a standalone ship, rover or base
+For standalone work, say “Install GridForge (https://github.com/xSentry/se2-gridforge) for standalone use.” Follow the [installer instructions for agents](docs/integration.md#agent-setup). Project setup adds one instruction to `AGENTS.md` so future grid designs use the skill automatically. All tools, plans and previews stay outside the mod. Open a new agent session if skill discovery needs a refresh.
 
-Open an **empty project folder** if you want to make a build for your own game.
+## Make something
 
-**Can I paste it straight into SE2?** GridForge saves an editable design as JSON. It [can't write a native SE2 blueprint file](docs/blueprints.md). Your agent can prepare a small test mod that spawns the build. Saving a blueprint from the spawned grid is a separate in-game step to verify on your version.
+**Standalone**
 
 ```text
-Use GridForge to design a compact rescue ship for Space Engineers 2.
-I want to fly it into an 8 m wide hangar, pick up a stranded engineer
-and get back out. Leave half a metre on each side. Include a passenger
-seat, accessible batteries and a clear route from the hatch to both seats.
-
-Work in this folder as a standalone project. Reuse GridForge if available
-or clone https://github.com/xSentry/se2-gridforge alongside it. Follow
-the README setup notes and read skills/gridforge/SKILL.md in GridForge.
-Use my SE2 block catalogue and matching Mod SDK.
-
-Show me two textured designs from the front, rear and boarding height.
-Measure the widest point and explain the trade-offs. Let me pick one
-before detailing it. Check access, power and loaded flight assumptions.
-
-Save the editable plan and renders. Prepare a small local test mod that
-spawns the finished ship once in a disposable world. Explain how to try
-it in SE2 and what remains unverified. Ask before launching the game.
-Do not touch my existing worlds or publish anything.
+Use $gridforge to create a moon base for six miners. Show me the approach
+from the rover, the walk to the airlock and the route to repair the power
+system. Save the editable plan and textured views.
 ```
+
+**In a mod**
+
+```text
+Add a stranded freight depot with a disabled rover outside. The player
+should find the breaker, restore power, collect cargo and drive out.
+Show me the approach and interior before delivering the finished
+structures into the mod. Preserve the existing encounter and save logic.
+```
+
+GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod. Native SE2 blueprint files [aren't supported yet](docs/blueprints.md).
 
 ## Built with GridForge
 
@@ -70,11 +43,9 @@ GridForge rendered these 16 designs offline with the Space Engineers 2 Mod SDK. 
 
 ## Setup notes
 
-You can leave these steps to your agent. For both prompts, use **Windows, Python 3.10+ and a local copy of SE2**. Keep the GridForge checkout beside the project. The [setup guide](docs/integration.md#agent-setup) explains how to connect them.
+Use Windows with Git, Python 3.10+, PowerShell 7.3+ and a licensed Steam copy of SE2. Install the matching Mod SDK for textured renders and equipment checks. A first extraction needs the .NET 9 SDK, Steam running and SE2 closed. Let the agent handle the [setup](docs/integration.md#agent-setup).
 
-1. **Find your blocks.** Reuse a private `catalog.json` from your game build. It lists block names, sizes and attachment directions. If you need one, the [first-time setup](docs/native.md#run-a-native-batch-from-a-clean-checkout) was tested with Steam retail 4.1.1.97, PowerShell 7.3+ and the .NET 9 SDK. Start Steam and leave SE2 closed. The batch launches SE2 three times to collect block data, test a powered doorway and reload its disposable world.
-2. **Enable textured renders.** Install the matching Space Engineers 2 Mod SDK and follow the [renderer setup](docs/render.md#set-up-once). Use the Python environment with the render dependencies when running `tools/setup_agent.py` with `--live`, `--catalog` and `--sdk`. The SDK also supplies conveyor data for checking connected equipment.
-3. **Check the connection.** From the project folder run `.\.gridforge\gridforge.cmd query SlidingDoor`. A matching block means the project can read the catalogue. Start a fresh agent session if needed to discover `.agents/skills/gridforge/SKILL.md`.
+Each skill request checks GitHub for updates and checks the local game for changes. A missing or outdated catalogue can start SE2 **once** in a disposable world on supported retail builds. An occupied session or unsupported build stops extraction. See [native verification](docs/native.md) for limits and [offline use](docs/integration.md#agent-setup) to avoid launching SE2.
 
 ## Refine a design
 

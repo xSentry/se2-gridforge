@@ -1,6 +1,7 @@
 #Requires -Version 7.3
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$GameDir, [string]$IntegrationScripts, [string]$ConsumerRevision, [ref]$Evidence)
+param([Parameter(Mandatory)][string]$GameDir, [string]$IntegrationScripts, [string]$ConsumerRevision, [ref]$Evidence,
+      [string]$CatalogOutput)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -15,6 +16,7 @@ $stage = Join-Path $root "local/$token"
 $version = (Get-Item "$bin/Game2.Simulation.dll").VersionInfo.FileVersion
 $vanilla = Get-Content "$game/GameData/Vanilla/Vanilla.vrgproj" -Raw | ConvertFrom-Json
 if ($IntegrationScripts) {
+    if ($CatalogOutput) { throw 'Select only one native mode' }
     $IntegrationScripts=(Resolve-Path -LiteralPath $IntegrationScripts).Path
     if ($ConsumerRevision -notmatch '^[a-f0-9]{40}$') { throw 'Set the consumer revision' }
 }
@@ -154,6 +156,10 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
 }
 
 Assert-Idle
+if ($CatalogOutput) {
+    $CatalogOutput = [IO.Path]::GetFullPath($CatalogOutput, $PWD.Path)
+    if (Test-Path -LiteralPath $CatalogOutput) { throw 'Use a fresh catalogue destination' }
+}
 New-Item -ItemType Directory -Path $stage | Out-Null
 if ($Evidence) { $Evidence.Value = $stage }
 Write-Host "SE2 $version evidence $stage"
@@ -162,7 +168,7 @@ try {
     $env:PYTHONPATH = "$root/src"
     python -m unittest discover -s "$root/tests"
     foreach ($case in 'build','catalog','threshold','spawn','reload') {
-        if ($case -in 'threshold','spawn','reload' -and !$previous) { continue }
+        if ($case -in 'threshold','spawn','reload' -and ($CatalogOutput -or !$previous)) { continue }
         python "$PSScriptRoot/check_native.py" $game --case $case
     }
     $empty = "$game/GameData/Vanilla/Worlds/EmptyWorld"
@@ -193,6 +199,10 @@ try {
     Copy-Item "$PSScriptRoot/probes/Catalog.cs" GridForgeCatalog/Scripts/Simulation
     Invoke-Probe Catalog $catalog done $empty
     python -m gridforge extract Catalog.log "$game/GameData/Vanilla/Content" catalog.json --expect 361 --build $version
+    if ($CatalogOutput) {
+        [IO.File]::Copy((Resolve-Path catalog.json).Path, $CatalogOutput, $false)
+        return
+    }
     $env:GRIDFORGE_CATALOG = (Resolve-Path catalog.json).Path
     foreach ($case in 'threshold','spawn','reload') {
         python "$PSScriptRoot/check_native.py" $game --case $case

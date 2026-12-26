@@ -6,6 +6,33 @@ GridForge runs on the developer’s machine. The mod loads ordinary C# simulatio
 
 ## Agent setup
 
+Install once per Windows user. Check for Git, Python 3.10+ with pip, PowerShell 7.3+ and Steam retail SE2. Install missing developer prerequisites through the user's normal package manager when authorized. Native extraction requires the .NET 9 SDK and Desktop runtime. The optional matching Mod SDK supplies textures, meshes and equipment data. Leave licensed installations to Steam.
+
+For “install and use in my project”, run the following in PowerShell from the intended repository root. For standalone work remove `--project $PWD.Path`. Use the same startup command on subsequent requests. A missing catalogue may launch the game once. When launches are restricted use `--offline`.
+
+```powershell
+$source = "$env:LOCALAPPDATA\GridForge\source"
+if (!(Test-Path -LiteralPath $source)) {
+    git clone --branch main https://github.com/xSentry/se2-gridforge $source
+    if ($LASTEXITCODE) { throw 'GridForge clone failed' }
+}
+$session = python -I -B "$source\tools\standalone.py" --project $PWD.Path | ConvertFrom-Json
+if ($LASTEXITCODE -or !$session) { throw 'GridForge startup failed' }
+& $session.command query SlidingDoor
+```
+
+Read `~/.agents/skills/gridforge/SKILL.md` directly if discovery hasn't refreshed. Continue the current request with the returned session. Keep the absolute command path for new shells. Use `& $session.command` in place of `gridforge` below. Relative inputs and outputs resolve inside `$session.workspace`. Keep each design in its own folder there. Copy only finished deliverables into a mod. Reuse an existing compatible runtime and preserve gameplay unless changes are requested.
+
+- **Updates** fetch the official main branch once per skill invocation and fast-forward the dedicated checkout. This runs upstream code. Local edits or divergent history stop setup. Network failure warns and uses the installed revision. Dependencies install into a private environment on first use and after packaging changes.
+- **Discovery** searches Steam libraries for retail SE2 and the Mod SDK independently. Override with `GRIDFORGE_GAME` or `GRIDFORGE_SDK`. Check SDK compatibility before relying on renders. The last successful paths are in `%LOCALAPPDATA%\GridForge\current.json` for offline consumers.
+- **Catalogue** keys include the Steam build ID when available, simulation DLL version and bytes, and server definitions. A cache miss runs the [guarded probe](native.md#catalogue) once. A trusted snapshot from this exact installation can seed an empty cache with `--catalog <file>`. The build and digest must validate. Keep previous versions private. Never retry a failed native run automatically.
+- **Offline** use `--offline` to skip Git fetch and game launches. Install dependencies beforehand since a missing environment can still require pip. Tests and packaging should use existing files directly.
+- **Projects** get a marked paragraph in the root AGENTS.md. Existing text is preserved. Remove that paragraph to unlink and omit `--project` on future calls. Each collaborator installs the user skill once. Retire a previous project-local skill after checking for local edits so it doesn't shadow the global skill.
+
+## Legacy per-project setup
+
+Use this only to maintain an existing local installation. For new work follow [agent setup](#agent-setup).
+
 Open PowerShell in your **mod repository**, with a sibling checkout named `se2-gridforge`. Use Python 3.10+ and [a catalogue from your game build](native.md#catalogue). Substitute an absolute path to the setup script if your repositories live in different directories.
 
 ```powershell
@@ -25,7 +52,7 @@ Supply `--sdk <absolute-sdk-folder>` for [conveyor validation](engineering.md#tr
 | `.gridforge/gridforge.cmd` | Local command with the catalogue path configured. Works in a new shell without activating a virtual environment |
 | `.gridforge/venv/` | Isolated tools for this checkout. Keep the environment and local paths out of commits |
 
-Open the mod root in a fresh agent session. Try the [salvage encounter brief](../README.md#add-an-encounter-to-my-mod). For agents that read project instructions, you can add this paragraph to the mod’s existing `AGENTS.md`.
+Open the mod root in a fresh agent session. Try the [salvage encounter brief](../README.md#make-something). For agents that read project instructions, you can add this paragraph to the mod’s existing `AGENTS.md`.
 
 ```text
 For Space Engineers 2 layouts, read .agents/skills/gridforge/SKILL.md.

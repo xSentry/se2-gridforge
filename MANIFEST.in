@@ -7,3 +7,4 @@ include tools/probes/threshold.py tools/probes/Catalog.cs tools/probes/Threshold
 include tests/test_*.py
 include tests/viewer_harness.js
 include tools/NativeGuard.ps1
+include tools/standalone.py tools/skill/gridforge/SKILL.md

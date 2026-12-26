@@ -2,6 +2,8 @@
 
 ## Offline checks
 
+The standalone tests cover separate Steam libraries, catalogue invalidation, a game update during extraction, local Git fast-forwards, preserved edits, project registration and a private Windows launcher. The catalogue-only path shares the native batch's guards. These offline tests simulate extraction and do not establish a fresh in-game run.
+
 The test suite uses synthetic data. Run the [offline checks](../CONTRIBUTING.md) to verify placement, rotations, rejection of invalid input, project setup, inspection, export and replay. Optional rendering and browser tests need their respective dependencies. A passing test run does not establish that a specific design works in game.
 
 [Glazing inspection](render.md#check-sloped-glazing-against-the-frame) detected six separated ridge contacts in a local SDK study. Reversing the panes removed those gaps without changing the occupied cells. The check can detect separation but cannot prove airtightness or attachment.
