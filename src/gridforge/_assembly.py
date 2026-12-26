@@ -1,52 +1,11 @@
 """Join independently validated plans in their own local coordinate frames."""
 
-from math import pi
+from math import cos, pi, radians, sin
 
+from ._joints import IDENTITY, align, clearance
 from ._outfit import component, configure, definition, fields, item_index, stock
-from .rotation import BY_DIRECTION, rotate
+from ._toolbar import reference, toolbar
 from .systems import number
-
-IDENTITY = (1, 2, 3)
-
-
-def axes(part):
-    return BY_DIRECTION[part.forward, part.up]
-
-
-def align(parent, base, head, distance):
-    """Align the head's local axes with the base and advance along base +Y."""
-    origin, rotation = parent
-    joint = rotate(axes(base), rotation)
-    local = axes(head)
-    inverse = tuple(
-        next((i if a > 0 else -i) for i, a in enumerate(local, 1) if abs(a) == j)
-        for j in IDENTITY
-    )
-    child = rotate(inverse, joint)
-    offset = tuple(
-        o + b + d - h
-        for o, b, d, h in zip(
-            origin,
-            rotate(base.pivot, rotation),
-            rotate((0, distance, 0), joint),
-            rotate(head.pivot, child),
-        )
-    )
-    return offset, child
-
-
-def clearance(plans, frames, pairs):
-    occupied = {}
-    for plan in plans:
-        origin, rotation = frames[plan.name]
-        for cell, index in plan.cells.items():
-            pos = tuple(x + y for x, y in zip(origin, rotate(cell, rotation)))
-            ref = (plan.name, index)
-            if pos in occupied and frozenset((occupied[pos], ref)) not in pairs:
-                raise ValueError(
-                    f"Subgrid overlap at {pos} between {occupied[pos]} and {ref}"
-                )
-            occupied[pos] = ref
 
 
 def connect(lib, plan, base, entity, head_server, link):
@@ -67,7 +26,10 @@ def connect(lib, plan, base, entity, head_server, link):
         )
     if "force" in link:
         motor["Force"] = number(link["force"], "force", 0, spec["ForceMax"])
+    turn = IDENTITY
     if piston:
+        if "angle" in link:
+            raise ValueError("Pistons do not rotate")
         extension = number(
             link.get("extension", 0),
             "extension",
@@ -82,13 +44,17 @@ def connect(lib, plan, base, entity, head_server, link):
         if "extension" in link:
             raise ValueError("Only pistons support extension")
         if spec.get("WrapAngle"):
-            motor["Angle"] = 0
+            angle = radians(number(link.get("angle", 0), "rotor degrees", -360, 360))
+            turn = (0, -sin(angle / 2), 0, cos(angle / 2))
         elif spec.get("Limits") == {"X": 0, "Y": 180}:
-            motor["Angle"] = pi / 2
+            angle = radians(number(link.get("angle", 90), "hinge degrees", 0, 180))
+            half = (angle - pi / 2) / 2
+            turn = (0, 0, sin(half), cos(half))
         else:
             raise ValueError("Unsupported hinge limits")
+        motor["Angle"] = angle
         distance = 0
-    return motor, distance
+    return motor, distance, turn
 
 
 def assemble(plans, builders, lib, config):
@@ -122,14 +88,16 @@ def assemble(plans, builders, lib, config):
     seen = set()
     items = None
     for device in devices:
-        fields(device, ("block", "kind"), ("settings", "inventory"))
+        fields(device, ("block", "kind"), ("settings", "inventory", "toolbar"))
         ref = target(device["block"])
         plan = roots[ref[0]]
         kind = plan.parts[ref[1]].kind
         if (
             ref in seen
             or device["kind"] != kind
-            or not (device.get("settings") or "inventory" in device)
+            or not (
+                device.get("settings") or "inventory" in device or "toolbar" in device
+            )
         ):
             raise ValueError(f"Duplicate, empty or mismatched device {ref}")
         seen.add(ref)
@@ -150,10 +118,11 @@ def assemble(plans, builders, lib, config):
     parents = set(frames)
     used = set()
     pairs = set()
+    bearings = set()
     edges = {}
     references = []
     for link in links:
-        fields(link, ("base", "head"), ("extension", "velocity", "force"))
+        fields(link, ("base", "head"), ("extension", "velocity", "force", "angle"))
         a, b = target(link["base"]), target(link["head"])
         parent, child = roots[a[0]], roots[b[0]]
         if (
@@ -168,7 +137,7 @@ def assemble(plans, builders, lib, config):
         parents.add(child.name)
         pairs.add(frozenset((a, b)))
         base, head = parent.parts[a[1]], child.parts[b[1]]
-        motor, distance = connect(
+        motor, distance, turn = connect(
             lib,
             parent,
             base,
@@ -176,19 +145,46 @@ def assemble(plans, builders, lib, config):
             lib.content / child.catalog[head.kind]["source"],
             link,
         )
+        if "Angle" in motor and turn != IDENTITY and turn[2]:
+            bearings.update(((a, b[0]), (b, a[0])))
         # Entity proxies index the bundle. Tail entries reference existing object IDs.
         motor["ConnectedEntity"] = len(builders) + len(references)
         references.append(children[b]["$ObjectId"])
-        edges.setdefault(parent.name, []).append((child.name, base, head, distance))
+        edges.setdefault(parent.name, []).append(
+            (child.name, base, head, distance, turn)
+        )
     queue = [plans[0].name]
     while queue:
         name = queue.pop()
-        for child, base, head, distance in edges.get(name, []):
-            frames[child] = align(frames[name], base, head, distance)
+        for child, base, head, distance, turn in edges.get(name, []):
+            frames[child] = align(frames[name], base, head, distance, turn)
             queue.append(child)
     if len(frames) != len(plans):
         raise ValueError("Link every subgrid in a tree from the first root")
     if links:
-        clearance(plans, frames, pairs)
+        clearance(plans, frames, pairs, bearings)
+    grid_ids = {p.name: i for i, p in enumerate(plans)}
+
+    def resolve(ref):
+        key = target(ref)
+        name, index = key
+        grid_id = grid_ids[name]
+        entity = children[key]
+        oid = entity["$ObjectId"]
+        if oid not in references:
+            references.append(oid)
+        return reference(
+            lib,
+            roots[name],
+            index,
+            entity,
+            builders[grid_id],
+            grid_id,
+            len(builders) + references.index(oid),
+        )
+
+    for device in devices:
+        if "toolbar" in device:
+            toolbar(children[target(device["block"])], device["toolbar"], resolve)
     builders.extend(references)
     return frames

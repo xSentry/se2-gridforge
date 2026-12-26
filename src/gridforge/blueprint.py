@@ -79,6 +79,8 @@ def convert(data, catalog, index, by_id):
         matrix(grid["q"])
         for block in grid["blocks"]:
             key = block["id"]
+            if block.get("extension") is None:
+                block.pop("extension", None)
             kind = index.get(key)
             block["kind"] = kind
             if not kind:
@@ -306,6 +308,7 @@ def scene(data, catalog, align=None):
                     kind=kind,
                     origin=pos,
                     rotation=rotation @ matrix(block["q"]),
+                    extension=block.get("extension", 0),
                     hsv=hsv[:3],
                 )
             )
@@ -430,7 +433,7 @@ def run_blueprint(args):
         from ._outfit import available_items
         from ._prefabs import Prefabs
 
-        return available_items(Prefabs(args.game,args.sdk))
+        return available_items(Prefabs(args.game, args.sdk))
     if args.action == "list":
         return discover(args.folders)
     if args.action == "catalog":

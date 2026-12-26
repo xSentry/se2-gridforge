@@ -74,6 +74,7 @@ class SDK:
         self.geometry_only = geometry_only
         self.emitters = {}
         self.wheel_meshes = set()
+        self.shafts = {}
         self.wheel_contacts = []
         vanilla = Path(path).resolve() / "GameData/Vanilla"
         self.content = vanilla / "Content"
@@ -264,6 +265,20 @@ class SDK:
                     spec.get("OuterAngle"),
                 )
         used = {key}
+        if source.with_name(kind + "_PistonDefinition.def").is_file():
+            stages = sorted(
+                (p.stem, guid, p)
+                for guid, p in files.items()
+                if p.stem.startswith(kind + "_S") and p.stem[len(kind) + 2 :].isdigit()
+            )
+            if not stages or "Pivot" not in anchors:
+                raise ValueError(f"Missing piston stages or pivot for {kind}")
+            for index, (_, guid, path) in enumerate(stages, 1):
+                for piece in self.model(path):
+                    self.shafts[piece[0]] = (anchors["Pivot"][1], index / len(stages))
+                    yield piece
+                used.add(guid)
+            self.notes.add(f"{kind} shaft travel shared equally between SDK stages")
         attachment = next(
             (
                 v

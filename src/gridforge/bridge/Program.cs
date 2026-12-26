@@ -98,6 +98,8 @@ void Run()
             blocks.Add(new
             {
                 id = child.Definition.Guid,
+                extension = child.ObjectBuilders.OfType<Keen.Game2.Simulation.WorldObjects.CubeBlocks.MechanicalBlocks.PistonObjectBuilder>()
+                    .SingleOrDefault()?.CurrentPosition,
                 p = new[] { tr.Position.X, tr.Position.Y, tr.Position.Z },
                 q = new[] { tr.Orientation.X, tr.Orientation.Y, tr.Orientation.Z, tr.Orientation.W },
                 hsv = c.HasValue ? new[] { c.Value.H, c.Value.S, c.Value.V, c.Value.A } : null,

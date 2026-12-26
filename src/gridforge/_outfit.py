@@ -44,7 +44,7 @@ def definition(lib, server, kind, suffix):
 
 def item_index(lib):
     result = {}
-    for folder in ("Items", "Components"):
+    for folder in ("Items", "Components", "CharacterTools"):
         for path in (lib.content / folder).rglob("*.def"):
             row = read(path)["$Value"]
             if "MassPerUnit" in row and "DisplayName" in row:
@@ -60,6 +60,38 @@ def stackable(row):
     )
 
 
+def special(lib, path, row):
+    meta = row.get("DefaultMetaData")
+    if short(meta) == "ResourceContainerItemMetaData":
+        return "fill_ratio", meta, 1
+    for tool in ("Pistol", "Rifle", "RocketLauncher"):
+        if row.get("DisplayName") != "Weapon" + tool:
+            continue
+        folder = lib.content / "CharacterTools" / tool
+        servers = list(folder.rglob(tool + "_Server.def"))
+        if not path.is_relative_to(folder) or len(servers) != 1:
+            raise ValueError(f"Unresolved tool for {tool}")
+        guns = [
+            v
+            for v in lib.rows(servers[0]).values()
+            if short(v) == "ProjectileWeaponBaseComponentObjectBuilder"
+        ]
+        if (
+            len(guns) != 1
+            or not guns[0].get("Projectile")
+            or type(guns[0].get("Ammo")) != int
+        ):
+            raise ValueError(f"Missing tool defaults for {tool}")
+        return (
+            "ammo",
+            {
+                "$Type": "Game2:Keen.Game2.Simulation.WorldObjects.Items.GunItemMetaData",
+                "Projectile": guns[0]["Projectile"],
+            },
+            guns[0]["Ammo"],
+        )
+
+
 def available_items(lib):
     result = {}
     for name, paths in item_index(lib).items():
@@ -67,6 +99,13 @@ def available_items(lib):
             row = inherited(lib, paths[0])
             if stackable(row):
                 result[name] = {"type": row["Type"], "mass": row["MassPerUnit"]}
+            elif spec := special(lib, paths[0], row):
+                result[name] = {
+                    "type": row["Type"],
+                    "mass": row["MassPerUnit"],
+                    "metadata": spec[0],
+                    "maximum": spec[2],
+                }
     return result
 
 
@@ -91,28 +130,45 @@ def stock(lib, items, server, kind, entity, stacks):
     if limits["MaxStacks"] is not None and len(stacks) > limits["MaxStacks"]:
         raise ValueError("Too many stacks")
     mass = 0
-    packed = {}
+    packed = []
+    seen = set()
     for stack in stacks:
-        fields(stack, ("item", "amount"))
+        fields(stack, ("item", "amount"), ("metadata",))
         name, amount = stack["item"], stack["amount"]
         if not isinstance(name, str) or len(items.get(name, ())) != 1:
             raise ValueError(f"Missing or ambiguous item {name}")
         row = inherited(lib, items[name][0])
-        if not stackable(row) or row["Guid"] in packed:
-            raise ValueError(f"Unsupported or duplicate stack {name}")
+        meta = None
+        if stackable(row):
+            if "metadata" in stack or row["Guid"] in seen:
+                raise ValueError(f"Invalid metadata or duplicate stack {name}")
+            seen.add(row["Guid"])
+        else:
+            spec = special(lib, items[name][0], row)
+            if not spec or not cargo or amount != 1:
+                raise ValueError(f"Unsupported item or quantity {name}")
+            field, defaults, limit = spec
+            data = stack.get("metadata")
+            fields(data, (field,))
+            value = number(data[field], field, 0, limit)
+            if field == "ammo" and type(value) != int:
+                raise ValueError("Expected integer ammo")
+            meta = {**defaults, ("Ammo" if field == "ammo" else "FillRatio"): value}
         if filtered and (row["Type"] != "Item" or row["Guid"] not in allowed):
             raise ValueError(f"Inventory rejects {name}")
         if type(amount) != int or not 1 <= amount <= 2147483647:
             raise ValueError("Expected positive integer stack amount")
         mass += number(row["MassPerUnit"], "item mass", 1e-12) * amount
-        packed[row["Guid"]] = {
-            "Definition": row["Guid"],
-            "Amount": amount,
-            "MetaData": None,
-        }
+        packed.append(
+            {
+                "Definition": row["Guid"],
+                "Amount": amount,
+                "MetaData": meta,
+            }
+        )
     if mass > number(limits["MaxMass"], "cargo capacity"):
         raise ValueError("Cargo exceeds container mass limit")
-    inventory["Items"] = list(packed.values())
+    inventory["Items"] = packed
 
 
 SWITCHES = {

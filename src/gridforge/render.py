@@ -146,6 +146,27 @@ def _wheel_contacts(parts, copies, meshes, rotation, offset):
                 }
 
 
+def _seat_shafts(pieces, shafts, mesh_data):
+    """Share the available overlap between joints, including the housing."""
+    stages = []
+    for path, _, rotation, offset in pieces:
+        if path not in shafts and path != pieces[0][0]:
+            continue
+        heights = [v[:, :3] @ rotation[1] for _, v, _ in mesh_data[path]]
+        top = max(h.max() for h in heights)
+        if path in shafts:
+            pivot, fraction = shafts[path]
+            stages.append((offset, top, top - min(h.min() for h in heights), fraction))
+        else:
+            housing = offset[1] + top
+    if stages:
+        end = min(housing, pivot)
+        overlap = end + sum(s[2] for s in stages) - pivot
+        for offset, top, height, fraction in stages:
+            end += height
+            offset[1] = end - fraction * overlap - top
+
+
 def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
     import numpy as np
 
@@ -202,6 +223,9 @@ def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
             pieces.append((path, slots, rot, offset))
             if isinstance(slots, str):
                 plates.extend(v[:, :3] @ rot.T + offset for _, v, _ in mesh_data[path])
+        shafts = getattr(sdk, "shafts", {})
+        if any(path in shafts for path, *_ in pieces):
+            _seat_shafts(pieces, shafts, mesh_data)
         correction = 0
         if plates:
             # Several composites use off-centre source planes. Align the
@@ -220,6 +244,7 @@ def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
             for path, _, rot, offset in pieces:
                 glazing.add(copies, mesh_data[path], rot, offset + correction)
         for path, slots, rot, offset in pieces:
+            shaft = shafts[path] if path in shafts else None
             if path in sdk.wheel_meshes and not hasattr(copies[0][2], "rotation"):
                 sdk.wheel_contacts.extend(
                     _wheel_contacts(
@@ -234,7 +259,17 @@ def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
                     axes = BY_DIRECTION[p.forward, p.up]
                     pose = np.array([np.eye(3)[abs(d) - 1] * np.sign(d) for d in axes])
                     base, hsv = np.array(p.pivot) * 0.25, PAINT[p.paint]
-                origin = base + pose @ (offset + correction)
+                local = offset + correction
+                if shaft:
+                    travel = getattr(p, "extension", 0)
+                    if (
+                        type(travel) not in (int, float)
+                        or not math.isfinite(travel)
+                        or travel < -0.01
+                    ):
+                        raise ValueError("Invalid piston travel")
+                    local = local + np.array((0, max(0, travel) * shaft[1], 0))
+                origin = base + pose @ local
                 instances.append(
                     [
                         *origin,

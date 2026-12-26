@@ -1,19 +1,18 @@
 """Experimental offline staging. Never publish or replace a player's library item."""
 
-import itertools
 import math
 import os
 import shutil
 import tempfile
-from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 
 from ._assembly import assemble
+from ._joints import quaternion
 from ._outfit import component
 from ._prefabs import BLOCK_TYPES, Prefabs, instantiate, short, snapshot
-from .blueprint import Bridge, convert, dump, execute, game_code, matrix, select_game
+from .blueprint import Bridge, convert, dump, execute, game_code, select_game
 from .catalog import fingerprint
 from .project import parse, read
 from .render import PAINT
@@ -27,6 +26,9 @@ def paint_changes(data, original):
             if i >= len(original["grids"]) or j >= len(original["grids"][i]["blocks"]):
                 raise ValueError("Grid membership changed")
             before = original["grids"][i]["blocks"][j]
+            # Scenes imported before piston travel was exposed lack this field.
+            if "extension" not in block:
+                before.pop("extension", None)
             hsv = block["hsv"]
             if hsv != before["hsv"]:
                 if (
@@ -40,23 +42,6 @@ def paint_changes(data, original):
     if data["grids"] != original["grids"] or data["roots"] != original["roots"]:
         raise ValueError("Only hsv edits are supported on imported scenes")
     return changes
-
-
-@lru_cache(maxsize=24)
-def quaternion(axes):
-    # The 24 proper rotations are half turns, quarter turns, and 120-degree turns.
-    target = tuple(
-        tuple((1 if a > 0 else -1) if abs(a) == i else 0 for i in (1, 2, 3))
-        for a in axes
-    )
-    for v in itertools.product((0, 1, -1), repeat=4):
-        n = math.hypot(*v)
-        if not n:
-            continue
-        q = [x / n for x in v]
-        if all(math.dist(a, b) < 1e-6 for a, b in zip(target, matrix(q))):
-            return tuple(q)
-    raise ValueError("Unsupported rotation")
 
 
 def structural_rows(spec):
@@ -225,7 +210,9 @@ def verify(expected, actual):
     for a, b in zip(expected["grids"], actual["grids"]):
         if math.dist(a["q"], b["q"]) > 1e-5:
             raise ValueError("Grid orientation changed")
-        for k in ("id", "p", "motion"):
+        if math.dist(a["p"], b["p"]) > 1e-5:
+            raise ValueError("Grid position changed")
+        for k in ("id", "motion"):
             if a[k] != b[k]:
                 raise ValueError("Grid transform or identity changed")
         for x, y in zip(a["blocks"], b["blocks"], strict=True):
@@ -295,7 +282,7 @@ def create_bundle(plans, bridge, schema, root, name, lib, grid_rows, config):
     for plan, b, g in zip(plans, builders, grids):
         origin, rotation = frames[plan.name]
         g["p"] = [v * 0.25 for v in origin]
-        g["q"] = list(quaternion(rotation))
+        g["q"] = list(rotation)
         component(b, "WorldTransformComponent")["TransformWithEulerHint"][
             "Transform"
         ] = {

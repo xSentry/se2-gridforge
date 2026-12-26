@@ -77,11 +77,59 @@ Use one device entry per block. The required `kind` guards against selecting a d
 | `override_power` | Thruster value 0–1 |
 | `fill_ratio` | Fraction 0–1 on the prefab's existing resource cell, including batteries |
 
-Use exact names from `blueprint items`. Supply positive integer counts of distinct plain stackable components or ammunition. The writer checks installed mass and stack limits. It accepts empty unrestricted cargo containers and empty item inventories with explicit matching allowlists. It rejects ambiguous names, special metadata, unsupported filters and volume limits. Toolbars, ownership and raw native field injection are outside this interface.
+### Toolbar slots
 
-The first root anchors the assembly. Model each other grid in its own local frame and give it one parent. Declare the base and head blocks explicitly. The installed base definition must identify that head prefab. GridForge aligns both pivots and axes, accounting for the blocks' poses. Rotors start at zero and hinges straight at 90 degrees. Pistons accept `extension` in metres in 0.25 m steps, defaulting to zero. Optional `velocity` and `force` use native values bounded by the installed definition. Branches and chains work in any link order. Cycles, shared endpoints, static children and unrelated roots fail.
+Add a `toolbar` array to a device with an installed toolbar, such as a cockpit or timer. This entry binds a light on another grid and reverses the piston on the main grid.
 
-Only the initial occupied cells are checked across roots. A mating pair can share cells. Allow room for the full travel and check the reimported preview. Extended shafts may be invisible and lights may appear white. The preview shows static meshes. In-game attachment, motion, charge, power distribution, item retention and transfer still need live verification. Geometry-only conversion cannot recover this configuration. Keep both authoring files.
+```json
+{
+  "block": ["Hull",0],
+  "kind": "Cockpit150",
+  "toolbar": [
+    {"page":1,"slot":1,"target":["Mast",1],"action":"toggle"},
+    {"page":1,"slot":2,"target":["Hull",2],"action":"reverse"}
+  ]
+}
+```
+
+Page and slot numbers start at **1**. The target block index starts at **0**. The writer checks installed page sizes, rejects occupied slots and resolves targets by their grid and block references. It uses installed icons and the configured name or block kind. Review targets after reordering the plan.
+
+| Target | Actions |
+| --- | --- |
+| Powered block | `toggle`, `on`, `off` |
+| Piston, rotor or hinge | `reverse` |
+| Door | `open`, `close` |
+| Timer | `trigger`, `start`, `pause`, `reset`, `restart` |
+| Connector | `connect`, `disconnect` |
+| Magnetic block | `lock`, `unlock` |
+
+Group actions, ownership and raw native field injection remain unsupported.
+
+### Stock and special items
+
+Use exact names from `blueprint items`. Supply positive integer counts of distinct plain stackable components or ammunition. The writer checks installed mass and stack limits. It accepts empty unrestricted cargo containers and empty item inventories with explicit matching allowlists. It rejects ambiguous names, unsupported filters and volume limits.
+
+Special items require an unrestricted cargo container. Add a separate entry with `amount` 1 for each instance, even for identical item types. The item list reports the supported metadata field and maximum for each special item. For example, a cargo device can contain this array.
+
+```json
+[
+  {"item":"ComponentPowerCell","amount":1,"metadata":{"fill_ratio":0.75}},
+  {"item":"ComponentPowerCell","amount":1,"metadata":{"fill_ratio":0.25}},
+  {"item":"WeaponRifle","amount":1,"metadata":{"ammo":19}}
+]
+```
+
+Power cells and modules take a fraction from 0 to 1. Pistols, rifles and handheld rocket launchers take an integer from zero through the installed server prefab's initial ammunition count. The projectile comes from the same prefab.
+
+### Joint starting positions
+
+The first root anchors the assembly. Model each other grid in its own local frame and give it one parent. Declare the base and head blocks explicitly. The installed base definition must identify that head prefab. GridForge composes the block poses and joint rotations about their physical centres. Branches and chains work in any link order. Cycles, shared endpoints, static children and unrelated roots fail.
+
+Add `"angle": 32.5` to a rotor or hinge link for a fractional starting angle in degrees. Rotors accept −360 to 360, defaulting to zero. Hinges accept 0 to 180, with 90 straight by default. Pistons accept `extension` in metres in 0.25 m steps, defaulting to zero. Optional `velocity` and `force` use native values bounded by the installed definition.
+
+Only the initial pose is checked. Clearance uses oriented catalogue boxes, allows overlap between mating parts and approximates the centre of a bent hinge as rounded. It cannot prove mesh clearance or safe travel. Check the reimported preview. Piston stages use the native extension and measured SDK mesh bounds, sharing travel equally. Reimport older scenes to obtain the extension field. A scene without this field shows retracted pistons.
+
+In-game attachment, toolbar operation, motion, charge, power distribution, item retention and transfer still need live verification. Geometry-only conversion cannot recover this configuration. Keep both authoring files.
 
 ## Convert or stage a local copy
 

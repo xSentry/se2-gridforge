@@ -1,12 +1,18 @@
 """Synthetic device and joint fixtures. No SE2 installation required."""
 
 import copy
+import math
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from gridforge._assembly import assemble, clearance
+from gridforge._joints import IDENTITY, align, box, overlap
 from gridforge._outfit import configure, stock
+from gridforge._toolbar import command, toolbar
+from gridforge.blueprint import matrix
 from gridforge.blueprint_write import verify_fields
 from gridforge.catalog import checked
 from gridforge.plan import Plan
@@ -143,7 +149,10 @@ class Assembly(unittest.TestCase):
     def test_rotated_joint(self):
         frames = self.run_config(links=[self.link])
         # Local +Y points right, local +X points down. Advance 3+2 cells.
-        self.assertEqual(frames["Arm"], ((6, 6, 4), (2, -1, 3)))
+        pos, q = frames["Arm"]
+        self.assertLess(math.dist(pos, (6, 6, 4)), 1e-8)
+        self.assertLess(math.dist(matrix(q)[0], (0, 1, 0)), 1e-8)
+        self.assertLess(math.dist(matrix(q)[1], (-1, 0, 0)), 1e-8)
         self.assertEqual(self.builders[2], 3)
         motor = self.builder["ObjectBuilders"][0]["Value"]
         self.assertEqual(motor["ConnectedEntity"], 2)
@@ -151,7 +160,7 @@ class Assembly(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "overlap"):
             clearance(
                 [self.base, self.head],
-                {"Base": ((0, 0, 0), (1, 2, 3)), "Arm": ((2, 3, 4), (1, 2, 3))},
+                {"Base": ((0, 0, 0), IDENTITY), "Arm": ((2, 3, 4), IDENTITY)},
                 set(),
             )
 
@@ -163,6 +172,7 @@ class Assembly(unittest.TestCase):
             [dict(self.link, head=["Base", 0])],
             [dict(self.link, force=6)],
             [dict(self.link, extension=0.1)],
+            [dict(self.link, angle=30)],
             [dict(self.link, base=["Base", -1])],
         ):
             with self.subTest(links=links), self.assertRaises(ValueError):
@@ -184,3 +194,141 @@ class Assembly(unittest.TestCase):
                     }
                 ]
             )
+
+
+class Articulation(unittest.TestCase):
+    def test_pivot_and_oblique_clearance(self):
+        part = SimpleNamespace(
+            forward="Forward", up="Up", pivot=(0, 0, 0), lower=(0, 0, 0), size=(5, 1, 1)
+        )
+        turn = (0, 0, math.sin(math.pi / 8), math.cos(math.pi / 8))
+        pos, q = align(((0, 0, 0), IDENTITY), part, part, 0, turn)
+        self.assertLess(math.dist(pos, (0.5, 0.5 - math.sqrt(0.5), 0)), 1e-8)
+        self.assertAlmostEqual(matrix(q)[1][0], math.sqrt(0.5))
+        a = box(part, (0, 0, 0), matrix(q))
+        self.assertFalse(overlap(a, box(part, (-1, 1, 0), matrix(q))))
+        self.assertTrue(overlap(a, box(part, (-0.5, 0.5, 0), matrix(q))))
+
+    def test_degrees(self):
+        from gridforge._assembly import connect
+
+        lib = Mock(content=Path("test"))
+        lib.definition.return_value = {"Guid": "top"}
+        plan = SimpleNamespace(catalog={"A": {"source": "a"}})
+        spec = {"TopPrefab": "top", "Limits": {"X": 0, "Y": 180}}
+
+        def angle(value):
+            with patch("gridforge._assembly.definition", return_value=spec):
+                return connect(
+                    lib,
+                    plan,
+                    SimpleNamespace(kind="A"),
+                    entity(Hinge={}),
+                    None,
+                    {"angle": value},
+                )
+
+        motor, _, turn = angle(30)
+        self.assertAlmostEqual(motor["Angle"], math.pi / 6)
+        self.assertAlmostEqual(matrix(turn)[1][0], -math.sqrt(3) / 2)
+        with self.assertRaises(ValueError):
+            angle(181)
+        spec["WrapAngle"] = True
+        self.assertAlmostEqual(matrix(angle(30)[2])[0][2], -0.5)
+        with self.assertRaises(ValueError):
+            angle(float("nan"))
+
+    def test_toolbar(self):
+        tiles = [[None, None], [None, None]]
+        owner = entity(BlockToolbarServer={"Tiles": tiles})
+        entry = dict(page=2, slot=1, action="off", target=["Ship", 2])
+
+        def resolve(ref):
+            self.assertEqual(ref, ["Ship", 2])
+            return "icon", {"Block": 3}, entity(PowerableBlock={})
+
+        toolbar(owner, [entry], resolve)
+        self.assertFalse(tiles[1][0]["Action"]["Value"]["$Value"])
+        self.assertEqual(tiles[1][0]["Reference"]["Block"], 3)
+        for change in (
+            {},
+            {"slot": 0},
+            {"page": True},
+            {"page": 1, "action": "reverse"},
+            {"page": 1, "action": "Unknown"},
+        ):
+            with self.assertRaises(ValueError):
+                toolbar(owner, [entry | change], resolve)
+        self.assertIsNone(tiles[0][0])
+        self.assertEqual(
+            command(entity(TimerBlock={}), "trigger")["MethodName"], "Trigger"
+        )
+
+    @patch("gridforge._outfit.definition")
+    def test_cell_metadata(self, definition):
+        definition.return_value = dict(
+            WhitelistedItems=[], WhitelistedTypes="PresetAll", MaxMass=6, MaxStacks=2
+        )
+        lib = Mock()
+        lib.chain.return_value = [
+            dict(
+                Guid="a",
+                MassPerUnit=3,
+                Flags=0,
+                DefaultMetaData={
+                    "$Type": "Test.ResourceContainerItemMetaData",
+                    "FillRatio": 0.3,
+                },
+            )
+        ]
+
+        def load(*rows):
+            block = entity(Inventory={"Items": []})
+            stock(lib, {"Cell": [1]}, None, "CargoContainer", block, list(rows))
+            return block["ObjectBuilders"][0]["Value"]["Items"]
+
+        cell = dict(item="Cell", amount=1, metadata=dict(fill_ratio=0.5))
+        result = load(cell, dict(cell, metadata=dict(fill_ratio=0.7)))
+        self.assertEqual([x["MetaData"]["FillRatio"] for x in result], [0.5, 0.7])
+        for change in (
+            dict(amount=2),
+            dict(metadata=dict(fill_ratio=2)),
+            dict(metadata={"$Type": "Other"}),
+        ):
+            with self.assertRaises(ValueError):
+                load(cell | change)
+
+    @unittest.skipUnless(find_spec("numpy"), "optional render extra")
+    def test_shaft_uses_each_local_axis(self):
+        import numpy as np
+
+        from gridforge.render import _placements
+
+        transform = dict(
+            Rotation=dict(X=0, Y=0, Z=0), Translation=dict(X=0, Y=0.125, Z=0), Scale=1
+        )
+        sdk = SimpleNamespace(
+            shafts={"mesh": (2, 0.5), "tip": (2, 1)},
+            wheel_meshes=set(),
+            block=lambda *args: [
+                (name, transform, (0, 0, 0), {}) for name in ("base", "mesh", "tip")
+            ],
+        )
+        parts = [
+            SimpleNamespace(
+                kind="Lift",
+                origin=np.array([5, 2, 3]),
+                hsv=(0, 0, 0),
+                rotation=np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]]),
+                extension=e,
+            )
+            for e in [0, 1.5]
+        ]
+        plan = SimpleNamespace(parts=parts, catalog={"Lift": {}}, progress={})
+        data = {
+            name: [("piece", np.array([[0, 0, 0], [0, height, 0]]), None)]
+            for name, height in (("base", 1.375), ("mesh", 1), ("tip", 1))
+        }
+        _, middle, tip = list(_placements([plan], sdk, data))
+        np.testing.assert_allclose(middle[-1][:, :3], [[5.75, 2, 3], [6.5, 2, 3]])
+        np.testing.assert_allclose(tip[-1][:, :3], [[6, 2, 3], [7.5, 2, 3]])
