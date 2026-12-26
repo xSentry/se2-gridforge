@@ -136,6 +136,7 @@ def run(args):
             sun=args.sun,
             lamps=not args.lamps_off,
             finish=args.finish,
+            network=args.network,
         )
     if command == "compare":
         from .comparison import compare
@@ -308,6 +309,11 @@ def main():
     )
     studio.add_argument("file", type=Path)
     studio.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
+    studio.add_argument(
+        "--network",
+        action="store_true",
+        help="isolate conveyor equipment, including broken runs",
+    )
     studio.add_argument("--root", help="show only this exact root")
     studio.add_argument("--output", required=True, type=Path, help="new directory")
     studio.add_argument("--width", type=int, default=960)
@@ -349,10 +355,11 @@ def main():
     )
     camera.add_argument(
         "--look",
+        action="append",
         type=float,
         nargs=6,
         metavar=("X", "Y", "Z", "TX", "TY", "TZ"),
-        help="perspective from eye to target in cell coordinates",
+        help="repeat for a perspective walkthrough, eye and target in cells",
     )
     query = commands.add_parser("query")
     query.add_argument("text", nargs="?", default="")

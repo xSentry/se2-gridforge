@@ -145,7 +145,7 @@ def _wheel_contacts(parts, copies, meshes, rotation, offset):
                 }
 
 
-def _placements(parts, sdk, mesh_data=None):
+def _placements(parts, sdk, mesh_data=None, selected=None):
     import numpy as np
 
     if mesh_data is None:
@@ -155,7 +155,8 @@ def _placements(parts, sdk, mesh_data=None):
         if plan.progress:
             raise ValueError("SDK renders require completed placements")
         for index, p in enumerate(plan.parts):
-            grouped[p.kind].append((plan, index, p))
+            if selected is None or index in selected[plan.name]:
+                grouped[p.kind].append((plan, index, p))
     for kind, copies in grouped.items():
         entry = parts[0].catalog[kind]
         try:
@@ -276,7 +277,19 @@ def _lamps(sdk, plans):
             )
 
 
-def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps, finish):
+def _studio(
+    ctx,
+    sdk,
+    plans,
+    cameras,
+    width,
+    resolution,
+    perspective,
+    sun,
+    lamps,
+    finish,
+    selected,
+):
     import moderngl as gl
     import numpy as np
     from PIL import Image
@@ -317,7 +330,7 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps, finish
     draws = []
     corners = []
     mesh_data = {}
-    for kind, path, slots, instances in _placements(plans, sdk, mesh_data):
+    for kind, path, slots, instances in _placements(plans, sdk, mesh_data, selected):
         if path not in meshes:
             meshes[path] = [
                 (
@@ -440,13 +453,13 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps, finish
     result = ctx.simple_framebuffer(size)
     ctx.blend_func = gl.ONE, gl.ONE
     ctx.depth_func = "<="
-    shader["perspective"].value = look is not None
-    for yaw, pitch in angles:
+    shader["perspective"].value = perspective
+    for camera in cameras:
         aspect = size[0] / size[1]
         matrix, eye = (
-            _perspective(look, aspect)
-            if look is not None
-            else _camera(points, yaw, pitch, aspect)
+            _perspective(camera, aspect)
+            if perspective
+            else _camera(points, *camera, aspect)
         )
         shader["camera"].write(matrix.T.astype("f4").tobytes())
         shader["eye"].value = tuple(eye)
@@ -510,6 +523,7 @@ def render(
     sun=(-32, 45),
     lamps=True,
     finish="studio",
+    network=False,
 ):
     if finish not in ("studio", "clay", "silhouette"):
         raise ValueError("Choose studio, clay or silhouette")
@@ -533,20 +547,42 @@ def render(
         plans = [p for p in plans if p.name == root]
         if not plans:
             raise ValueError(f"Unknown root {root!r}")
-    angles = DEFAULT_VIEWS if views is None else views
+    selected = None
+    if network:
+        from .logistics import logistics
+
+        flow = logistics(plans, sdk=location)
+        selected = {
+            r["root"]: {device["index"] for device in r["devices"]}
+            for r in flow["roots"]
+        }
+        if not any(selected.values()):
+            raise ValueError("No recognised conveyor equipment on selected roots")
+    cameras = DEFAULT_VIEWS if views is None else views
     if look is not None:
+        # Retain the Python API for one eye/target pair.
+        cameras = look if len(look) and isinstance(look[0], (list, tuple)) else [look]
         if (
-            views
-            or len(look) != 6
-            or any(not math.isfinite(x) or abs(x) > 2**31 for x in look)
-            or math.dist(look[:3], look[3:]) < 0.001
+            views is not None
+            or not 1 <= len(cameras) <= 32
+            or any(
+                not isinstance(row, (tuple, list))
+                or len(row) != 6
+                or any(
+                    type(x) not in (int, float)
+                    or not math.isfinite(x)
+                    or abs(x) > 2**31
+                    for x in row
+                )
+                or math.dist(row[:3], row[3:]) < 0.001
+                for row in cameras
+            )
         ):
             raise ValueError(
-                "Supply distinct finite eye and target cell positions without --view"
+                "Supply 1 to 32 distinct finite eye and target cell pairs without --view"
             )
-        angles = [(0, 0)]
-    if not 1 <= len(angles) <= 32 or any(
-        not math.isfinite(y) or not -90 <= p <= 90 for y, p in angles
+    elif not 1 <= len(cameras) <= 32 or any(
+        not math.isfinite(y) or not -90 <= p <= 90 for y, p in cameras
     ):
         raise ValueError("Use 1 to 32 finite views with elevation in [-90,90]")
     if not 240 <= width <= 3840 or resolution not in (256, 512, 1024, 2048):
@@ -564,11 +600,11 @@ def render(
         ) from error
     folder = Path(output)
     folder.mkdir(parents=True, exist_ok=False)
-    cols = math.ceil(math.sqrt(len(angles))) if len(angles) != 8 else 2
+    cols = math.ceil(math.sqrt(len(cameras))) if len(cameras) != 8 else 2
     w = min(540, width)
     h = w * 2 // 3
     board = Image.new(
-        "RGB", (w * cols, (h + 24) * math.ceil(len(angles) / cols)), "#111a24"
+        "RGB", (w * cols, (h + 24) * math.ceil(len(cameras) / cols)), "#111a24"
     )
     draw = ImageDraw.Draw(board)
     files = []
@@ -581,27 +617,33 @@ def render(
     try:
         for i, image in enumerate(
             _studio(
-                ctx, source, plans, angles, width, resolution, look, sun, lamps, finish
+                ctx,
+                source,
+                plans,
+                cameras,
+                width,
+                resolution,
+                look is not None,
+                sun,
+                lamps,
+                finish,
+                selected,
             )
         ):
             file = f"view-{i + 1:02}.png"
             image.save(folder / file, compress_level=2)
             x, y = i % cols * w, i // cols * (h + 24)
             board.paste(image.resize((w, h), Image.Resampling.LANCZOS), (x, y + 24))
-            yaw, pitch = angles[i]
-            label = (
-                "PERSPECTIVE"
-                if look
-                else f"{i + 1:02}    YAW {yaw:g}    ELEV {pitch:g}"
-            )
+            if look is not None:
+                label = f"{i + 1:02}    PERSPECTIVE"
+                files.append({"file": file, "look": cameras[i]})
+            else:
+                yaw, pitch = cameras[i]
+                label = f"{i + 1:02}    YAW {yaw:g}    ELEV {pitch:g}"
+                files.append({"file": file, "yaw": yaw, "elevation": pitch})
             if finish != "studio":
                 label += "    " + finish.upper()
             draw.text((x + 10, y + 5), label, fill="#70efce")
-            files.append(
-                {"file": file, "look": look}
-                if look
-                else {"file": file, "yaw": yaw, "elevation": pitch}
-            )
     except (
         moderngl.Error,
         RuntimeError,
@@ -647,6 +689,13 @@ def render(
             "silhouette": "SDK meshes, opaque unlit outline without decals",
         }[finish],
     }
+    if selected is not None:
+        report["parts"] = sum(map(len, selected.values()))
+        report["network"] = {
+            "rows": {name: sorted(rows) for name, rows in selected.items()},
+            "ok": flow["ok"],
+            "issues": flow["issues"],
+        }
     (folder / "render.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )

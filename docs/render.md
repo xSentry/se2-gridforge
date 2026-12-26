@@ -34,6 +34,19 @@ gridforge render local/plant.json --root PlantRover --width 1440 --output local/
 - `--look X Y Z TX TY TZ` places a perspective eye and target at cell centres in the shared frame. One metre spans four cells. Vertical field of view is 64 degrees. Try six cells above a standing point. Check door, service position, exit, cockpit and underside. Keep these coordinates fixed across revisions. The camera can pass through geometry. Check occupancy and routes separately.
 - `--root` selects one exact root after geometry validation. Omit it for interactions. Width defaults to 960 pixels, range 240–3840. `--texture 512` selects smaller mip levels for faster feedback. Default 1024, choices 256, 512, 1024, 2048. Reduce width and texture size for limited GPU memory.
 
+## Walk through the interior
+
+Use `--network` to hide the structure and show the actual conveyors and supported equipment in place. It works with `--root`, `--view` or `--look`. The output keeps the original plan hash and lists the source rows and diagnostic issues under `network`. Inspect the underside of a manifold as well as a top view. Use [the socket report](engineering.md#trace-supplies-before-adding-the-shell) to confirm every link. Draw the complete hull again to check clearances and access.
+
+Repeat `--look` up to 32 times in route order to render several perspectives with one mesh load. The Python `render` function accepts either a six-number `look` or a list of such rows. The sheet numbers the stops. Each `views` entry in `render.json` records the eye and target. Use a separate command for each door, light or wheel state.
+
+```powershell
+python examples/brindle.py local/yard.json --rack
+gridforge render local/yard.json --output local/yard-tour --look 12 6 -19 0 6 -12 --look 14 6 4 0 4 4 --look 7 6 11 2 4 10 --look 7 6 10 5 5 -12
+```
+
+Keep the eye inside a checked standing volume when testing a route. Include an approach, a glance through the doorway, the control at arm's length and the view back. Also look from a seated position under the canopy. Inspect a frame on each side of a bend. A camera can see around a corner where the player cannot fit.
+
 ## Separate shape from paint
 
 Use the same plan, root, pose and cameras for each pass. These commands use the Swift study above.

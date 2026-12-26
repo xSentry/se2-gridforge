@@ -121,6 +121,9 @@ class Design(unittest.TestCase):
         for args in [
             {"views": [(0, 91)]},
             {"look": [0] * 6},
+            {"look": [[0, 0, 1, 0, 0, 0], [1] * 6]},
+            {"look": [[0, 0, 1, 0, 0, 0]] * 33},
+            {"look": [[0, 0, 1, 0, 0, 0]], "views": [(0, 0)]},
             {"width": -1},
             {"root": "Other"},
             {"finish": "unknown"},
@@ -243,6 +246,76 @@ class Design(unittest.TestCase):
             self.assertNotEqual(im.getpixel((190, 140)), im.getpixel((1, 1)))
             self.assertEqual(im.getpixel((110, 60)), im.getpixel((1, 1)))
         self.assertTrue((self.output / "render.json").exists())
+
+    @unittest.skipUnless(
+        os.environ.get("GRIDFORGE_TEST_GL"), "optional offscreen GPU test"
+    )
+    def test_network_view_preserves_source_indices_and_failed_runs(self):
+        import numpy as np
+
+        self.sdk()
+        opts = {
+            "catalog": self.cat,
+            "sdk": self.base,
+            "width": 300,
+            "finish": "clay",
+            "network": True,
+        }
+        with self.assertRaisesRegex(ValueError, "No recognised"):
+            render(self.a, self.output, **opts)
+        folder = self.base / "GameData/Vanilla/Content/Blocks"
+        for path in folder.glob("Rib_*.def"):
+            (folder / path.name.replace("Rib", "CargoContainer")).write_bytes(
+                path.read_bytes()
+            )
+        self.cat.write_text(
+            json.dumps(
+                {
+                    "Rib": self.row,
+                    "CargoContainer": dict(
+                        self.row, source="Blocks/CargoContainer_Server.def"
+                    ),
+                }
+            )
+        )
+        layout = self.project(
+            "Store", [self.block, dict(self.block, z=3, kind="CargoContainer")]
+        )
+        points = [[0, 0, 0], [1, 0, 0], [0, 1, 0]]
+        vertices = np.hstack((points, np.tile([0, 0, -1, 0, 0], (3, 1)))).astype("f4")
+        with patch(
+            "gridforge.render._mesh",
+            return_value=[("Plate", vertices, np.arange(3, dtype="u4"))],
+        ):
+            report = render(layout, self.output, views=[(0, 0)], **opts)
+        self.assertEqual(report["parts"], 1)
+        self.assertEqual(list(report["network"]["rows"].values()), [[1]])
+        self.assertFalse(report["network"]["ok"])
+        self.assertEqual(report["network"]["issues"][0]["code"], "unserved")
+
+    @unittest.skipUnless(
+        os.environ.get("GRIDFORGE_TEST_GL"), "optional offscreen GPU test"
+    )
+    def test_walkthrough_matches_single_camera_and_reuses_geometry(self):
+        import numpy as np
+
+        self.sdk()
+        points = [[0, 0, 0], [1, 0, 0], [0, 1, 0]]
+        vertices = np.hstack((points, np.tile([0, 0, -1, 0, 0], (3, 1)))).astype("f4")
+        cameras = [[1, 1, -7, 1, 1, 1], [1, 1, -7, 1, 1, -12]]
+        opts = {"catalog": self.cat, "sdk": self.base, "width": 300, "finish": "clay"}
+        with patch(
+            "gridforge.render._mesh",
+            return_value=[("Plate", vertices, np.arange(3, dtype="u4"))],
+        ) as mesh:
+            result = render(self.a, self.output, look=cameras, **opts)
+            self.assertEqual(mesh.call_count, 1)
+            self.assertEqual([v["look"] for v in result["views"]], cameras)
+            first = (self.output / "view-01.png").read_bytes()
+            self.assertNotEqual(first, (self.output / "view-02.png").read_bytes())
+            single = self.base / "one"
+            render(self.a, single, look=cameras[0], **opts)
+            self.assertEqual(first, (single / "view-01.png").read_bytes())
 
     @unittest.skipUnless(
         os.environ.get("GRIDFORGE_TEST_GL"), "optional offscreen GPU test"
