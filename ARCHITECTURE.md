@@ -5,6 +5,7 @@
 | `tools/probes/Catalog.cs` | Native prefab definitions → local log | Read inclusive pivot bounds and mount group directions |
 | `src/gridforge/catalog.py` | Log plus Armors and Blocks server definitions → JSON | Join by prefab GUID and retain relative filenames |
 | `plan.py` | Catalogue and ordered placements → occupied cells | Rotate about pivots, reject overlaps, join face-adjacent boxes |
+| `bridge/`, `blueprint.py`, `blueprint_write.py` | Local archives ↔ native scenes | Isolate engine libraries, join composite identities, render full transforms, stage verified payloads |
 | `patterns.py` and `vehicle.py` | Plan and dimensions → more placements | Reuse the same checked placement path |
 | `comparison.py` | Plans → silhouettes and visible paint counts | Compare solid projections independently of the engineering verdict |
 | `systems.py` and `operations.py` | Local SDK and timed profiles → equipment, reserves and cardinal visibility | Resolve inherited ratings, debit stock and identify obstructions |

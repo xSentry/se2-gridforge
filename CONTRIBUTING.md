@@ -8,7 +8,7 @@ python -m unittest discover -s tests -v
 python -m pip wheel --no-deps . -w dist
 ```
 
-For a packaging change install the exact wheel in a new environment with `python -m pip install --no-index <wheel-path>` and run the tests from outside the checkout with `python -I -m unittest discover -s <absolute-tests-directory>`. Inspect the wheel with `python -m zipfile -l <wheel-path>`. Expect the Python package, Forge.cs and distribution metadata only.
+For a packaging change install the exact wheel in a new environment with `python -m pip install --no-index <wheel-path>` and run the tests from outside the checkout with `python -I -m unittest discover -s <absolute-tests-directory>`. Inspect the wheel with `python -m zipfile -l <wheel-path>`. Expect the Python package, Forge.cs, bridge source and project, and distribution metadata only.
 
 For native changes follow [the retail workflow](docs/native.md). Include the engine build, commands, observed behaviour, negative case and untested paths in the change record. Use synthetic fixtures and short sanitized observations. Avoid raw logs, local catalogues, screenshots, game code, binaries and project-specific content.
 

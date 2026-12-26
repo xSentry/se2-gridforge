@@ -31,7 +31,9 @@ Show me the approach and interior before delivering the finished
 structures into the mod. Preserve the existing encounter and save logic.
 ```
 
-GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod. Native SE2 blueprint files [aren't supported yet](docs/blueprints.md).
+GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod.
+
+You can also [import and render an existing SE2 blueprint offline](docs/blueprints.md). The experimental bridge stages paint edits and simple structural grids in new folders. In-game loading is unverified.
 
 ## Built with GridForge
 

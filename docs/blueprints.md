@@ -1,6 +1,43 @@
-# Blueprint exchange feasibility
+# Offline SE2 blueprints
 
-**Offline result.** The installed libraries can read, edit and rewrite existing native blueprint payloads in a standalone .NET process. GridForge still ships no blueprint importer or writer. Creating a new blueprint from a plan and pasting it in SE2 remain unverified.
+Use the installed CLI on Windows with PowerShell 7, a trusted SE2 installation, the matching .NET desktop SDK and a local catalogue. The bridge compiles a private helper in a temporary directory. It never starts SE2 or downloads definitions. Use only trusted inputs. Native deserialization runs with your account's permissions. Keep native copies, metadata and renders private.
+
+## Import and inspect
+
+Set `$game` to the installation root containing Game2, `$folder` to one blueprint directory and `$sdk` to the Mod SDK root. Set `GRIDFORGE_CATALOG` to the matching snapshot for the render and plan commands. Use new output paths.
+
+```powershell
+gridforge blueprint list
+gridforge blueprint list $workshopDirectory
+gridforge blueprint catalog --game $game
+gridforge blueprint import $folder --game $game --output local/ship
+gridforge render local/ship/blueprint.json --sdk $sdk --output local/views
+gridforge render local/ship/blueprint.json --sdk $sdk --align 0 7 --output local/seat
+```
+
+Default discovery covers local libraries and Steam UGC caches in both roaming profiles. Use a Workshop content directory for other downloads. Check copies separately if the counts disagree. The importer accepts either a binary grid with its snapshot or a legacy grid.json. It rejects ambiguous folders. The output includes the original payloads in `native/` and an editable `blueprint.json`. Its report includes declared and observed counts, pose frequencies, unresolved identities and conversion issues.
+
+Each grid has a world transform. Each block has a local pivot in metres (`p`), XYZW quaternion (`q`), `hsv` with alpha, original packed colour, construction progress and composite ID. Cardinal blocks with known bounds also have a GridForge pose and minimum cell. Rendering uses the original transforms and HSV values directly. Use `--align GRID BLOCK` with zero-based indices to frame a cockpit upright. Compare the sheet against the original icon. Motion, light state, detailed materials and incomplete construction are approximate. Unknown blocks appear as magenta diamonds at their pivots, which may be occluded.
+
+## Catalogue and version handling
+
+Repeat `--game` to select the oldest supplied build at least as recent as the metadata. Without metadata, select the intended installation explicitly. Each import checks the standalone cache identity against the simulation DLL, server definitions, version and available Steam build ID. It rechecks the identity before finishing. A trusted external same-build snapshot can be passed via `--catalog` before `blueprint`. Its provenance is weaker than a matching cache. `--preview` allows a different catalogue build for viewing when the indexed prefab identities still match. This cannot establish unchanged bounds.
+
+`blueprint catalog` reports changed catalogue entries and server files outside the catalogue. Those include subparts. A server file alone does not establish a placeable block. If an unknown ID has candidate server files, verify the bounds with a matching [completed probe](native.md) and reimport. If no source matches, retain the native payload and look for the original version or mod. Do not assign another block by similarity. An offline run cannot refresh engine-only bounds without an existing extraction. The regular setup path can refresh them only when a game launch is allowed.
+
+## Convert or stage a local copy
+
+```powershell
+gridforge blueprint plan local/ship/blueprint.json --output local/geometry.json
+gridforge blueprint export local/ship/edited.json --game $game --name Repaint --sdk $sdk --output local/repaint
+gridforge blueprint create local/structure.json --game $game --template local/ship/blueprint.json --sdk $sdk --output local/structure
+```
+
+- **Plan** projects one grid into schema 1 with the nearest preset in RGB space. It drops equipment state. It refuses unknown blocks, non-cardinal poses, fractional cell pivots and overlapping boxes. Keep the native import as the reference. Validate a converted plan before using it.
+- **Export** requires a binary import. Copy blueprint.json to edited.json beside it. Change only block `hsv` arrays, for example `[0.55, 0.7, 0.9, 1]`. The packed value records the original. Other grid edits fail. The bridge reopens the hashed original, applies changes to native builders and copies its snapshot. With no changes it copies both payloads byte for byte. The original owner or equipment data may still exist in the grid. Never redistribute these files automatically.
+- **Create** builds one complete, connected structural grid from a plan. The template supplies component schemas for the grid and every requested block kind. No template entities are copied. Complex equipment, absent schemas and subgrids are unsupported. The bridge writes a reduced snapshot and fresh local metadata without Workshop links. It omits unverified PCU values. Both writers accept an optional `--sdk` to render a private thumbnail.
+
+Both writers require matching versions and a new staging directory. A separate process rereads the output and compares grid transforms, motion, block IDs, poses, positions, paint and progress. This cannot prove that the game will accept the container. Neither command installs it in your library.
 
 ## Offline experiment
 
@@ -31,4 +68,4 @@ A minimal local script calling `CountBlocks(EntityBundle)` and `ValidateBundle(E
 | Equipment | Declared loads, access points and checks | Actual charge, terminal settings, inventories, hotbars and scripts |
 | Identity | Local authoring names | World entity identifiers, ownership, factions and player data must stay local |
 
-The next experiment should use an owned disposable fixture with a rotated asymmetric block. Verify the transform-to-pivot conversion, create a matching snapshot and fresh container metadata, then test library discovery and paste on the same build through an authorized channel. Compare root and block counts, signed pivots, poses, colours and progress. Include unknown-prefab, damaged and disconnected cases. Reject unsupported state with a loss report. Do not silently flatten subgrids or write into a player's blueprint library. Keep [distribution review](distribution.md) separate from technical feasibility.
+The next native experiment should test discovery and paste of an owned disposable fixture through an authorized channel on the same build. Check a rotated asymmetric block, paint, incomplete progress and equipment state. Keep [distribution review](distribution.md) separate from technical feasibility.

@@ -2,7 +2,11 @@
 
 ## Offline checks
 
-A private [blueprint experiment](blueprints.md) read and rewrote 22 distinct binary grid and snapshot pairs using installed libraries. Each passed a reversible paint edit offline. One legacy JSON grid also converted to binary. No new library entry, in-game paste or independent review was tested.
+The [blueprint bridge](blueprints.md) imported 22 distinct binary pairs and one legacy JSON grid across retail 4.1.1.97 and Playtest 4.2.0.1565. It rendered four views of each with local SDK meshes. These 59 grids contained 112,171 blocks across all 24 cardinal poses and 32 packed colours. The Playtest preview used retail catalogue bounds. Review of the overview and selected views found matching major features and paint regions on a fighter. A geometry-only conversion of that fighter passed placement but reported unserved conveyor equipment. No live transfer was tested.
+
+An offline cross-check applied the source quaternion directly to eight catalogue corners and the forward and up vectors for 112,142 placements. All three comparisons agreed with the imported pose and minimum cell. Maximum corner-derived minimum error was below 0.000005 cell. This uses the same catalogue bounds and cannot establish their physical accuracy.
+
+Five absent composite IDs affected 27 placements. Two legacy seats had fractional cell pivots. Six incomplete blocks were drawn with finished meshes. A paint edit on a design with an unidentified cockpit retained its geometry and identifier on reread. A fresh two-block grid with a rotated slope passed binary reread, reimport and visual inspection. No library entry, in-game paste or independent review was tested.
 
 The standalone tests cover separate Steam libraries, catalogue invalidation, a game update during extraction, local Git fast-forwards, preserved edits, project registration and a private Windows launcher. The catalogue-only path shares the native batch's guards. These offline tests simulate extraction and do not establish a fresh in-game run.
 

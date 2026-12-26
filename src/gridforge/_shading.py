@@ -54,6 +54,10 @@ float visibility(vec3 normal) {
 }
 
 void main() {
+    if (tint.r < 0.) {
+        color=vec4(1.,0.,.85,1.);
+        return;
+    }
     if (finish==2) {
         color=vec4(.9,.93,.96,1.);
         return;

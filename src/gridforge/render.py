@@ -159,6 +159,23 @@ def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
             if selected is None or index in selected[plan.name]:
                 grouped[p.kind].append((plan, index, p))
     for kind, copies in grouped.items():
+        if kind is None:
+            from .blueprint import markers
+
+            sdk.notes.add(
+                f"{len(copies)} unknown block pivots marked with magenta diamonds"
+            )
+            mesh_data[None] = markers()
+            yield (
+                "Missing",
+                None,
+                {},
+                np.array(
+                    [[*p.origin, -1, 0, 1, *np.eye(3).flat] for _, _, p in copies],
+                    dtype="f4",
+                ),
+            )
+            continue
         entry = parts[0].catalog[kind]
         try:
             models = list(sdk.block(kind, entry))
@@ -203,7 +220,7 @@ def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
             for path, _, rot, offset in pieces:
                 glazing.add(copies, mesh_data[path], rot, offset + correction)
         for path, slots, rot, offset in pieces:
-            if path in sdk.wheel_meshes:
+            if path in sdk.wheel_meshes and not hasattr(copies[0][2], "rotation"):
                 sdk.wheel_contacts.extend(
                     _wheel_contacts(
                         parts, copies, mesh_data[path], rot, offset + correction
@@ -211,13 +228,17 @@ def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
                 )
             instances = []
             for _, _, p in copies:
-                axes = BY_DIRECTION[p.forward, p.up]
-                pose = np.array([np.eye(3)[abs(d) - 1] * np.sign(d) for d in axes])
-                origin = np.array(p.pivot) * 0.25 + pose @ (offset + correction)
+                if hasattr(p, "rotation"):
+                    pose, base, hsv = p.rotation, p.origin, p.hsv
+                else:
+                    axes = BY_DIRECTION[p.forward, p.up]
+                    pose = np.array([np.eye(3)[abs(d) - 1] * np.sign(d) for d in axes])
+                    base, hsv = np.array(p.pivot) * 0.25, PAINT[p.paint]
+                origin = base + pose @ (offset + correction)
                 instances.append(
                     [
                         *origin,
-                        *colorsys.hsv_to_rgb(*PAINT[p.paint]),
+                        *colorsys.hsv_to_rgb(*hsv),
                         *(pose @ rot).T.flat,
                     ]
                 )
@@ -554,6 +575,7 @@ def render(
     lamps=True,
     finish="studio",
     network=False,
+    align=None,
 ):
     if finish not in ("studio", "clay", "silhouette"):
         raise ValueError("Choose studio, clay or silhouette")
@@ -571,8 +593,24 @@ def render(
         geometry_only=finish != "studio",
     )
     source_hash = sha256(Path(path).read_bytes()).hexdigest()
-    name, plans, _ = parse(read(path), catalog)
-    validate_roots(plans)
+    data = read(path)
+    native = isinstance(data, dict) and data.get("format") == "gridforge-blueprint-1"
+    if native:
+        from .blueprint import scene
+
+        if network:
+            raise ValueError("Network checks require an occupancy plan")
+        lamps = False
+        name, plans = "Blueprint", scene(data, catalog, align)
+        source.notes.add(
+            "Native transforms with completed meshes. Equipment state and lamps are not simulated."
+        )
+        source.notes.add(data["report"]["catalogue"])
+    else:
+        if align is not None:
+            raise ValueError("--align requires a native blueprint")
+        name, plans, _ = parse(data, catalog)
+        validate_roots(plans)
     if root is not None:
         plans = [p for p in plans if p.name == root]
         if not plans:
@@ -638,7 +676,7 @@ def render(
     )
     draw = ImageDraw.Draw(board)
     files = []
-    pane_check = None if network else Glazing(plans)
+    pane_check = None if network or native else Glazing(plans)
     try:
         ctx = moderngl.create_standalone_context()
     except Exception as error:
@@ -707,6 +745,7 @@ def render(
         "catalog": fingerprint(plans[0].catalog),
         "build": plans[0].catalog.build,
         "source_sha256": source_hash,
+        **({"align": align} if native else {}),
         "width": width,
         "finish": finish,
         "texture_limit": resolution if finish == "studio" else None,

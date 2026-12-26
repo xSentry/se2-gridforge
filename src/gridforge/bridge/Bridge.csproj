@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<TargetFramework Condition="'$(Playtest)' != 'true'">net9.0-windows</TargetFramework>
+<TargetFramework Condition="'$(Playtest)' == 'true'">net10.0-windows</TargetFramework>
+<UseWPF>true</UseWPF>
+<OutputType>Exe</OutputType>
+<ImplicitUsings>enable</ImplicitUsings>
+</PropertyGroup>
+<ItemGroup>
+<Reference Include="$(GameDir)\VRage.Physics.dll;$(GameDir)\VRage.Library.dll;$(GameDir)\VRage.Core.Game.dll;$(GameDir)\VRage.DCS.dll;$(GameDir)\VRage.Core.dll;$(GameDir)\Game2.Simulation.dll" Private="false"/>
+</ItemGroup>
+</Project>

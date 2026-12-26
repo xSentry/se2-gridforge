@@ -16,4 +16,4 @@ render = ["assimp-py>=1.1,<2", "numpy>=1.26,<3", "moderngl>=5.12,<6", "Pillow>=1
 gridforge = "gridforge.cli:main"
 
 [tool.setuptools.package-data]
-gridforge = ["runtime/Forge.cs"]
+gridforge = ["runtime/Forge.cs", "bridge/Bridge.csproj", "bridge/Program.cs"]

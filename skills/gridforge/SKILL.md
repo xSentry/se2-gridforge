@@ -9,7 +9,7 @@ Work from the consuming mod root. Read its project instructions and identify exi
 
 If the wrapper is absent, use the project's installed `gridforge` command with `GRIDFORGE_CATALOG` or `--catalog <file>` before the command. In a checkout next to the mod, setup is `python ..\se2-gridforge\tools\setup_agent.py . --live --catalog <absolute-path> --sdk <sdk-root>` from the mod root. Use a matching, authorized local catalogue. If none exists, explain the missing input and use only synthetic tests. Never manufacture GUIDs or infer dimensions from names.
 
-Treat an offline blueprint request as an editable GridForge plan unless the user specifically requires a native file. No SE2 blueprint importer or writer is available. The tool produces occupied-volume drawings, optional local SDK renders, diagnostics and C# builders. The host owns NPCs, objectives, identity, placement and reload behavior.
+For existing SE2 blueprints use `gridforge blueprint list`, `blueprint catalog --game <root>` and `blueprint import <folder> --game <root> --output <new>`. Render the resulting blueprint.json directly for native colours and transforms. Compare the saved icon, read the report and inspect unknown pivots. Keep the native directory private and intact. For offline-only requests use the installed CLI directly and avoid setup that may start SE2. See docs/blueprints.md for preview restrictions, approximate plan conversion and experimental export. Never install a staged output automatically or claim in-game verification from a file round trip.
 
 ## Start with the player's route
 

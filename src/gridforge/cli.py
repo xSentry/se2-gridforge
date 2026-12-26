@@ -18,6 +18,10 @@ def write(path, value):
 
 def run(args):
     command = args.command
+    if command == "blueprint":
+        from .blueprint import run_blueprint
+
+        return run_blueprint(args)
     if command == "inspect":
         from .review import inspect_project
 
@@ -155,6 +159,7 @@ def run(args):
             views=args.view,
             width=args.width,
             resolution=args.texture,
+            align=args.align,
             look=args.look,
             steer=args.steer,
             compression=args.compression,
@@ -269,6 +274,29 @@ def main():
     parser = argparse.ArgumentParser(prog="gridforge")
     parser.add_argument("--catalog", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
+    bp = commands.add_parser("blueprint", help="offline native SE2 blueprint tools")
+    actions = bp.add_subparsers(dest="action", required=True)
+    listing = actions.add_parser("list")
+    listing.add_argument("folders", type=Path, nargs="*")
+    actions.add_parser("catalog").add_argument("--game", type=Path, required=True)
+    for action in ("import", "plan", "export", "create"):
+        sub = actions.add_parser(action)
+        sub.add_argument("file", type=Path)
+        sub.add_argument("--output", type=Path, required=True)
+        if action != "plan":
+            sub.add_argument("--game", type=Path, action="append", required=True)
+        if action in ("create", "export"):
+            sub.add_argument("--sdk", type=Path, help="render a private thumbnail")
+        if action == "import":
+            sub.add_argument(
+                "--preview",
+                action="store_true",
+                help="allow different catalogue build for viewing only",
+            )
+        if action == "create":
+            sub.add_argument("--template", type=Path, required=True)
+        if action == "export":
+            sub.add_argument("--name", required=True)
     commands.add_parser("schema", help="emit the JSON project schema")
     commands.add_parser("poses", help="list supported rotations and paints")
     probe = commands.add_parser(
@@ -375,6 +403,13 @@ def main():
     )
     studio.add_argument("file", type=Path)
     studio.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
+    studio.add_argument(
+        "--align",
+        type=int,
+        nargs=2,
+        metavar=("GRID", "BLOCK"),
+        help="align blueprint camera to a zero-based block",
+    )
     studio.add_argument(
         "--network",
         action="store_true",
