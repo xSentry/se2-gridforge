@@ -1,5 +1,27 @@
 # Extraction record
 
+## Connected designs with the 4.1.1.97 catalogue
+
+The [supply check](engineering.md#trace-supplies-before-adding-the-shell) exposed breaks in several earlier designs. A structural attachment can leave opposing conveyor ports mismatched or a machine isolated. Earlier evidence below applies to the tested revisions only. No live trial followed these changes.
+
+Separate designers iterated on the exterior, the player route and the service layout. The selected revisions went through another inspection with the SDK socket graph and isolated network renders. The models, images, catalogue and compiler logs stay private. The numbers below count internal joints, excluding the gap between paired grids.
+
+| Study | Parts | Network blocks / joints | Offline observations |
+| --- | ---: | ---: | --- |
+| Haven freight base | 1,561 | 64 / 65 | A buried main feeds three stores, retail, fabrication and the roof gas plant. Four supported return routes and 20 clearances passed. Removing a tank collar, retail riser or intake elbow broke the corresponding paths. |
+| Brindle yard tug | 439 | 8 / 7 | A small branch climbs from storage to the cab. The connector keeps its 1.5 m cargo path. At 14 t and 5 m/s the estimated stop was 2.32 m at 0.55 friction. At 0.1 it rose to 12.74 m. Four lamps and four trim blocks rely on possible contact. |
+| Sounder survey ship | 1,290 | 49 / 48 | Aft storage feeds two underfloor branches. At 2,600 t in vacuum from 5 m/s, estimated worst stop was 37.95 m. Rolling the aft store broke both side ports. Two extinguishers rely on possible window mounts. |
+| Puffin crew launch | 1,368 | 2 / 1 | The nose connector feeds storage directly. At 65 t and 5 m/s in vacuum, worst stop was 9.85 m. Two batteries offline caused a deficit. |
+| Iris first-aid post | 328 | 9 / 8 | Both tanks and the survival kit trace to the ice converter. Rotating the cargo container kept the same occupancy and broke the port match. Service above the roof assumes EVA access. |
+
+Brindle approached Haven over 17 m and Puffin approached Sounder over 12 m. Both straight sweeps passed at contact and at a 25 cm hold. Shifting either visitor 25 cm sideways failed alignment. The occupied yard needed a revised stop in front of the moved trade terminal. Its 80 m walk from the cab and back passed. The driver needs help reversing and the pilot loses the mating face below the sill on final approach.
+
+An independent audit of Haven matched installed server components, inventory limits and recipe lists. The smelter can turn 140 iron ore into four steel plates for one heavy-duty plate at the assembler. The gas generator needs ice. Losing it cut all three hydrogen tank feeds and the survival kit supply. There is no oxygen buffer. Simultaneous modeled demand including one suit was 4,865 SDK rate units. Rated solar plus wind fell short by 1,465. One full battery covered the calm-night scenario. This budget assumes the stated loads and availability.
+
+The revised Marmot connects 15 devices. With conversion active and 500 auxiliary units the 1,600 supply leaves 120 in reserve. The revised Meridian connects five devices. Ten lights depend on possible contacts, and upper gallery access is unresolved. The four courier studies and 24 seeded industrial cases passed the supply, route and mount checks. Unfinished silhouette alternatives are drafts.
+
+GridForge compiled the two paired exports, Iris, Marmot and Meridian offline with the installed retail compiler. The catalogue, threshold, builder, spawn and reload compilation cases passed with zero launches. All renders used GridForge. Shading, glazing, procedural armor, animation poses and light limits remain approximate. No native lock, walking, transfer, manufacturing, refill, switching, flight or driving was observed. Mass, friction, resource rates and braking are scenario assumptions.
+
 ## Contour studies with the 4.1.1.97 catalogue
 
 Three fresh agents each compared three arrangements and built a new design. The lead reviewed successive SDK renders. Agents also reviewed one another's work before the last edits. All images came from GridForge. The private gallery pairs the first full build and the selected revision at eight angles in [three finishes](render.md#separate-shape-from-paint). Each camera fits its subject independently. The final generators reproduced the plans byte for byte. The inspection reports and paired render sets matched the corresponding plan hashes.

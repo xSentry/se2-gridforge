@@ -9,7 +9,7 @@
 
 Give a coding agent a building brief. GridForge lets it compare silhouettes, render **Space Engineers 2** blocks from the local Mod SDK, inspect a cutaway and revise the design **without launching the game**. The same tools work from Python or the command line.
 
-[Design guide and Workshop studies](docs/design.md) · [Set up the optional SDK renderer](docs/render.md) · [Check flight and driving](docs/mobility.md)
+[Design guide and Workshop studies](docs/design.md) · [Set up the optional SDK renderer](docs/render.md) · [Check flight and driving](docs/mobility.md) · [Trace supplies and test docking](docs/engineering.md#trace-supplies-before-adding-the-shell)
 
 [Agent setup](#work-with-an-agent) · [First project](#build-your-first-project) · [Mod integration](docs/integration.md) · [Verification](docs/evidence.md) · [Roadmap](ROADMAP.md)
 
@@ -19,11 +19,12 @@ Give a coding agent a building brief. GridForge lets it compare silhouettes, ren
 
 ```powershell
 $catalog = Read-Host 'Full path to catalog.json'
-python ..\se2-gridforge\tools\setup_agent.py . --catalog $catalog
+$sdk = Read-Host 'Full path to the matching Mod SDK'
+python ..\se2-gridforge\tools\setup_agent.py . --catalog $catalog --sdk $sdk
 .\.gridforge\gridforge.cmd query SlidingDoor
 ```
 
-For textured renders, install the [render extra](docs/render.md) and pass `--sdk` to setup using that environment. The standard setup includes silhouette comparison, the design guide and occupied-volume previews.
+The SDK is required for conveyor checks, including validation and export of plans with logistics devices. Geometry-only drafts and previews can omit it. For textured renders, install the [render extra](docs/render.md) in the environment used for setup. The standard setup includes silhouette comparison, the design guide and occupied-volume previews.
 
 **2. Open the mod folder in your coding agent.** Start a fresh session so agents with project skill discovery can find GridForge. The first line below also works for agents that need an explicit file path. [Setup details and troubleshooting](docs/integration.md#agent-setup)
 
@@ -32,7 +33,9 @@ Read .agents/skills/gridforge/SKILL.md and use GridForge from the mod root.
 Build a freight checkpoint with a public loading bay, a restricted control
 room and a parked utility vehicle. Keep the vehicle clear of the entrance.
 Compare three distinct silhouettes with the same payload and routes.
-Check the truck with the wheels turned both ways under compression.
+Trace every connector, machine and refill point to storage or gas supply.
+Inspect the network alone and break a branch in a copy. Check the truck
+with the wheels turned both ways under compression.
 Run a loaded drive estimate and repeat with low traction.
 Develop the strongest one and explain its trade-off. Show the approach
 at eye height and the weakest view before and after revision. Use the SDK
@@ -68,6 +71,7 @@ The editable blueprint is **GridForge JSON**. Your agent can also write Python l
 
 | I want to… | Start here |
 | --- | --- |
+| Verify cargo, gas and production lines | [Brindle with receiving stand](examples/brindle.py) and [conveyor and berth checks](docs/engineering.md) |
 | Build a ship, rover or station | [Design studies](docs/design.md#run-the-studies), [Dart rescue cutter](examples/dart.py), [Marmot tender](examples/marmot.py), [Meridian exchange](examples/beacon.py) |
 | Estimate loaded braking, thrust, traction and power | [Offline mobility checks](docs/mobility.md) and [wheel and door poses](docs/render.md#inspect-a-change-of-state) |
 | Find steps and gaps in the actual mesh before painting | [Outline and clay views](docs/render.md#separate-shape-from-paint) and [contour exercises](docs/design.md#remove-unintended-steps) |
@@ -101,7 +105,9 @@ Generate the site shown above. Choose a fresh output filename for each design. K
 
 ```powershell
 $env:GRIDFORGE_CATALOG = (Resolve-Path local/catalog.json).Path
+$env:GRIDFORGE_SDK = Read-Host 'Full path to the matching Mod SDK'
 gridforge generate Plant local/plant.json --seed 23
+gridforge logistics local/plant.json
 gridforge inspect local/plant.json --mounts --isolated --output local/views --cut 14
 ```
 

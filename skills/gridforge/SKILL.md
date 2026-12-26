@@ -17,6 +17,14 @@ Identify approach direction, gate, work position, maintenance side and exit. Res
 
 Run `gridforge poses` and `gridforge schema`. Use `gridforge query <substring> --face Up` for exact keys, including trailing spaces. Compare versions with `gridforge diff old.json new.json`. Check the active environment and tool version if commands are missing.
 
+## Route the equipment before closing the hull
+
+Read the supply and berth sections in `docs/engineering.md` (under `.gridforge/` in managed projects). Every functional placement needs a job. Sketch the real chain from intake through storage, processing and output to collection. Confirm a recipe, feed, compatible inventory, accessible use faces, power and the return trip. Include ice, O2/H2 production, tanks and every refill point where relevant. Leave a repair side and reserve the turns and risers before shaping the skin. Use structural detail for decoration.
+
+Run `gridforge logistics local/layout.json` and trace **every** expected device by original row to cargo and each gas consumer to its generator. Inspect `large_path` for bulky goods. Missing coverage is unresolved. Use `gridforge render local/layout.json --network --output local/lines` and open the result. Mesh contact, paint and decorative pipes cannot establish flow. Rotate a bin or break a riser in a copy and require a failure. Resolve all failed branches before delivery. Record the SDK, inputs to supply, assumptions about electricity and outstanding live transfer or production tests.
+
+For docking, design a real visitor and a host. Check the empty lane, contact and holding poses, and the occupied pedestrian route. Run `gridforge dock local/transfer.json --host Store 0 --visitor Brindle 0 --gap 0 --travel 52` with the actual names, row indices and cell distances. Shift the visitor sideways one cell in a copy and expect failure. Review the coupling from the seat and the loading side. Use `examples/brindle.py` with `--rack` as a small example.
+
 ## Design and critique in passes
 
 Read `.gridforge/docs/design.md` and `.gridforge/docs/render.md` in a managed project or `docs/design.md` and `docs/render.md` in the checkout. For a new design, translate the brief and references into an identifiable unpainted silhouette, a structural rule, the largest deliberate gap and the first place the player should look. Name the worst viewing angle. Keep the payload, clearances and player task fixed.
@@ -30,6 +38,8 @@ With the optional renderer configured, use three passes on the same plan. Open t
 1. Run `gridforge render local/winner.json --finish silhouette --view 0 90 --view 90 0 --view 0 0 --view 145 -14 --output local/outline-01`. Trace the outer edge, including the space between masses. If a rounded ship still looks like three rails, stagger their ends and sweep the connections. If a car reads as a rectangle, pull the sill inside the wheel arches. Preserve straight runs that explain the task.
 2. Run `gridforge render local/winner.json --finish clay --view 35 14 --view 145 -14 --output local/clay-01`. Trace a continuous plane across a change of width **and** height. Correct teeth, slits and reversed slopes in one short sample before mirroring. Repeat the weakest view after the edit. Glass is opaque in both shape passes.
 3. Run `gridforge render local/winner.json --output local/mesh-01`. Open the eight studio views and `render.json`. Use `--root` for a small vehicle, then include its surroundings. Repeat `--view 35 22 --view 145 22` for matched comparisons and `--look 0 4 36 0 3 23` with actual eye and target cells for the player approach, work and exit.
+
+For large and small builds, follow “Design the skin around the machinery” in the design guide. Taper both width and height at distinct stations. Resolve a curved shoulder, a recessed structural band and a small functional joint before repeating a treatment. Vary real surfaces by function. Keep the hatch accent distinct. For interiors plan a shift from entrance to storage, work surface, rest and exit. Use furniture, task lighting and a purposeful view through glass, with an aisle past every chair. Repeat `--look` for a numbered tour through arrival, operating position, maintenance side and exit. Check the doors shut, lights off and the route in reverse.
 
 ### Review the result
 

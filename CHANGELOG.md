@@ -2,6 +2,8 @@
 
 ## Unreleased · 0.1.0.dev1
 
+- Added [conveyor and docking checks](docs/engineering.md), isolated network renders, numbered player tours and [Brindle](examples/brindle.py). Revised Marmot, Meridian and the industrial generator to route real supplies. Review any stored placement indices. Existing designs with logistics blocks now need a matching SDK and a connected network to validate or export. Render dependencies remain optional.
+
 - Added [outline and clay finishes](docs/render.md#separate-shape-from-paint) for inspecting SDK geometry without paint. The [agent workflow](docs/design.md#remove-unintended-steps) now checks the same contour in plan, elevation and a low reverse view before the studio pass.
 
 - Added [Dart, Marmot and Meridian](docs/design.md#run-the-studies), a critique workflow and SDK-based [mobility checks](docs/mobility.md). Added local lighting, layered glazing, armor tile sets, sliding door positions, corrected wheel attachments and tyre contact diagnostics to the offline renderer. Refresh managed projects with the original setup flags to install the new guidance and examples.
