@@ -40,6 +40,7 @@ uniform bool glass, decal, perspective;
 uniform vec4 lamp[32], beam[32];
 uniform int lightCount;
 uniform int lens;
+uniform int finish;
 uniform float fresnel;
 out vec4 color;
 
@@ -53,11 +54,22 @@ float visibility(vec3 normal) {
 }
 
 void main() {
+    if (finish==2) {
+        color=vec4(.9,.93,.96,1.);
+        return;
+    }
+    vec3 view = normalize(perspective ? eye-world : eye);
+    vec3 normal = normalize(nrm);
+    if (finish==1) {
+        if (dot(normal,view)<0.) normal=-normal;
+        float diffuse = max(dot(normal,light),0.)*visibility(normal);
+        float fill = .38+.13*normal.y+.07*max(dot(normal,view),0.);
+        color = vec4(vec3(fill+.42*diffuse),1.);
+        return;
+    }
     vec4 base = texture(cm,tex);
     vec4 detail = texture(nr,tex);
     vec4 mask = texture(extra,tex);
-    vec3 view = normalize(perspective ? eye-world : eye);
-    vec3 normal = normalize(nrm);
     // Build the tangent frame from the actual UV chart, including mirrored islands.
     vec3 a = cross(dFdy(world),normal), b = cross(normal,dFdx(world));
     vec3 t = a*dFdx(tex.x) + b*dFdy(tex.x);

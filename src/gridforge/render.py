@@ -276,7 +276,7 @@ def _lamps(sdk, plans):
             )
 
 
-def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
+def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps, finish):
     import moderngl as gl
     import numpy as np
     from PIL import Image
@@ -284,6 +284,7 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
     from ._shading import CONTACT, DEPTH, QUAD, SURFACE, VERTEX
 
     shader = ctx.program(vertex_shader=VERTEX, fragment_shader=SURFACE)
+    shader["finish"].value = {"studio": 0, "clay": 1, "silhouette": 2}[finish]
     depth = ctx.program(vertex_shader=VERTEX, fragment_shader=DEPTH)
     maps = {}
 
@@ -303,6 +304,15 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
             maps[key] = tex
         return maps[key]
 
+    channels = (
+        (
+            ("ColorMetalTexture", (135, 135, 135, 80)),
+            ("NormalRoughnessTexture", (128, 128, 255, 140)),
+            ("ExtensionsTexture", (255, 0, 0, 255)),
+        )
+        if finish == "studio"
+        else ()
+    )
     meshes = {}
     draws = []
     corners = []
@@ -321,13 +331,9 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
         inst = ctx.buffer(instances)
         for name, vertices, indices, box in meshes[path]:
             key = slots if isinstance(slots, str) else slots.get(name)
-            material = sdk.materials.get(key, {})
+            material = sdk.materials.get(key, {}) if finish == "studio" else {}
             textures = []
-            for channel, default in (
-                ("ColorMetalTexture", (135, 135, 135, 80)),
-                ("NormalRoughnessTexture", (128, 128, 255, 140)),
-                ("ExtensionsTexture", (255, 0, 0, 255)),
-            ):
+            for channel, default in channels:
                 if isinstance(slots, str):
                     textures.append(texture((key, channel), default))
                     continue
@@ -353,7 +359,7 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
                 ],
                 indices,
             )
-            glass = (
+            glass = finish == "studio" and (
                 "FresnelTightness" in material
                 or "glass" in name.lower()
                 or "transparent" in name.lower()
@@ -367,7 +373,9 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
                     shadow,
                     textures,
                     len(instances),
-                    sdk.armor_period(key) if isinstance(slots, str) else (0, 0),
+                    sdk.armor_period(key)
+                    if finish == "studio" and isinstance(slots, str)
+                    else (0, 0),
                     material.get("FresnelTightness", 1.0),
                     kind in sdk.emitters
                     and name in ("EmissiveWhite", "EmissiveColorable"),
@@ -405,7 +413,7 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
     ctx.polygon_offset = (1.5, 1)
     depth["camera"].write(light.T.astype("f4").tobytes())
     for glass, decal, _, vao, _, count, *_ in draws:
-        if not glass and not decal:
+        if finish != "silhouette" and not glass and not decal:
             vao.render(instances=count)
     ctx.polygon_offset = (0, 0)
     shader["lightCamera"].write(light.T.astype("f4").tobytes())
@@ -449,7 +457,7 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
 
         def draw_group(transparent):
             for glass, decal, vao, _, textures, count, period, fresnel, lens in draws:
-                if glass != transparent:
+                if glass != transparent or (decal and finish != "studio"):
                     continue
                 shader["glass"].value = glass
                 shader["fresnel"].value = fresnel
@@ -462,6 +470,11 @@ def _studio(ctx, sdk, plans, angles, width, resolution, look, sun, lamps):
 
         draw_group(False)
         ctx.copy_framebuffer(resolved, frame)
+        if finish == "silhouette":
+            yield Image.frombytes("RGB", size, resolved.read(alignment=1)).transpose(
+                Image.Transpose.FLIP_TOP_BOTTOM
+            )
+            continue
         glazing.use()
         glazing.depth_mask = False
         glazing.clear(0, 0, 0, 0)
@@ -496,13 +509,23 @@ def render(
     door_open=0,
     sun=(-32, 45),
     lamps=True,
+    finish="studio",
 ):
+    if finish not in ("studio", "clay", "silhouette"):
+        raise ValueError("Choose studio, clay or silhouette")
+    lamps = lamps and finish == "studio"
     location = sdk or os.environ.get("GRIDFORGE_SDK")
     if not location:
         raise ValueError("Supply --sdk or GRIDFORGE_SDK with the Mod SDK folder")
     if len(sun) != 2 or not math.isfinite(sun[0]) or not -90 <= sun[1] <= 90:
         raise ValueError("Supply finite sun yaw and elevation in [-90,90]")
-    source = SDK(location, steer=steer, compression=compression, door_open=door_open)
+    source = SDK(
+        location,
+        steer=steer,
+        compression=compression,
+        door_open=door_open,
+        geometry_only=finish != "studio",
+    )
     source_hash = sha256(Path(path).read_bytes()).hexdigest()
     name, plans, _ = parse(read(path), catalog)
     validate_roots(plans)
@@ -557,7 +580,9 @@ def render(
         ) from error
     try:
         for i, image in enumerate(
-            _studio(ctx, source, plans, angles, width, resolution, look, sun, lamps)
+            _studio(
+                ctx, source, plans, angles, width, resolution, look, sun, lamps, finish
+            )
         ):
             file = f"view-{i + 1:02}.png"
             image.save(folder / file, compress_level=2)
@@ -569,6 +594,8 @@ def render(
                 if look
                 else f"{i + 1:02}    YAW {yaw:g}    ELEV {pitch:g}"
             )
+            if finish != "studio":
+                label += "    " + finish.upper()
             draw.text((x + 10, y + 5), label, fill="#70efce")
             files.append(
                 {"file": file, "look": look}
@@ -601,7 +628,8 @@ def render(
         "build": plans[0].catalog.build,
         "source_sha256": source_hash,
         "width": width,
-        "texture_limit": resolution,
+        "finish": finish,
+        "texture_limit": resolution if finish == "studio" else None,
         "lighting": {
             "sun": list(sun),
             "lamps": lamps,
@@ -613,7 +641,11 @@ def render(
             "door_open": door_open,
         },
         "notes": sorted(source.notes),
-        "mode": "SDK meshes, approximate studio materials and lighting",
+        "mode": {
+            "studio": "SDK meshes, approximate studio materials and lighting",
+            "clay": "SDK meshes, neutral opaque surfaces without decals",
+            "silhouette": "SDK meshes, opaque unlit outline without decals",
+        }[finish],
     }
     (folder / "render.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"

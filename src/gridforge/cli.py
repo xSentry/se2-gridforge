@@ -110,6 +110,7 @@ def run(args):
             door_open=args.door_open,
             sun=args.sun,
             lamps=not args.lamps_off,
+            finish=args.finish,
         )
     if command == "compare":
         from .comparison import compare
@@ -256,6 +257,12 @@ def main():
     studio.add_argument("--root", help="show only this exact root")
     studio.add_argument("--output", required=True, type=Path, help="new directory")
     studio.add_argument("--width", type=int, default=960)
+    studio.add_argument(
+        "--finish",
+        choices=("studio", "clay", "silhouette"),
+        default="studio",
+        help="inspect materials, unpainted surfaces or the actual mesh outline",
+    )
     studio.add_argument(
         "--steer", type=float, default=0, help="wheel angle in degrees, positive right"
     )

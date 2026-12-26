@@ -59,7 +59,9 @@ def _door_position(anchors, label, amount):
 
 
 class SDK:
-    def __init__(self, path, *, steer=0, compression=0, door_open=0):
+    def __init__(
+        self, path, *, steer=0, compression=0, door_open=0, geometry_only=False
+    ):
         if not (
             -60 <= steer <= 60 and -10 <= compression <= 10 and 0 <= door_open <= 1
         ):
@@ -69,6 +71,7 @@ class SDK:
         self.steer = steer
         self.compression = compression
         self.door_open = door_open
+        self.geometry_only = geometry_only
         self.emitters = {}
         self.wheel_meshes = set()
         self.wheel_contacts = []
@@ -167,17 +170,18 @@ class SDK:
         sides, meshes = self.plates
         skin = "HeavyArmor" if folder.name == "Heavy" else "LightArmor"
         standard = f"PBR{skin}Tiled_Standard"
-        if standard not in self.armor_tiles:
-            raise ValueError(f"Missing SDK tile definitions for {skin}")
-        self.notes.add(
-            "Armor approximates SDK tile order, metre scale and transforms without displacement"
-        )
+        if not self.geometry_only:
+            if standard not in self.armor_tiles:
+                raise ValueError(f"Missing SDK tile definitions for {skin}")
+            self.notes.add(
+                "Armor approximates SDK tile order, metre scale and transforms without displacement"
+            )
         for face in _read(shape)["SideMeshes"]:
             side = _read(sides[_id(face["SideMesh"])])
             if face.get("PlanarOffset", 0):
                 raise ValueError(f"Unsupported plate offset in {shape.name}")
             material = standard
-            if variant := side.get("MaterialVariant"):
+            if not self.geometry_only and (variant := side.get("MaterialVariant")):
                 name = f"PBR{skin}Tiled_{variant.split('_')[-1]}"
                 spec = self.armor_tiles.get(name)
                 if spec and all(

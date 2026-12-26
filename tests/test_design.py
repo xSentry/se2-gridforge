@@ -123,6 +123,7 @@ class Design(unittest.TestCase):
             {"look": [0] * 6},
             {"width": -1},
             {"root": "Other"},
+            {"finish": "unknown"},
         ]:
             with self.assertRaises(ValueError):
                 render(self.a, self.output, catalog=self.cat, sdk=self.base, **args)
@@ -242,6 +243,67 @@ class Design(unittest.TestCase):
             self.assertNotEqual(im.getpixel((190, 140)), im.getpixel((1, 1)))
             self.assertEqual(im.getpixel((110, 60)), im.getpixel((1, 1)))
         self.assertTrue((self.output / "render.json").exists())
+
+    @unittest.skipUnless(
+        os.environ.get("GRIDFORGE_TEST_GL"), "optional offscreen GPU test"
+    )
+    def test_mesh_finishes_keep_gaps_and_ignore_materials(self):
+        import numpy as np
+        from PIL import Image
+
+        self.sdk()
+
+        # Two triangles separated by a slot, plus a decal across it.
+        # Both inspection modes treat glass as solid and omit the decal.
+        def panel(name, x, width):
+            points = [[x, 0, 0], [x + width, 0, 0], [x, 1, 0]]
+            vertices = np.hstack((points, np.tile([0, 0, -1, 0, 0], (3, 1)))).astype(
+                "f4"
+            )
+            return (name, vertices, np.arange(3, dtype="u4"))
+
+        geometry = [
+            panel("Glass", 0, 0.45),
+            panel("Plate", 0.55, 0.45),
+            panel("Decal", 0, 1),
+        ]
+        painted = self.project("Red", [dict(self.block, paint="Red")])
+
+        def sample(path, finish, suffix, sun):
+            out = self.base / suffix
+            result = render(
+                path,
+                out,
+                catalog=self.cat,
+                sdk=self.base,
+                width=300,
+                views=[(0, 0)],
+                finish=finish,
+                sun=sun,
+            )
+            self.assertEqual(result["finish"], finish)
+            self.assertIsNone(result["texture_limit"])
+            self.assertFalse(result["lighting"]["lamps"])
+            self.assertFalse(result["notes"])
+            with Image.open(out / "view-01.png") as im:
+                self.assertEqual(im.getpixel((150, 150)), im.getpixel((0, 0)))
+                self.assertNotEqual(im.getpixel((220, 150)), im.getpixel((0, 0)))
+                self.assertEqual(im.getpixel((220, 150)), im.getpixel((115, 150)))
+                return im.tobytes()
+
+        with (
+            patch("gridforge.render._mesh", return_value=geometry),
+            patch(
+                "gridforge.render._dds",
+                side_effect=AssertionError("unexpected texture read"),
+            ),
+        ):
+            outline = sample(self.a, "silhouette", "one", (0, 0))
+            self.assertEqual(outline, sample(painted, "silhouette", "two", (180, 0)))
+            clay = sample(self.a, "clay", "three", (0, 0))
+            self.assertNotEqual(outline, clay)
+            self.assertEqual(clay, sample(painted, "clay", "four", (0, 0)))
+            self.assertNotEqual(clay, sample(self.a, "clay", "five", (180, 0)))
 
     @unittest.skipUnless(
         os.environ.get("GRIDFORGE_TEST_GL"), "optional offscreen GPU test"

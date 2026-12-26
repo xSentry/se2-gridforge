@@ -34,6 +34,24 @@ gridforge render local/plant.json --root PlantRover --width 1440 --output local/
 - `--look X Y Z TX TY TZ` places a perspective eye and target at cell centres in the shared frame. One metre spans four cells. Vertical field of view is 64 degrees. Try six cells above a standing point. Check door, service position, exit, cockpit and underside. Keep these coordinates fixed across revisions. The camera can pass through geometry. Check occupancy and routes separately.
 - `--root` selects one exact root after geometry validation. Omit it for interactions. Width defaults to 960 pixels, range 240–3840. `--texture 512` selects smaller mip levels for faster feedback. Default 1024, choices 256, 512, 1024, 2048. Reduce width and texture size for limited GPU memory.
 
+## Separate shape from paint
+
+Use the same plan, root, pose and cameras for each pass. These commands use the Swift study above.
+
+```powershell
+foreach ($finish in 'silhouette','clay','studio') {
+    gridforge render local/studies/Swift.json --finish $finish --view 0 90 --view 90 0 --view 35 14 --view 145 -14 --output "local/swift-$finish"
+}
+```
+
+| Finish | What it shows | What to check |
+| --- | --- | --- |
+| `silhouette` | Flat unlit mesh coverage, including shaped armor and through openings | Follow the outside edge in plan and elevation. Look for long parallel edges, steps and lost gaps. |
+| `clay` | Neutral shading, sun shadows and contact shading | Follow the light across an edge and around its end. Turn the sun to distinguish a shadow from a hole. |
+| `studio` (default) | Paint, materials, glass, lamps and decals | Check that the first two passes still read at a distance. Inspect glazing, lamps and the route in this mode. |
+
+Both shape passes use the SDK meshes and posed parts. They treat glass as solid, omit decal meshes and skip material textures and lamps. The report records the finish, a null texture limit and zero active lamps. An opaque windscreen in these passes tells you nothing about visibility from the seat. The silhouette camera fits each assembly individually. Use `compare` for constant-scale occupied boxes and `inspect` for engineering checks.
+
 ## Inspect a change of state
 
 Run the [studies](design.md#run-the-studies) first. Use the same camera at each endpoint. Keep a second view of the other side. Read `pose`, `lighting`, `wheel_contacts` and `notes` in each `render.json`.
