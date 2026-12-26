@@ -23,6 +23,17 @@ if ($LASTEXITCODE -or !$session) { throw 'GridForge startup failed' }
 
 Read `~/.agents/skills/gridforge/SKILL.md` directly if discovery hasn't refreshed. Continue the current request with the returned session. Keep the absolute command path for new shells. Use `& $session.command` in place of `gridforge` below. Relative inputs and outputs resolve inside `$session.workspace`. Keep each design in its own folder there. Copy only finished deliverables into a mod. Reuse an existing compatible runtime and preserve gameplay unless changes are requested.
 
+**Before the first GitHub release**, an agent with a trusted local GridForge checkout can use its committed main branch. Run this once from that checkout instead of the GitHub clone above. Return to the mod root for project registration, or omit `--project` for standalone work.
+
+```powershell
+$source = "$env:LOCALAPPDATA\GridForge\source"
+if (Test-Path -LiteralPath $source) { throw 'Use the existing installation' }
+git clone --no-hardlinks --branch main . $source
+if ($LASTEXITCODE) { throw 'GridForge clone failed' }
+git -C $source remote set-url origin https://github.com/xSentry/se2-gridforge
+if ($LASTEXITCODE) { throw 'Could not configure GridForge updates' }
+```
+
 - **Updates** fetch the official main branch once per skill invocation and fast-forward the dedicated checkout. This runs upstream code. Local edits or divergent history stop setup. Network failure warns and uses the installed revision. Dependencies install into a private environment on first use and after packaging changes.
 - **Discovery** searches Steam libraries for retail SE2 and the Mod SDK independently. Override with `GRIDFORGE_GAME` or `GRIDFORGE_SDK`. Check SDK compatibility before relying on renders. The last successful paths are in `%LOCALAPPDATA%\GridForge\current.json` for offline consumers.
 - **Catalogue** keys include the Steam build ID when available, simulation DLL version and bytes, and server definitions. A cache miss runs the [guarded probe](native.md#catalogue) once. A trusted snapshot from this exact installation can seed an empty cache with `--catalog <file>`. The build and digest must validate. Keep previous versions private. Never retry a failed native run automatically.
