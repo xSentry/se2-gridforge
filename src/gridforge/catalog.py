@@ -1,5 +1,6 @@
 """Join server definitions with inclusive bounds logged by the simulation probe."""
 
+import hashlib
 import json
 import os
 import re
@@ -65,14 +66,39 @@ def checked(data):
 class Catalog(dict):
     """Validated catalogue reusable across roots. Treat as read-only."""
 
+    build = None
+
+
+def fingerprint(rows):
+    return hashlib.sha256(
+        json.dumps(
+            rows, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode()
+    ).hexdigest()
+
+
+def snapshot(rows, build):
+    if not isinstance(build, str) or not re.fullmatch(
+        r"[0-9]+(?:[.][0-9]+){1,3}", build
+    ):
+        raise ValueError("Expected a numeric game build such as 4.1.1.97")
+    return {"schema": 1, "build": build, "sha256": fingerprint(rows), "blocks": rows}
+
 
 def load_catalog(path=None):
     if isinstance(path, Catalog):
         return path
     path = Path(path or os.environ.get("GRIDFORGE_CATALOG", "catalog.json"))
-    return checked(
-        json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
-    )
+    data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+    if isinstance(data, dict) and "schema" in data and "blocks" in data:
+        if type(data["schema"]) is not int or data["schema"] != 1:
+            raise ValueError("Unsupported catalogue schema")
+        rows = checked(data["blocks"])
+        if snapshot(rows, data.get("build")) != data:
+            raise ValueError("Catalogue digest or header mismatch")
+        rows.build = data["build"]
+        return rows
+    return checked(data)
 
 
 def extract(log, content):

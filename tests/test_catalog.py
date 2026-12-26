@@ -101,6 +101,16 @@ class Pipeline(unittest.TestCase):
             load_catalog(self.catalog)["Test "]["mounts"], {"Left": [[-1, 0, 0]]}
         )
 
+    def test_versioned_snapshot(self):
+        self.cli("extract", self.log, self.root, self.catalog, "--build", "4.1.1.97")
+        self.assertEqual(load_catalog(self.catalog).build, "4.1.1.97")
+        delta = self.cli("diff", self.catalog, self.catalog)
+        self.assertEqual(delta["from_build"], "4.1.1.97")
+        self.assertEqual(delta["changed"], {})
+        self.catalog.write_text(self.catalog.read_text().replace("Left", "Right"))
+        with self.assertRaisesRegex(ValueError, "digest"):
+            load_catalog(self.catalog)
+
     def test_incomplete(self):
         self.log.write_text(self.log.read_text() + "[GridForge] start\n")
         with self.assertRaisesRegex(ValueError, "Incomplete"):

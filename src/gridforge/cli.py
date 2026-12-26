@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 
 from . import PAINTS, POSE, PlanError, export, extract, load_catalog, validate_roots
-from .project import SCHEMA, diff, digest, document, parse, read, repair
+from .catalog import fingerprint, snapshot
+from .project import SCHEMA, diff, document, parse, read, repair
 
 
 def write(path, value):
@@ -25,8 +26,10 @@ def run(args):
         data = extract(args.log, args.content)
         if args.expect is not None and len(data) != args.expect:
             raise ValueError(f"Expected {args.expect} prefabs, matched {len(data)}")
-        write(args.output, data)
-        return dict(count=len(data), path=str(args.output), sha256=digest(data))
+        write(
+            args.output, snapshot(data, args.build) if args.build is not None else data
+        )
+        return dict(count=len(data), path=str(args.output), sha256=fingerprint(data))
     if command == "locate":
         from .preview import locate
 
@@ -84,7 +87,8 @@ def run(args):
         cells=sum(len(p.cells) for p in plans),
         schema=SCHEMA,
         roots=len(plans),
-        catalog=digest(data),
+        catalog=fingerprint(data),
+        build=data.build,
     )
     if checks or command == "analyze":
         from .engineering import analyze
@@ -122,6 +126,7 @@ def main():
     for field in ("log", "content", "output"):
         probe.add_argument(field, type=Path)
     probe.add_argument("--expect", type=int)
+    probe.add_argument("--build", help="record a game build and catalogue digest")
     compare = commands.add_parser("diff", help="compare two local catalogue snapshots")
     for field in ("before", "after"):
         compare.add_argument(field, type=Path)

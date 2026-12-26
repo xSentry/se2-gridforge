@@ -1,10 +1,9 @@
 """Versioned JSON interchange, shared by the CLI and editor integrations."""
 
-import hashlib
 import json
 from pathlib import Path
 
-from .catalog import load_catalog, unique
+from .catalog import fingerprint, load_catalog, unique
 from .export import identifier
 from .plan import POSE, Plan, PlanError
 
@@ -24,14 +23,6 @@ def read(path):
     )
 
 
-def digest(value):
-    return hashlib.sha256(
-        json.dumps(
-            value, sort_keys=True, separators=(",", ":"), allow_nan=False
-        ).encode()
-    ).hexdigest()
-
-
 def diff(before, after):
     a, b = load_catalog(before), load_catalog(after)
     changed = {}
@@ -45,8 +36,10 @@ def diff(before, after):
             changed[k] = changes
     return {
         "schema": SCHEMA,
-        "before": digest(a),
-        "after": digest(b),
+        "from_build": a.build,
+        "to_build": b.build,
+        "before": fingerprint(a),
+        "after": fingerprint(b),
         "removed": sorted(a.keys() - b.keys()),
         "added": sorted(b.keys() - a.keys()),
         "changed": changed,
