@@ -51,7 +51,7 @@ Test an obstructed doorway and a casualty as counterexamples. Run
 gridforge npc with --replay shift.html. Show me the timeline and conflicts.
 ```
 
-Scrub the timeline offline in **shift.html**. [Try the worked example](docs/npc.md) · [Example shift](examples/shift.json). This checks planned movement, roles and timing. Your mod supplies native AI, inventory actions and spawning.
+Scrub the timeline offline in **shift.html**. [Try the worked example](docs/npc.md) Â· [Example shift](examples/shift.json). This checks planned movement, roles and timing. Your mod supplies native AI, inventory actions and spawning.
 
 The editable blueprint is **GridForge JSON**. Your agent can also write Python layouts and export C# builders for a scripted encounter. GridForge has [no native blueprint importer or writer](docs/blueprints.md). The drawings show occupied volumes. Verify the final appearance, interaction and physics in SE2. Your mod controls NPCs, objectives and persistence.
 
