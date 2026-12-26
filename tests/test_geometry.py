@@ -146,6 +146,17 @@ class Geometry(unittest.TestCase):
                     key,
                 )
 
+    def test_existing_method_requires_identical_rows(self):
+        from gridforge.export import matches_method, method
+
+        plan = self.plan()
+        plan.put(CUBE, 0, 0, 0)
+        existing = method(plan)
+        self.assertTrue(matches_method(plan, existing))
+        self.assertFalse(matches_method(plan, existing.replace("Coal", "Red")))
+        plan.put(CUBE, 2, 0, 0)
+        self.assertFalse(matches_method(plan, existing))
+
     def test_bad_placements(self):
         p = self.plan()
         p.put(CUBE, 0, 0, 0)

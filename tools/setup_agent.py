@@ -31,11 +31,33 @@ def reject_link(path):
         raise ValueError(f"Refusing a linked installation path: {path}")
 
 
-def inventory(directory):
+def _junction(target, link):
+    # Directory junctions work on Windows without developer mode. Never follow
+    # a managed link while inspecting, replacing or rolling back an installation.
+    import _winapi
+
+    _winapi.CreateJunction(str(target.resolve(strict=True)), str(link))
+
+
+def _linked(link, target):
+    return getattr(
+        link.lstat(), "st_reparse_tag", None
+    ) == stat.IO_REPARSE_TAG_MOUNT_POINT and link.resolve(
+        strict=True
+    ) == target.resolve(strict=True)
+
+
+def inventory(directory, *, live=False):
     files = {}
     for folder, dirs, names in os.walk(directory):
         for name in dirs + names:
             path = Path(folder) / name
+            if live and path.parent == directory and name in ("docs", "examples"):
+                if not _linked(path, ROOT / name):
+                    raise ValueError(f"Unexpected shared directory: {path}")
+                dirs.remove(name)
+                files[name] = "shared"
+                continue
             reject_link(path)
             if path != directory / MARKER:
                 files[path.relative_to(directory).as_posix()] = (
@@ -44,39 +66,55 @@ def inventory(directory):
     return files
 
 
-def prepare(directory, catalog, sdk=None):
+def prepare(directory, catalog, sdk=None, *, live=False):
     env = directory / "venv"
     venv.EnvBuilder(with_pip=False, symlinks=False).create(env)
-    package = env / "Lib/site-packages/gridforge"
-    for source in [*PACKAGE.glob("*.py"), PACKAGE / "runtime/Forge.cs"]:
-        target = package / source.relative_to(PACKAGE)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
-    for asset in (
-        "examples/shift.json",
-        "examples/courier.py",
-        "examples/dart.py",
-        "examples/marmot.py",
-        "examples/beacon.py",
-        "examples/brindle.py",
-        "docs/npc.md",
-        "docs/preview.md",
-        "docs/design.md",
-        "docs/render.md",
-        "docs/engineering.md",
-        "docs/mobility.md",
-        "docs/components.md",
-    ):
-        target = directory / asset
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / asset, target)
+    if live:
+        for folder in ("docs", "examples"):
+            _junction(ROOT / folder, directory / folder)
+        # A fresh interpreter reads the shared Python sources and C# runtime.
+        # Fail explicitly if the checkout moves, even with a wheel installed.
+        (env / "Lib/site-packages/gridforge.pth").write_text(
+            f"import sys; sys.path.insert(0, {str(ROOT / 'src')!a})\n", encoding="ascii"
+        )
+    else:
+        package = env / "Lib/site-packages/gridforge"
+        for source in [*PACKAGE.glob("*.py"), PACKAGE / "runtime/Forge.cs"]:
+            target = package / source.relative_to(PACKAGE)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+        for asset in (
+            "examples/shift.json",
+            "examples/courier.py",
+            "examples/dart.py",
+            "examples/marmot.py",
+            "examples/beacon.py",
+            "examples/brindle.py",
+            "docs/npc.md",
+            "docs/preview.md",
+            "docs/design.md",
+            "docs/render.md",
+            "docs/engineering.md",
+            "docs/mobility.md",
+            "docs/operations.md",
+            "examples/operations.py",
+            "docs/components.md",
+        ):
+            target = directory / asset
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / asset, target)
     (directory / ".gitignore").write_bytes(b"*\n")
     # Keep private paths out of the command interpreter, including %, ! and Unicode.
     extra = ""
+    if live:
+        extra += (
+            f"if not os.path.isfile({str(PACKAGE / '__init__.py')!a}):\n"
+            "    raise SystemExit('Missing live GridForge checkout. Rerun setup.')\n"
+        )
     if sdk:
         # Reuse the optional packages of the installing environment for
         # render only. Keep the project's private copy of GridForge first.
-        extra = (
+        extra += (
             f"os.environ['GRIDFORGE_SDK'] = {str(sdk)!a}\n"
             "if 'render' in sys.argv[1:4]:\n"
             f"    sys.path.append({sysconfig.get_path('purelib')!a})\n"
@@ -95,7 +133,7 @@ def prepare(directory, catalog, sdk=None):
     )
 
 
-def install(project, catalog, sdk=None):
+def install(project, catalog, sdk=None, *, live=False):
     if os.name != "nt":
         raise ValueError("Project setup currently requires Windows")
     project = project.resolve(strict=True)
@@ -111,50 +149,79 @@ def install(project, catalog, sdk=None):
     blocks = runpy.run_path(str(PACKAGE / "catalog.py"))["load_catalog"](catalog)
     directory = project / ".gridforge"
     skill = project / SKILL
-    for path in [
-        directory,
-        *(project / part for part in reversed(SKILL.parents)),
-        skill,
-    ]:
+    for path in (directory, project / ".agents", project / ".agents/skills"):
         reject_link(path)
     source = ROOT / "skills/gridforge/SKILL.md"
     expected_skill = digest(source)
     managed = directory.exists()
+    linked = False
     if managed:
         marker = directory / MARKER
         reject_link(marker)
         if not marker.is_file():
             raise ValueError(f"Unmanaged installation: {directory}")
         record = json.loads(marker.read_text(encoding="utf-8"))
+        linked = isinstance(record, dict) and record.get("live") is True
         if (
             not isinstance(record, dict)
             or record.get("gridforge") != 1
-            or record.get("files") != inventory(directory)
+            or record.get("files") != inventory(directory, live=linked)
         ):
             raise ValueError(f"Unmanaged or changed contents: {directory}")
         expected_skill = record.get("skill")
-    if skill.exists() and digest(skill) not in (expected_skill, digest(source)):
-        raise ValueError(f"Preserve the existing skill: {skill}")
+    if linked:
+        if not _linked(skill.parent, source.parent):
+            raise ValueError(f"Unexpected skill link: {skill.parent}")
+    else:
+        reject_link(skill.parent)
+        reject_link(skill)
+        if skill.exists() and digest(skill) not in (expected_skill, digest(source)):
+            raise ValueError(f"Preserve the existing skill: {skill}")
+        if (
+            live
+            and skill.parent.exists()
+            and any(f != skill for f in skill.parent.iterdir())
+        ):
+            raise ValueError(f"Preserve additional skill files: {skill.parent}")
 
     with tempfile.TemporaryDirectory(dir=project, prefix=".gf-install-") as tmp:
         staged = Path(tmp) / "new"
         previous = Path(tmp) / "previous"
-        prepare(staged, catalog, sdk)
-        record = {"gridforge": 1, "files": inventory(staged), "skill": digest(source)}
+        prepare(staged, catalog, sdk, live=live)
+        record = {
+            "gridforge": 1,
+            "files": inventory(staged, live=live),
+            "live": live,
+            "sdk": str(sdk) if sdk else None,
+            "skill": None if live else digest(source),
+        }
         (staged / MARKER).write_text(
             json.dumps(record, sort_keys=True), encoding="utf-8"
         )
-        new_skill = Path(tmp) / "SKILL.md"
-        shutil.copyfile(source, new_skill)
-        skill.parent.mkdir(parents=True, exist_ok=True)
+        # Swap the directory only when transitioning to or from a junction.
+        target = skill.parent if live or linked else skill
+        new_skill = Path(tmp) / target.name
+        old_skill = Path(tmp) / "old-skill"
+        if live:
+            _junction(source.parent, new_skill)
+        elif linked:
+            new_skill.mkdir()
+            shutil.copyfile(source, new_skill / skill.name)
+        else:
+            shutil.copyfile(source, new_skill)
+        target.parent.mkdir(parents=True, exist_ok=True)
         if managed:
             directory.rename(previous)
         try:
+            if target.exists():
+                target.rename(old_skill)
             staged.rename(directory)
-            new_skill.replace(skill)
+            new_skill.rename(target)
         except OSError:
             if not staged.exists():
                 directory.rename(staged)
+            if old_skill.exists():
+                old_skill.rename(target)
             if previous.exists():
                 previous.rename(directory)
             raise
@@ -174,8 +241,13 @@ if __name__ == "__main__":
         type=Path,
         help="use this Mod SDK for logistics, mobility and rendering",
     )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="use this shared checkout for code, skill, docs and examples",
+    )
     args = parser.parse_args()
     try:
-        print(json.dumps(install(args.project, args.catalog, args.sdk)))
+        print(json.dumps(install(args.project, args.catalog, args.sdk, live=args.live)))
     except (OSError, ValueError, KeyError) as error:
         parser.error(str(error))

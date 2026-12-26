@@ -131,6 +131,14 @@ def _method(plan, name, start):
     return lines + ["    }"]
 
 
+def matches_method(plan, text, start=0, *, name=None):
+    """Compare existing C# with the current emitter without approving a new export."""
+    plan.validate()
+    if type(start) is not int or not 0 <= start < len(plan.parts):
+        raise ValueError("Invalid extension start")
+    return text == "\n".join(_method(plan, plan.name if name is None else name, start))
+
+
 def method(plan, start=0, *, sdk=None):
     """Emit a standalone method for a host that manages its own spawn lifecycle."""
     plan.validate()

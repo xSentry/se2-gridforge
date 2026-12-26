@@ -58,6 +58,8 @@ class ProjectSetup(unittest.TestCase):
             "docs/design.md",
             "docs/render.md",
             "docs/mobility.md",
+            "docs/operations.md",
+            "examples/operations.py",
             "examples/courier.py",
             "examples/dart.py",
             "examples/brindle.py",
@@ -78,6 +80,39 @@ class ProjectSetup(unittest.TestCase):
         other.write_text(json.dumps({"Beam": self.row}))
         install(self.project, other)
         self.assertEqual(self.invoke("query", "Beam"), {"Beam": self.row})
+
+    def test_live_and_snapshot_transitions(self):
+        install(self.project, self.catalog)
+        for _ in range(2):
+            install(self.project, self.catalog, live=True)
+            self.assertTrue(self.skill.samefile(ROOT / "skills/gridforge/SKILL.md"))
+            for name in ("docs", "examples"):
+                self.assertTrue((self.managed / name).samefile(ROOT / name))
+            self.assertFalse(
+                (self.managed / "venv/Lib/site-packages/gridforge").exists()
+            )
+            self.assertEqual(self.invoke("query", "Plate"), {"Plate": self.row})
+            code = "import gridforge;print(gridforge.__file__)"
+            found = subprocess.check_output(
+                [self.managed / "venv/Scripts/python.exe", "-I", "-B", "-c", code],
+                text=True,
+            )
+            self.assertTrue(
+                Path(found.strip()).samefile(ROOT / "src/gridforge/__init__.py")
+            )
+        install(self.project, self.catalog)
+        self.assertFalse(self.skill.samefile(ROOT / "skills/gridforge/SKILL.md"))
+        self.assertEqual(
+            self.skill.read_bytes(), (ROOT / "skills/gridforge/SKILL.md").read_bytes()
+        )
+
+    def test_live_preserves_extra_files(self):
+        install(self.project, self.catalog)
+        extra = self.skill.with_name("custom.md")
+        extra.write_text("mine")
+        with self.assertRaisesRegex(ValueError, "Preserve"):
+            install(self.project, self.catalog, live=True)
+        self.assertEqual(extra.read_text(), "mine")
 
     def test_preserve_edits(self):
         install(self.project, self.catalog)
