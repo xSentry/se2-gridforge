@@ -19,6 +19,13 @@ def test_data():
 
 
 class Interchange(unittest.TestCase):
+    def test_schema(self):
+        from gridforge.schema import schema
+
+        block = schema()["$defs"]["block"]
+        self.assertEqual(set(block["properties"]["pose"]["enum"]), set(POSE))
+        self.assertEqual(block["required"], ["kind", "x", "y", "z"])
+
     def test_roundtrip(self):
         cat = checked(test_data())
         self.assertEqual(len(POSE), 24)

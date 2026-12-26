@@ -18,6 +18,10 @@ def write(path, value):
 
 def run(args):
     command = args.command
+    if command == "schema":
+        from .schema import schema
+
+        return schema()
     if command == "poses":
         return dict(schema=SCHEMA, poses=POSE, paints=PAINTS)
     if command == "diff":
@@ -119,6 +123,7 @@ def main():
     parser = argparse.ArgumentParser(prog="gridforge")
     parser.add_argument("--catalog", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("schema", help="emit the JSON project schema")
     commands.add_parser("poses", help="list supported rotations and paints")
     probe = commands.add_parser(
         "extract", help="join a completed probe log to Vanilla/Content"

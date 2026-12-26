@@ -1,0 +1,129 @@
+"""Generate JSON Schema for tools that constrain model output or validate editor input."""
+
+from .export import KEYWORDS
+from .plan import PAINTS, POSE
+from .project import SCHEMA
+
+
+def schema():
+    def record(required, **fields):
+        return {
+            "type": "object",
+            "properties": fields,
+            "required": required.split(),
+            "additionalProperties": False,
+        }
+
+    def array(item, minimum=0):
+        return {"type": "array", "items": item, "minItems": minimum}
+
+    def vector(low):
+        return {
+            **array({"type": "integer", "minimum": low, "maximum": 2**31 - 1}, 3),
+            "maxItems": 3,
+        }
+
+    name = {
+        "type": "string",
+        "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
+        "not": {"enum": sorted(KEYWORDS)},
+    }
+    label = {"type": "string", "pattern": r"\S"}
+    index = {"type": "integer", "minimum": 0}
+    point = vector(-(2**31))
+    size = vector(1)
+    amount = {"type": "number", "minimum": 0, "maximum": 1e308}
+    boolean = {"type": "boolean"}
+    reference = {"root": name, "index": index}
+    block = record(
+        "kind x y z",
+        kind=label,
+        x=point["items"],
+        y=point["items"],
+        z=point["items"],
+        paint={"enum": list(PAINTS)},
+        pose={"enum": list(POSE)},
+        progress={"type": "number", "minimum": 1e-45, "maximum": 1},
+    )
+    clearance = record(
+        "name lower size",
+        name=label,
+        lower=point,
+        size=size,
+        eye=point,
+        target=point,
+        reach=amount,
+    )
+    clearance["dependentRequired"] = {
+        "eye": ["target"],
+        "target": ["eye"],
+        "reach": ["eye", "target"],
+    }
+    power = record(
+        "root index", **reference, supply=amount, load=amount, enabled=boolean
+    )
+    power["anyOf"] = [{"required": ["supply"]}, {"required": ["load"]}]
+    checks = record(
+        "",
+        doors=array(
+            record(
+                "root index lower size open",
+                **reference,
+                lower=point,
+                size=size,
+                open=boolean,
+            )
+        ),
+        routes=array(
+            record(
+                "name points",
+                name=label,
+                points=array(point, 2),
+                size=size,
+                step=index,
+                support=array(label, 1),
+            )
+        ),
+        clearance=array(clearance),
+        sweeps=array(
+            record(
+                "name points size",
+                name=label,
+                points=array(point, 2),
+                size=size,
+                root=name,
+            )
+        ),
+        power=array(power),
+        damage=array(
+            record(
+                "root remove",
+                root=name,
+                remove={**array(index, 1), "uniqueItems": True},
+            )
+        ),
+    )
+    common = {"schema": {"const": SCHEMA}, "checks": {"$ref": "#/$defs/checks"}}
+    root = {
+        "name": name,
+        "blocks": array({"$ref": "#/$defs/block"}, 1),
+        "dynamic": boolean,
+    }
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "GridForge project",
+        "$defs": {
+            "block": block,
+            "root": record("name blocks", **root),
+            "checks": checks,
+        },
+        "oneOf": [
+            record("name blocks", **common, **root),
+            record(
+                "name roots",
+                **common,
+                name=name,
+                roots=array({"$ref": "#/$defs/root"}, 1),
+            ),
+        ],
+    }
