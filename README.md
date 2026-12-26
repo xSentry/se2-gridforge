@@ -66,19 +66,19 @@ GridForge rendered these 36 designs offline with the Space Engineers 2 Mod SDK. 
 
 ### Ships
 
-![Nine ships arranged in three rows. Dart, Kestrel, Lark, Puffin, Sounder, Swift, Yoke, Stack and Sleeve.](docs/media/ships.png)
+![Nine ships arranged in three rows. Dart, Kestrel, Lark, Puffin, Sounder, Swift, Yoke, Stack and Sleeve.](docs/media/ships-3x3.png)
 
 ### Ground vehicles
 
-![Nine ground vehicles arranged in three rows. Klin, Fennec, Rime, Brindle, Marmot, Mule, Cub, Perch and Stoat.](docs/media/vehicles.png)
+![Nine ground vehicles arranged in three rows. Klin, Fennec, Rime, Brindle, Marmot, Mule, Cub, Perch and Stoat.](docs/media/ground-vehicles-3x3.png)
 
 ### Bases and stations
 
-![Nine bases and stations arranged in three rows. Haven, Cinder, Meridian, Iris, Halcyon, Relay, Lockjaw, Cairn and Foxhole.](docs/media/bases.png)
+![Nine bases and stations arranged in three rows. Iris, Halcyon, Meridian, Glasshouse, Relay, Stillwater, Lockjaw, Cairn and Foxhole.](docs/media/bases-and-stations-3x3.png)
 
 ### Industrial sites and yards
 
-![Nine industrial sites arranged in three rows. Deepwell, Depot, Gannet, Glasshouse, Crucible, Stillwater, Tally, Switchback and Yard.](docs/media/industry.png)
+![Nine industrial sites arranged in three rows. Haven, Cinder, Deepwell, Gannet, Crucible, Depot, Tally, Switchback and Yard.](docs/media/industrial-sites-3x3.png)
 
 [Build Dart](examples/dart.py) · [Build Brindle](examples/brindle.py) · [Build Marmot](examples/marmot.py) · [Build Meridian](examples/beacon.py) · [Design studies](docs/evidence.md)
 
