@@ -62,11 +62,11 @@ Do not touch my existing worlds or publish anything.
 
 ## Built with GridForge
 
-GridForge rendered these 36 designs offline with the Space Engineers 2 Mod SDK. Each model is shown at its own scale.
+GridForge rendered these 16 designs offline with the Space Engineers 2 Mod SDK. Each model is shown at its own scale.
 
 | Bases and stations | Ground and air vehicles |
 | :---: | :---: |
-| ![18 stations, bases and industrial sites](docs/media/structures-3x6.png) | ![18 ships, rovers and utility vehicles](docs/media/vehicles-3x6.png) |
+| ![Eight bases and stations including a freight depot, orbital platform and glazed workshops](docs/media/structures-selection.png) | ![Four spacecraft above four ground vehicles, including a rescue cutter, yard tug and hydrogen tender](docs/media/vehicles-selection.png) |
 
 [Build Dart](examples/dart.py) · [Build Brindle](examples/brindle.py) · [Build Marmot](examples/marmot.py) · [Build Meridian](examples/beacon.py) · [Design studies](docs/evidence.md)
 
