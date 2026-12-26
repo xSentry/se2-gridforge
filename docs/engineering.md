@@ -1,5 +1,7 @@
 # Engineering checks
 
+For a mobile design, also run the [flight or drive check](mobility.md) against local SDK ratings. A route or sweep alone cannot establish propulsion.
+
 Attach a `checks` object to a GridForge JSON project, or call `gridforge.engineering.analyze(plans, checks)` with all the roots in a common coordinate frame. The analysis validates root occupancy, leaves the plans unchanged and returns a JSON-ready report. Unknown fields, invalid dimensions, repeated equipment ratings and bad root or placement references raise `ValueError`.
 
 Each check uses the same quarter-metre grid as `put`. Coordinates are absolute in the shared grid. Positions for bodies and swept volumes refer to the **lower corner**. Sizes count cells in X, Y, Z order. A reference such as `{"root":"Threshold","index":6}` selects the seventh placement **within that root**. Update indices after changing insertion order.

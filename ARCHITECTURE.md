@@ -7,6 +7,7 @@
 | `plan.py` | Catalogue and ordered placements → occupied cells | Rotate about pivots, reject overlaps, join face-adjacent boxes |
 | `patterns.py` and `vehicle.py` | Plan and dimensions → more placements | Reuse the same checked placement path |
 | `comparison.py` | Plans → silhouettes and visible paint counts | Compare solid projections independently of the engineering verdict |
+| `mobility.py` | Dynamic root, SDK ratings and operating assumptions → acceleration, braking and power report | Check propulsion, swept travel and counterexamples without modifying the plan |
 | `_sdk.py`, `render.py` and `_shading.py` | Private SDK, catalogue and plans → local PNGs | Resolve visual assets, instance posed geometry and shade offscreen without changing occupancy |
 | `export.py` | Plans → partial class and packaged runtime | Validate roots, emit in caller order and set the namespace |
 | `runtime/Forge.cs` inside the package | Session, world transform and block calls → native entity | Resolve server prefabs, paint, set progress and build one root |

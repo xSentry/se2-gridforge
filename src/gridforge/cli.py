@@ -65,6 +65,33 @@ def run(args):
         ]
         return result
     data = load_catalog(args.catalog)
+    if command == "mobility":
+        from .mobility import assess
+
+        _, plans, checks = parse(read(args.file), data)
+        report = assess(
+            plans,
+            checks,
+            args.mode,
+            root=args.root,
+            sdk=args.sdk,
+            mass=args.mass,
+            gravity=args.gravity,
+            speed=args.speed,
+            stop=args.stop,
+            exhaust=args.exhaust,
+            radius=args.radius,
+            friction=args.friction,
+            disable=args.disable,
+            auxiliary=args.auxiliary,
+        )
+        if not report["ok"]:
+            raise PlanError(
+                "mobility",
+                "Review the operating assumptions and failed checks",
+                **report,
+            )
+        return report
     if command == "render":
         from .render import render
 
@@ -191,6 +218,36 @@ def main():
     board.add_argument("files", nargs="+", type=Path, help="one to four projects")
     board.add_argument("--root", help="show only this exact root in every project")
     board.add_argument("--output", required=True, type=Path, help="new PNG file")
+    motion = commands.add_parser(
+        "mobility", help="screen ion flight or wheel drive against local SDK ratings"
+    )
+    motion.add_argument("file", type=Path)
+    motion.add_argument("mode", choices=["flight", "drive"])
+    motion.add_argument("--root", help="dynamic root to test")
+    motion.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
+    for key, help_text in (
+        ("mass", "loaded kg"),
+        ("gravity", "downward m/s²"),
+        ("speed", "test m/s"),
+        ("stop", "maximum stopping distance in metres"),
+    ):
+        motion.add_argument("--" + key, type=float, required=True, help=help_text)
+    motion.add_argument(
+        "--auxiliary",
+        type=float,
+        default=0,
+        help="extra simultaneous demand in SDK rate units",
+    )
+    motion.add_argument("--exhaust", type=int, help="flight exhaust depth in cells")
+    motion.add_argument("--radius", type=float, help="drive tyre radius in metres")
+    motion.add_argument("--friction", type=float, help="drive traction coefficient")
+    motion.add_argument(
+        "--disable",
+        type=int,
+        action="append",
+        default=[],
+        help="disable one root-local device index, repeatable",
+    )
     studio = commands.add_parser(
         "render", help="render installed Mod SDK meshes to PNG offline"
     )
