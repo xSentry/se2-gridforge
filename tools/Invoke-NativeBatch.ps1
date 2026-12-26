@@ -24,9 +24,12 @@ $revision = git -C $root rev-parse HEAD
 if (git -C $root status --porcelain) { throw 'Commit the candidate before live verification' }
 if ($version -ne '4.1.1.97') { throw 'Review build compatibility first' }
 
-function Assert-Idle {
-    if (Get-Process SpaceEngineers2 -ErrorAction Ignore) { throw 'Another SE2 session is open' }
-    if (!(Get-Process steam -ErrorAction Ignore)) { throw 'Start Steam first' }
+. "$PSScriptRoot/NativeGuard.ps1"
+function Assert-Idle([switch]$CheckWorlds) {
+    $prior=@()
+    if ($CheckWorlds) { $prior=@(Get-ChildItem -LiteralPath $saves -Directory -Filter 'GF-*' -Name) }
+    Assert-ProbeStart ([bool](Get-Process SpaceEngineers2 -ErrorAction Ignore)) (
+        [bool](Get-Process steam -ErrorAction Ignore)) $prior
 }
 
 function New-ProbeProject([string]$Name) {
@@ -74,10 +77,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
     if ((git -C $root rev-parse HEAD) -ne $revision -or (git -C $root status --porcelain)) {
         throw 'Candidate changed during batch'
     }
-    Assert-Idle
-    if (Get-ChildItem -LiteralPath $saves -Directory -Filter 'GF-*' | Where-Object Name -Match '^GF-(Catalog|Threshold|Reload|Integration)-[0-9a-f]{32}$') {
-        throw 'Prior probe world remains. Reconcile ownership before starting.'
-    }
+    Assert-Idle -CheckWorlds
     if (!(Test-Path -LiteralPath "$Source/savegame.vrb")) { throw "No source for $id" }
     $marker = "$stage/$Phase.id"
     $id | Set-Content -LiteralPath $marker
@@ -100,8 +100,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
         $deadline = (Get-Date).AddMinutes(5)
         while ((Get-Date) -lt $deadline) {
             Start-Sleep 2
-            if (Test-Path -LiteralPath "$stage/cancel") { throw "Cancelled $id" }
-            if ($process.HasExited) { throw "Early exit in $id" }
+            Assert-ProbeRunning (Test-Path -LiteralPath "$stage/cancel") $process.HasExited $id
             if (!$log) {
                 $log = Get-ChildItem "$se/Temp/Logs/SpaceEngineers2_*.log" |
                     Where-Object { $_.Name -match '_\d+\.log$' -and $_.LastWriteTime -ge $process.StartTime } |
@@ -129,7 +128,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
                 $p = Get-Process -Id $item.ProcessId -ErrorAction Ignore
                 if ($p -and $p.StartTime -ge $process.StartTime -and $p.Path -eq $exe) {
                     $p.Kill()
-                    $p.WaitForExit(15000) | Out-Null
+                    if (!$p.WaitForExit(15000)) { throw "Verify closure before cleaning $world" }
                 }
             }
             if (!$process.WaitForExit(15000)) { throw "Verify closure before cleaning $world" }
@@ -145,10 +144,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
             }
         } finally {
             $target = Get-Item -LiteralPath $world -Force
-            if ($target.Parent.FullName -ne $saves -or $target.Name -ne $id -or $target.LinkType -or
-                (Get-Content -LiteralPath $marker -Raw).Trim() -ne $id -or $id -notmatch '^GF-(Catalog|Threshold|Reload|Integration)-[0-9a-f]{32}$') {
-                throw "Ownership mismatch for $world"
-            }
+            Assert-ProbeOwnership $target $saves $id (Get-Content -LiteralPath $marker -Raw)
             Remove-Item -LiteralPath $target.FullName -Recurse -Force
             if (Test-Path -LiteralPath $world) { throw "Cleanup failed for $id" }
             Write-Host "Cleaned $id"

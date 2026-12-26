@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -129,6 +130,52 @@ class Inspection(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect_project(path, path.parent, catalog=self.cat)
         self.assertEqual(path.read_text(), "{}")
+
+    @unittest.skipUnless(
+        os.environ.get("GRIDFORGE_CHROMIUM"), "Optional headless Chromium test"
+    )
+    def test_browser(self):
+        self.layout["blocks"].append(self.block)
+        self.review(fail=True)
+        page = self.out / "preview.html"
+        proof = """
+        <script>
+        draw();
+        if (paths.length!==6 || picked!==0) throw Error("isometric");
+        $("collisions").children[0].click();
+        if (picked!==1 || parts[picked].source_index!==1) throw Error("mapping");
+        preset("front");cut.value=0;cut.oninput();draw();
+        if (paths.length!==2) throw Error("section");
+        root.value=0;root.onchange();draw();
+        if (paths.length!==1) throw Error("root");
+        $("in").click();if(zoom<=1) throw Error("zoom");
+        $("fit").click();if(zoom!==1) throw Error("fit");
+        if (!ctx.getImageData(0,0,canvas.width,canvas.height).data.some(x=>x)) throw Error("empty");
+        document.title="verified"+"-canvas";
+        </script>
+        """
+        page.write_text(
+            page.read_text(encoding="utf-8").replace("</html>", proof + "</html>"),
+            encoding="utf-8",
+        )
+        result = subprocess.run(
+            [
+                os.environ["GRIDFORGE_CHROMIUM"],
+                "--headless",
+                "--no-first-run",
+                "--disable-background-networking",
+                "--disable-extensions",
+                "--disable-sync",
+                "--disable-gpu",
+                "--dump-dom",
+                "--user-data-dir=" + str(self.out / "browser"),
+                page.as_uri(),
+            ],
+            capture_output=True,
+            timeout=7,
+            check=True,
+        )
+        self.assertIn(b"<title>verified-canvas</title>", result.stdout[:1000])
 
     @unittest.skipUnless(shutil.which("node"), "Node unavailable for viewer logic test")
     def test_canvas_interactions(self):

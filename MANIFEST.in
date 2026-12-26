@@ -7,3 +7,4 @@ include tools/Compiler/Compiler.csproj tools/Compiler/Program.cs
 include tools/probes/Catalog.cs tools/probes/ThresholdProbe.cs
 include tests/test_*.py
 include tests/viewer_harness.js examples/shift.json
+include tools/NativeGuard.ps1
