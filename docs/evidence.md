@@ -2,6 +2,8 @@
 
 ## Offline checks
 
+A private [blueprint experiment](blueprints.md) read and rewrote 22 distinct binary grid and snapshot pairs using installed libraries. Each passed a reversible paint edit offline. One legacy JSON grid also converted to binary. No new library entry, in-game paste or independent review was tested.
+
 The standalone tests cover separate Steam libraries, catalogue invalidation, a game update during extraction, local Git fast-forwards, preserved edits, project registration and a private Windows launcher. The catalogue-only path shares the native batch's guards. These offline tests simulate extraction and do not establish a fresh in-game run.
 
 The test suite uses synthetic data. Run the [offline checks](../CONTRIBUTING.md) to verify placement, rotations, rejection of invalid input, project setup, inspection, export and replay. Optional rendering and browser tests need their respective dependencies. A passing test run does not establish that a specific design works in game.
