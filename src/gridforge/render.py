@@ -12,6 +12,7 @@ from importlib.util import find_spec
 from itertools import product
 from pathlib import Path
 
+from ._glazing import Glazing
 from ._sdk import SDK, xyz
 from .catalog import fingerprint
 from .export import validate_roots
@@ -145,7 +146,7 @@ def _wheel_contacts(parts, copies, meshes, rotation, offset):
                 }
 
 
-def _placements(parts, sdk, mesh_data=None, selected=None):
+def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
     import numpy as np
 
     if mesh_data is None:
@@ -196,6 +197,11 @@ def _placements(parts, sdk, mesh_data=None, selected=None):
             correction = (np.array(entry["min"]) + (size - 1) / 2) * 0.25 - (
                 hi + lo
             ) / 2
+        # GPU upload consumes each mesh on the first yield. Project all
+        # instances of shared composite surfaces while their vertices exist.
+        if glazing is not None:
+            for path, _, rot, offset in pieces:
+                glazing.add(copies, mesh_data[path], rot, offset + correction)
         for path, slots, rot, offset in pieces:
             if path in sdk.wheel_meshes:
                 sdk.wheel_contacts.extend(
@@ -216,6 +222,27 @@ def _placements(parts, sdk, mesh_data=None, selected=None):
                     ]
                 )
             yield kind, path, slots, np.array(instances, dtype="f4")
+
+
+def check_glazing(plans, sdk=None, *, required=True):
+    """Run the same projection check without a GPU, textures or image output."""
+    check = Glazing(plans)
+    if check.pairs:
+        location = sdk or os.environ.get("GRIDFORGE_SDK")
+        if not location or not find_spec("numpy") or not find_spec("assimp_py"):
+            message = "Glazing checks need the Mod SDK and the render extra"
+            if required:
+                raise ValueError(message)
+            return {
+                "ok": None,
+                "skipped": message,
+                "pairs": len(check.pairs),
+                "issues": [],
+            }
+        source = SDK(location, geometry_only=True)
+        for _ in _placements(plans, source, selected=check.selected, glazing=check):
+            pass
+    return check.report()
 
 
 def _camera(points, yaw, pitch, aspect):
@@ -289,6 +316,7 @@ def _studio(
     lamps,
     finish,
     selected,
+    pane_check,
 ):
     import moderngl as gl
     import numpy as np
@@ -330,7 +358,9 @@ def _studio(
     draws = []
     corners = []
     mesh_data = {}
-    for kind, path, slots, instances in _placements(plans, sdk, mesh_data, selected):
+    for kind, path, slots, instances in _placements(
+        plans, sdk, mesh_data, selected, pane_check
+    ):
         if path not in meshes:
             meshes[path] = [
                 (
@@ -608,6 +638,7 @@ def render(
     )
     draw = ImageDraw.Draw(board)
     files = []
+    pane_check = None if network else Glazing(plans)
     try:
         ctx = moderngl.create_standalone_context()
     except Exception as error:
@@ -628,6 +659,7 @@ def render(
                 lamps,
                 finish,
                 selected,
+                pane_check,
             )
         ):
             file = f"view-{i + 1:02}.png"
@@ -655,6 +687,11 @@ def render(
     finally:
         ctx.release()
     board.save(folder / "sheet.png")
+    glazing = pane_check.report() if pane_check else None
+    if glazing and (not glazing["ok"] or glazing["partial_contacts"]):
+        source.notes.add(
+            "Separated sloped window meshes. Review glazing gaps and partial contacts before export."
+        )
     if source.wheel_contacts:
         source.notes.add(
             "Wheel mesh vertices enter occupied block cells. Inspect wheel_contacts "
@@ -666,6 +703,7 @@ def render(
         "views": files,
         "parts": sum(len(p.parts) for p in plans),
         "wheel_contacts": source.wheel_contacts,
+        "glazing": glazing,
         "catalog": fingerprint(plans[0].catalog),
         "build": plans[0].catalog.build,
         "source_sha256": source_hash,

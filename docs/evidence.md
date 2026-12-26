@@ -1,5 +1,11 @@
 # Extraction record
 
+## Sloped glazing in offline SDK views
+
+On the third local Glasshouse design, ordinary inspection and a studio render agreed on six separated ridge contacts among 18 neighbouring pairs. Each measured separation was at least 1.58 m. Stillwater also had six ridge gaps. Reversing the sloped panes in memory removed all six failures in each study. Two partial contacts with a sign remained for visual review on each. Meridian returned no gaps across 14 neighbouring pairs.
+
+The [projection check](render.md#check-sloped-glazing-against-the-frame) also passed a synthetic regression where opposing poses occupy identical cells but only one reaches the header. These results concern visible mesh separation. No consumer files were changed and no game session, structural attachment or airtightness test was involved.
+
 ## Operating studies with the 4.1.1.97 catalogue
 
 Both [test stands](operations.md) passed offline mount, network and operating checks. GridForge rendered them via the live consumer launcher. They illustrate systems layout. No game session, inventory loading or native operation was tested.

@@ -24,6 +24,8 @@ The command validates geometry for every root before filtering. It skips enginee
 
 ## Inspect a revision before export
 
+Inspection checks [sloped glazing against its frame](render.md#check-sloped-glazing-against-the-frame) automatically when the SDK and render dependencies are available. Add `--glazing` to require that check for plans with sloped window contacts.
+
 ```powershell
 gridforge inspect plan.json --output local/review --mounts --isolated
 gridforge locate local/review/preview.json 0 0 0

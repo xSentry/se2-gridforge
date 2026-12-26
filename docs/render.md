@@ -34,6 +34,21 @@ gridforge render local/plant.json --root PlantRover --width 1440 --output local/
 - `--look X Y Z TX TY TZ` places a perspective eye and target at cell centres in the shared frame. One metre spans four cells. Vertical field of view is 64 degrees. Try six cells above a standing point. Check door, service position, exit, cockpit and underside. Keep these coordinates fixed across revisions. The camera can pass through geometry. Check occupancy and routes separately.
 - `--root` selects one exact root after geometry validation. Omit it for interactions. Width defaults to 960 pixels, range 240–3840. `--texture 512` selects smaller mip levels for faster feedback. Default 1024, choices 256, 512, 1024, 2048. Reduce width and texture size for limited GPU memory.
 
+## Check sloped glazing against the frame
+
+A window can face away from a ridge even when its occupied box and mount directions still match. Run this before repeating a bay or exporting the design.
+
+```powershell
+gridforge inspect plan.json --glazing --mounts --output local/frame-check
+gridforge render plan.json --finish clay --view 0 0 --view 90 0 --output local/frame-views
+```
+
+With a matching SDK and render dependencies, inspection automatically compares each `WindowSlope*` placement with same-grid neighbours that share a box face. Use `--glazing` to fail if a needed mesh check would otherwise be skipped. Read `glazing` in `report.json`. Full-model renders also write it to `render.json` and still produce images for diagnosis. Network-only renders omit the geometry check.
+
+A `glazing_gap` identifies the root, pane index, neighbouring index and a lower bound on separation in metres. Inspection fails for gaps over 5 cm when the neighbour spans at least one full edge of the shared pane face. Smaller overlaps, such as a nearby sign, go into `partial_contacts` for visual review. Inspect both ends of each slope, rotate the offending pane or move the frame, then repeat the same cameras.
+
+This screen compares projected vertex ranges along the grid axes and both directions of 1:1 and 2:1 slopes. Overlapping ranges cannot prove contact. Additional side geometry can mask gaps. It does not check missing neighbours, airtightness, native attachment or interactions across grids. Verify the entrance and work area at eye height from the road as well as in profile.
+
 ## Walk through the interior
 
 Use `--network` to hide the structure and show the actual conveyors and supported equipment in place. It works with `--root`, `--view` or `--look`. The output keeps the original plan hash and lists the source rows and diagnostic issues under `network`. Inspect the underside of a manifold as well as a top view. Use [the socket report](engineering.md#trace-supplies-before-adding-the-shell) to confirm every link. Draw the complete hull again to check clearances and access.

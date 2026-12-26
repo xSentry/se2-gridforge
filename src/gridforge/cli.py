@@ -30,6 +30,7 @@ def run(args):
             mounts=args.mounts,
             cut=args.cut,
             highlights=args.highlight,
+            glazing=args.glazing,
         )
         if not result["ok"]:
             raise PlanError("inspection", "Review the reported failures", **result)
@@ -453,6 +454,12 @@ def main():
         sub.add_argument("file", type=Path)
         if command != "preview":
             sub.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
+        if command == "inspect":
+            sub.add_argument(
+                "--glazing",
+                action="store_true",
+                help="require SDK mesh checks for sloped window contacts",
+            )
         if command in ("preview", "inspect"):
             sub.add_argument("--highlight", type=int, action="append", default=[])
             sub.add_argument("--cut", type=int)

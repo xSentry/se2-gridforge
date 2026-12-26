@@ -33,6 +33,8 @@ Build three different arrangements of the main volumes before finishing one. Com
 
 For each reference, describe one visible relationship you can test in two views. For example, the roof of a truck projects beyond its glass, but stops before the wheel arch. Adapt that relationship to the new payload. Reserve the actual cockpit, machinery, power, exhaust or suspension space **before** choosing the silhouette. Make a short test assembly for an unfamiliar slope family or a glazed corner. Check both hands on the mesh before repeating it.
 
+For sloped glazing, run `gridforge inspect plan.json --glazing --mounts --output local/frame-check` on the sample and the finished design. Resolve every `glazing_gap` and review `partial_contacts` in the report. Compare the sill and ridge in side-on clay and textured views. Check that the entrance and work area read clearly from the road at player height. Repeat the same cameras after changes. If SDK data is unavailable, mark the seams unverified.
+
 With the optional renderer configured, use three passes on the same plan. Open the PNGs at each pass. See “Remove unintended steps” in the design guide.
 
 1. Run `gridforge render local/winner.json --finish silhouette --view 0 90 --view 90 0 --view 0 0 --view 145 -14 --output local/outline-01`. Trace the outer edge, including the space between masses. If a rounded ship still looks like three rails, stagger their ends and sweep the connections. If a car reads as a rectangle, pull the sill inside the wheel arches. Preserve straight runs that explain the task.

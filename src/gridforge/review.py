@@ -72,6 +72,7 @@ def inspect_project(
     mounts=False,
     cut=None,
     highlights=(),
+    glazing=False,
 ):
     """Return a compact result. Read report.json for full checks and failed locations."""
     path, folder = Path(path), Path(output)
@@ -114,6 +115,10 @@ def inspect_project(
             name, plans, checks = parse(layout, data, allow_overlap=True)
         report["name"] = name
         if not issues:
+            from .render import check_glazing
+
+            report["glazing"] = check_glazing(plans, sdk, required=glazing)
+            issues.extend(report["glazing"]["issues"])
             _evaluate(plans, checks, report, isolated, mounts, sdk)
     except (OSError, ValueError, KeyError) as error:
         issues.append(_issue(error))
