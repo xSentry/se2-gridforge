@@ -3,7 +3,7 @@
 from math import cos, pi, radians, sin
 
 from ._groups import References, build_groups, group_path
-from ._joints import IDENTITY, align, clearance
+from ._joints import IDENTITY, clearance, solve
 from ._outfit import component, configure, definition, fields, item_index, stock
 from ._toolbar import group_reference, reference, toolbar
 from .systems import number
@@ -29,6 +29,8 @@ def connect(lib, plan, base, entity, head_server, link, *, retain=False):
         motor["Force"] = number(link["force"], "force", 0, spec["ForceMax"])
     turn = IDENTITY
     if piston:
+        if "vertical_offset" in link:
+            raise ValueError("Use extension for a piston")
         if "angle" in link:
             raise ValueError("Pistons do not rotate")
         keep_position = (
@@ -70,7 +72,17 @@ def connect(lib, plan, base, entity, head_server, link, *, retain=False):
         else:
             raise ValueError("Unsupported hinge limits")
         motor["Angle"] = angle
-        distance = 0
+        # Native vertical travel is in metres along the base pivot axis.
+        offset = motor.get("VerticalOffset", 0) if retain else 0
+        if "vertical_offset" in link:
+            offset = number(
+                link["vertical_offset"],
+                "vertical_offset",
+                spec.get("VerticalOffsetMin", 0),
+                spec.get("VerticalOffsetMax", 0),
+            )
+            motor["VerticalOffset"] = offset
+        distance = 4 * offset
     return motor, distance, turn
 
 
@@ -134,27 +146,25 @@ def assemble(plans, builders, lib, config):
                 device["inventory"],
             )
 
+    if any(not p.dynamic for p in plans[1:]):
+        raise ValueError("Only the first grid can be static")
     frames = {plans[0].name: ((0, 0, 0), IDENTITY)}
-    parents = set(frames)
     used = set()
     pairs = set()
     bearings = set()
-    edges = {}
+    edges = []
     references = References(children, len(builders))
     for link in links:
-        fields(link, ("base", "head"), ("extension", "velocity", "force", "angle"))
+        fields(
+            link,
+            ("base", "head"),
+            ("extension", "velocity", "force", "angle", "vertical_offset"),
+        )
         a, b = target(link["base"]), target(link["head"])
         parent, child = roots[a[0]], roots[b[0]]
-        if (
-            a in used
-            or b in used
-            or parent is child
-            or child.name in parents
-            or not child.dynamic
-        ):
-            raise ValueError("Expected unused endpoints and a new dynamic child")
+        if a in used or b in used or parent is child:
+            raise ValueError("Expected unused endpoints on distinct grids")
         used.update((a, b))
-        parents.add(child.name)
         pairs.add(frozenset((a, b)))
         base, head = parent.parts[a[1]], child.parts[b[1]]
         motor, distance, turn = connect(
@@ -170,17 +180,10 @@ def assemble(plans, builders, lib, config):
         # Entity proxies index the bundle. Tail entries reference existing object IDs.
         motor["ConnectedEntity"] = references(b)
         component(children[b], "MechanicalBlock")["ConnectedEntity"] = references(a)
-        edges.setdefault(parent.name, []).append(
-            (child.name, base, head, distance, turn)
-        )
-    queue = [plans[0].name]
-    while queue:
-        name = queue.pop()
-        for child, base, head, distance, turn in edges.get(name, []):
-            frames[child] = align(frames[name], base, head, distance, turn)
-            queue.append(child)
+        edges.append((parent.name, child.name, base, head, distance, turn))
+    frames = solve(frames, edges, set(frames))
     if len(frames) != len(plans):
-        raise ValueError("Link every subgrid in a tree from the first root")
+        raise ValueError("Connect every subgrid to the first root")
     if links:
         clearance(plans, frames, pairs, bearings)
     grid_ids = {p.name: i for i, p in enumerate(plans)}

@@ -317,17 +317,17 @@ class EditTests(unittest.TestCase):
             component(self.edit.entities[0, 0], "Piston")["AttachSpawnTopOnSpawn"]
         )
 
-    def test_two_parents_rejected(self):
+    def test_shared_head_rejected(self):
         self.joint_fixture()
-        with self.assertRaisesRegex(ValueError, "one parent"):
+        with self.assertRaisesRegex(ValueError, "unique joint endpoints"):
             self.apply(links=[dict(base=[0, 1], head=[1, 0])])
 
-    def test_cycle_rejected(self):
+    def test_reused_endpoint_in_cycle_rejected(self):
         self.joint_fixture()
         self.edit.entities[1, 0]["ObjectBuilders"].extend(
             entity(0, Piston={"ConnectedEntity": None})["ObjectBuilders"]
         )
-        with self.assertRaisesRegex(ValueError, "cycle"):
+        with self.assertRaisesRegex(ValueError, "unique joint endpoints"):
             self.apply(links=[dict(base=[1, 0], head=[0, 1])])
 
     def test_detach_keeps_pose_and_clears_head(self):

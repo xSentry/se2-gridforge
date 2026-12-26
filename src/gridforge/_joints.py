@@ -2,6 +2,7 @@
 
 import itertools
 import math
+from collections import defaultdict, deque
 from functools import lru_cache
 
 from .blueprint import matrix
@@ -66,6 +67,52 @@ def align(parent, base, head, distance, turn):
         )
     )
     return offset, child
+
+
+def solve(frames, constraints, anchors):
+    """Propagate rigid poses in both directions and check every closing edge.
+
+    Positions use quarter-metre cells. Allow 0.1 mm translation and roughly
+    0.001 degrees of rotation for native single-precision angle roundoff.
+    """
+
+    graph = defaultdict(list)
+    for parent, child, base, head, distance, turn in constraints:
+        offset, q = align(((0, 0, 0), IDENTITY), base, head, distance, turn)
+        inv = (-q[0], -q[1], -q[2], q[3])
+        reverse = apply(matrix(inv), tuple(-x for x in offset))
+        graph[parent].append((child, offset, q))
+        graph[child].append((parent, reverse, inv))
+    result = {name: frames[name] for name in frames if name in anchors}
+    queue = deque(result)
+    # A closed component can have no incoming fixed grid. Keep one original
+    # pose rather than allowing all its grids to drift together.
+    for seed in itertools.chain(anchors, frames):
+        if seed not in result:
+            result[seed] = frames[seed]
+            queue.append(seed)
+        while queue:
+            node = queue.popleft()
+            origin, rotation = result[node]
+            for other, offset, relative in graph[node]:
+                p = tuple(
+                    a + b for a, b in zip(origin, apply(matrix(rotation), offset))
+                )
+                q = product(rotation, relative)
+                if other not in result:
+                    result[other] = (p, q)
+                    queue.append(other)
+                    continue
+                pos, rot = result[other]
+                error = math.dist(p, pos)
+                delta = min(math.dist(q, rot), math.dist(q, tuple(-v for v in rot)))
+                if error > 4e-4 or delta > 1e-5:
+                    angle = math.degrees(4 * math.asin(min(1, delta / 2)))
+                    raise ValueError(
+                        f"Conflicting joint constraints between {node} and {other} "
+                        f"({error * 250:.4g} mm, {angle:.4g} degrees)"
+                    )
+    return result
 
 
 def cross(a, b):

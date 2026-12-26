@@ -168,7 +168,23 @@ GridForge stores `custom` in `gridforge-items.json` alongside the native files. 
 
 ### Joint starting positions
 
-The first root anchors the assembly. Model each other grid in its own local frame and give it one parent. Declare the base and head blocks explicitly. The installed base definition must identify that head prefab. GridForge composes the block poses and joint rotations about their physical centres. Branches and chains work in any link order. Cycles, shared endpoints, static children and unrelated roots fail.
+The first root anchors a new assembly. Model each additional grid in its own local frame, set it to dynamic and connect it to the assembly. Declare each base and head explicitly. The installed base definition must identify that head prefab. Each endpoint can participate in one link. A grid can carry several endpoints, so two supports can drive the same beam and a link can close a loop back to an earlier grid.
+
+GridForge solves positions and rotations in both directions. All paths to a grid must agree within 0.1 mm and about 0.001° of rotation. Conflicting paths stop the write and report the discrepancy. Specify compatible starting positions for every joint. GridForge does not choose free angles or travel distances for you.
+
+Use `vertical_offset` in metres for a supported rotor. Positive values move the head along the base's local up axis, including on an inverted mount. The installed definition supplies the limits. The default on creation is zero. Editing keeps the native value unless you set it, including an explicit zero to reset it. Import with `--equipment` to see the stored offsets in `equipment.json`.
+
+For example, the Port and Starboard grids below support a shared Beam. A third rotor mounted upside down on the Beam links back to Port. This assumes matched mount heights, three compatible rotors and separate heads.
+
+```json
+{
+  "links": [
+    {"base": ["Port", 0], "head": ["Beam", 0], "vertical_offset": 0.09},
+    {"base": ["Beam", 1], "head": ["Port", 1], "vertical_offset": 0.09},
+    {"base": ["Starboard", 0], "head": ["Beam", 2], "vertical_offset": 0.09}
+  ]
+}
+```
 
 Add `"angle": 32.5` to a rotor or hinge link for a fractional starting angle in degrees. Rotors accept −360 to 360, defaulting to zero. Hinges accept 0 to 180, with 90 straight by default. Pistons accept `extension` in metres in 0.25 m steps, defaulting to zero. Optional `velocity` and `force` use native values bounded by the installed definition.
 
@@ -258,7 +274,8 @@ Use the `links` list in the imported `equipment.json` to identify motor bases an
 
 - A move with `grid` uses that destination's local minimum corner and pose. Omit `pose` to retain the local orientation. Use the original address throughout this patch. Transfers append after resident blocks and additions. The editor carries device state, inventory and annotations over, remaps direct toolbar references and resolves duplicate child keys.
 - Groups are grid-local. Explicitly remove the transferred member from its source group or delete the group. In a destination group use a full original address, for example `"members": [[0, 111]]` for a functional block. Update affected group toolbar slots. Both grids must remain nonempty and connected.
-- Set `head` to a compatible block on a different dynamic grid, or to `null` to detach and leave the child in place. Detaching disables automatic top spawning. A replacement head overwrites the previous link. Detach an old motor when reusing its head. Remove a connected base in a subsequent patch after detaching. Use one entry per motor. Cycles, multiple parents and nonzero vertical offsets on joints being realigned are unsupported.
+- Set `head` to a compatible block on a different grid, or to `null` to detach and leave the child in place. Detaching disables automatic top spawning. A replacement head overwrites the previous link. Detach an old motor when reusing its head. Remove a connected base in a subsequent patch after detaching. Use one entry per motor.
+- When changing a loop or a shared support, update all affected joints in one patch using the original numeric addresses. The editor follows downstream links and checks every incoming constraint, including unedited supports. Static grids and unaffected parents stay fixed. A floating loop without a fixed parent retains the original pose of the first grid in that affected component.
 - The editor updates both endpoints and positions the affected descendants. Supply optional [joint settings](#joint-starting-positions) in degrees and metres. Omitted settings on existing motors retain the stored values, including fractional piston travel. New angle and travel requests must satisfy local limits. Check detached clearances and the whole motion path separately. Connector docking is outside this operation.
 
 ## Convert or stage a local copy

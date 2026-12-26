@@ -102,6 +102,7 @@ def equipment(bundle, rows):
                     }
                     if "Angle" in value:
                         link["angle"] = degrees(value["Angle"])
+                        link["vertical_offset"] = value.get("VerticalOffset", 0)
                     else:
                         link["extension"] = value.get("CurrentPosition")
                     result["links"].append(link)

@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 
 from ._assembly import connect
-from ._joints import align, clearance
+from ._joints import clearance, solve
 from ._outfit import component, fields
 from ._prefabs import short
 
@@ -27,7 +27,11 @@ def connections(edit, rows):
     }
     changes = {}
     for row in rows:
-        fields(row, ("base", "head"), ("angle", "extension", "velocity", "force"))
+        fields(
+            row,
+            ("base", "head"),
+            ("angle", "extension", "velocity", "force", "vertical_offset"),
+        )
         key = edit.target(row["base"])
         if key not in devices or key in changes:
             raise ValueError("Expected one edit per motor base")
@@ -59,25 +63,24 @@ def connections(edit, rows):
         links[key] = head
     if not changes and not dirty:
         return None
-    parents = {}
+    used = set()
+    downstream = {}
     for key, head in links.items():
         if head is None:
             raise ValueError("Unresolved joint endpoint")
         parent, child = edit.destination(key), edit.destination(head)
-        if (
-            parent == child
-            or child in parents
-            or edit.scene["grids"][child]["motion"] != "Dynamic"
-        ):
-            raise ValueError("Expected distinct grids and one parent per dynamic child")
-        parents[child] = parent
-    for start in parents:
-        seen = set()
-        while start in parents:
-            if start in seen:
-                raise ValueError("Mechanical cycle")
-            seen.add(start)
-            start = parents[start]
+        if parent == child or key in used or head in used:
+            raise ValueError("Expected distinct grids and unique joint endpoints")
+        used.update((key, head))
+        downstream.setdefault(parent, set()).add(child)
+    # All incoming joints constrain a moved grid, even when only one was edited.
+    moving = set()
+    todo = [edit.destination(links[key]) for key in dirty]
+    while todo:
+        node = todo.pop()
+        if node not in moving:
+            moving.add(node)
+            todo.extend(downstream.get(node, ()))
     for key in changes:
         old = old_heads[key]
         if old is not None and old not in edit.removed:
@@ -88,16 +91,15 @@ def connections(edit, rows):
             ):
                 raise ValueError("Inconsistent original head reference")
             top["ConnectedEntity"] = None
-    return devices, links, changes, dirty, parents
+    return devices, links, changes, moving
 
 
 def reframe(edit, state, parts, changed):
-    devices, links, changes, dirty, parents = state
+    devices, links, changes, moving = state
     cat = edit.bridge.catalog
     grids = edit.scene["grids"]
     frames = {i: (tuple(x * 4 for x in g["p"]), g["q"]) for i, g in enumerate(grids)}
-    queue = [i for i in frames if i not in parents]
-    moved = set()
+    constraints = []
     pairs = set()
     bearings = set()
     local = {}
@@ -109,61 +111,60 @@ def reframe(edit, state, parts, changed):
                 local[key] = (i, len(blocks))
                 blocks.append(part)
         plans.append(SimpleNamespace(name=i, parts=blocks, catalog=cat))
-    while queue:
-        parent = queue.pop()
-        for key, head in links.items():
-            if edit.destination(key) != parent:
-                continue
-            child = edit.destination(head)
-            queue.append(child)
-            pairs.add(frozenset((local[key], local[head])))
-            base, top = parts[key], parts[head]
-            motor = devices[key]
-            if base.kind.startswith("Hinge"):
-                bearings.update(((local[key], child), (local[head], parent)))
-            if key not in dirty and parent not in moved:
-                continue
-            if motor.get("VerticalOffset"):
-                raise ValueError("Unsupported joint offset")
-            options = dict(changes.get(key, {}))
-            back = component(edit.entities[head], "MechanicalBlock")
-            if (
-                back.get("ConnectedEntity") is not None
-                and edit.addresses.get(back["ConnectedEntity"]) != key
-            ):
-                raise ValueError("Joint head is already attached")
-            back["ConnectedEntity"] = edit.proxy(key)
-            _, distance, turn = connect(
-                edit.lib,
-                plans[parent],
-                base,
-                edit.entities[key],
-                edit.lib.content / cat[top.kind]["source"],
-                options,
-                retain=True,
-            )
-            if "angle" in options and motor.get("EnableLocalLimits"):
-                for field, sign in (("LocalMinLimit", -1), ("LocalMaxLimit", 1)):
-                    limit = motor.get(field)
-                    if limit is not None and sign * (motor["Angle"] - limit) > 1e-6:
-                        raise ValueError("Angle outside local joint limits")
-            if "extension" in options:
-                for field, sign in (("LocalDistanceMin", -1), ("LocalDistanceMax", 1)):
-                    limit = motor.get(field)
-                    if limit is not None and sign * (options["extension"] - limit) > 0:
-                        raise ValueError("Extension outside local travel limits")
-            origin, rotation = align(frames[parent], base, top, distance, turn)
-            frames[child] = origin, rotation
-            moved.add(child)
-            scene = grids[child]
-            scene.update(p=[x * 0.25 for x in origin], q=list(rotation))
-            tr = component(edit.grids[child], "WorldTransformComponent")[
-                "TransformWithEulerHint"
-            ]["Transform"]
-            tr.update(
-                Position=dict(zip("XYZ", scene["p"])),
-                Orientation=dict(zip("XYZW", rotation)),
-            )
+    for key, head in links.items():
+        parent, child = edit.destination(key), edit.destination(head)
+        pairs.add(frozenset((local[key], local[head])))
+        base, top = parts[key], parts[head]
+        motor = devices[key]
+        if base.kind.startswith("Hinge"):
+            bearings.update(((local[key], child), (local[head], parent)))
+        if child not in moving:
+            continue
+        options = dict(changes.get(key, {}))
+        back = component(edit.entities[head], "MechanicalBlock")
+        if (
+            back.get("ConnectedEntity") is not None
+            and edit.addresses.get(back["ConnectedEntity"]) != key
+        ):
+            raise ValueError("Joint head is already attached")
+        back["ConnectedEntity"] = edit.proxy(key)
+        _, distance, turn = connect(
+            edit.lib,
+            plans[parent],
+            base,
+            edit.entities[key],
+            edit.lib.content / cat[top.kind]["source"],
+            options,
+            retain=True,
+        )
+        if "angle" in options and motor.get("EnableLocalLimits"):
+            for field, sign in (("LocalMinLimit", -1), ("LocalMaxLimit", 1)):
+                limit = motor.get(field)
+                if limit is not None and sign * (motor["Angle"] - limit) > 1e-6:
+                    raise ValueError("Angle outside local joint limits")
+        if "extension" in options:
+            for field, sign in (("LocalDistanceMin", -1), ("LocalDistanceMax", 1)):
+                limit = motor.get(field)
+                if limit is not None and sign * (options["extension"] - limit) > 0:
+                    raise ValueError("Extension outside local travel limits")
+        constraints.append((parent, child, base, top, distance, turn))
+    anchors = {i for i in frames if i not in moving or grids[i]["motion"] != "Dynamic"}
+    solved = solve(frames, constraints, anchors)
+    moved = set()
+    for child in moving - anchors:
+        origin, rotation = solved[child]
+        if (origin, rotation) == frames[child]:
+            continue
+        moved.add(child)
+        scene = grids[child]
+        scene.update(p=[x * 0.25 for x in origin], q=list(rotation))
+        tr = component(edit.grids[child], "WorldTransformComponent")[
+            "TransformWithEulerHint"
+        ]["Transform"]
+        tr.update(
+            Position=dict(zip("XYZ", scene["p"])),
+            Orientation=dict(zip("XYZW", rotation)),
+        )
     affected = {ref for key, ref in local.items() if key in changed or ref[0] in moved}
     if affected:
-        clearance(plans, frames, pairs, bearings, changed=affected)
+        clearance(plans, solved, pairs, bearings, changed=affected)

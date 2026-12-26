@@ -8,8 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from gridforge._assembly import assemble, clearance
-from gridforge._joints import IDENTITY, align, box, overlap
+from gridforge._assembly import assemble, clearance, connect
+from gridforge._joints import IDENTITY, align, box, overlap, solve
 from gridforge._outfit import configure, stock
 from gridforge._toolbar import command, toolbar
 from gridforge.blueprint import matrix
@@ -213,7 +213,6 @@ class Articulation(unittest.TestCase):
         self.assertTrue(overlap(a, box(part, (-0.5, 0.5, 0), matrix(q))))
 
     def test_degrees(self):
-        from gridforge._assembly import connect
 
         lib = Mock(content=Path("test"))
         lib.definition.return_value = {"Guid": "top"}
@@ -335,3 +334,94 @@ class Articulation(unittest.TestCase):
         _, middle, tip = list(_placements([plan], sdk, data))
         np.testing.assert_allclose(middle[-1][:, :3], [[5.75, 2, 3], [6.5, 2, 3]])
         np.testing.assert_allclose(tip[-1][:, :3], [[6, 2, 3], [7.5, 2, 3]])
+
+
+class JointNetworks(unittest.TestCase):
+    def setUp(self):
+        self.part = SimpleNamespace(
+            kind="Motor", forward="Forward", up="Up", pivot=(0, 0, 0)
+        )
+        self.frames = {0: ((0, 0, 0), IDENTITY)}
+        self.lib = Mock(content=Path("fixture"))
+        self.lib.definition.return_value = {"Guid": "top"}
+        self.plan = SimpleNamespace(catalog={"Motor": {"source": "base.def"}})
+        self.spec = {
+            "TopPrefab": "top",
+            "WrapAngle": True,
+            "VerticalOffsetMin": 0,
+            "VerticalOffsetMax": 0.1,
+        }
+
+    def edge(self, a, b, d, q=IDENTITY):
+        return a, b, self.part, self.part, d, q
+
+    def test_closed_chain_and_two_parents(self):
+        edges = [
+            self.edge(0, 1, 2),
+            self.edge(1, 2, 3),
+            self.edge(2, 0, -5),
+            self.edge(3, 2, 4),
+        ]
+        for order in (edges, edges[::-1]):
+            result = solve(self.frames, order, {0})
+            self.assertEqual(
+                [result[i][0] for i in range(4)],
+                [(0, 0, 0), (0, 2, 0), (0, 5, 0), (0, 1, 0)],
+            )
+
+    def test_reverse_path_and_sign_equivalent_quaternions(self):
+        turn = (0, 0, 1, 0)
+        edges = [self.edge(1, 0, 2, turn), self.edge(1, 0, 2, (0, 0, -1, 0))]
+        result = solve(self.frames, edges, {0})
+        self.assertEqual(result[1][0], (1, 3, 0))
+        self.assertEqual(matrix(result[1][1])[0], (-1, 0, 0))
+
+    def test_inconsistent_position_or_rotation(self):
+        for last in (self.edge(1, 0, -1.99), self.edge(1, 0, -2, (0, 0, 1, 0))):
+            with self.assertRaisesRegex(ValueError, "Conflicting joint"):
+                solve(self.frames, [self.edge(0, 1, 2), last], {0})
+
+    def test_multiple_stationary_parents_and_unanchored_cycle(self):
+        old = {**self.frames, 1: ((0, 12, 0), IDENTITY), 2: ((0, 3, 0), IDENTITY)}
+        result = solve(old, [self.edge(0, 1, 4), self.edge(2, 1, 1)], {0, 2})
+        self.assertEqual(result[1][0], (0, 4, 0))
+        with self.assertRaisesRegex(ValueError, "Conflicting joint"):
+            solve(old, [self.edge(0, 1, 4), self.edge(2, 1, 2)], {0, 2})
+        result = solve(old, [self.edge(1, 2, 1), self.edge(2, 1, -1)], {0})
+        self.assertEqual(result[1], old[1])
+        self.assertEqual(result[2][0], (0, 13, 0))
+
+    def test_rotated_offset_and_retention(self):
+        motor = entity(Hinge={"VerticalOffset": 0.08})
+        self.part.up = "Right"
+        with patch("gridforge._assembly.definition", return_value=self.spec):
+            for options, expected in (
+                ({}, 0.32),
+                ({"vertical_offset": 0.05}, 0.2),
+                ({"vertical_offset": 0}, 0),
+            ):
+                _, distance, turn = connect(
+                    self.lib, self.plan, self.part, motor, None, options, retain=True
+                )
+                pose = align(self.frames[0], self.part, self.part, distance, turn)
+                self.assertAlmostEqual(pose[0][0], expected)
+                self.assertAlmostEqual(pose[0][1], 0)
+            for value in (True, -0.01, 0.11, float("nan")):
+                with self.assertRaises(ValueError):
+                    connect(
+                        self.lib,
+                        self.plan,
+                        self.part,
+                        motor,
+                        None,
+                        {"vertical_offset": value},
+                    )
+            with self.assertRaisesRegex(ValueError, "piston"):
+                connect(
+                    self.lib,
+                    self.plan,
+                    self.part,
+                    entity(Piston={}),
+                    None,
+                    {"vertical_offset": 0.01},
+                )
