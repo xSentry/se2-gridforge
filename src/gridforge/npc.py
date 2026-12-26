@@ -20,8 +20,8 @@ def simulate(plans, checks, scenario):
     if not isinstance(actors, list) or not 1 <= len(actors) <= 32:
         raise ValueError("Supply 1 to 32 actors")
     for field in ("events", "expect"):
-        if not isinstance(scenario.get(field, []), list):  # noqa: TRY004 - CLI input error
-            raise ValueError(f"{field} must be an array")
+        if not isinstance(scenario.get(field, []), list):
+            raise ValueError(f"{field} must be an array")  # noqa: TRY004 - CLI input error
     plans = list(plans)
     validate_roots(plans)
     scene = _Scene(plans, checks.get("doors", []))
