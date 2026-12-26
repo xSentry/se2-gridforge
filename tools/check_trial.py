@@ -102,8 +102,10 @@ def verify(stage):
     meta = archive(stage)
     if "done" not in messages(stage / "Catalog.log"):
         raise ValueError("Missing completed catalogue")
-    catalog = json.loads((stage / "catalog.json").read_text(encoding="utf-8"))
-    if len(catalog) != 361:
+    from gridforge import load_catalog
+
+    catalog = load_catalog(stage / "catalog.json")
+    if catalog.build not in (None, meta["build"]) or len(catalog) != 361:
         raise ValueError("Review catalogue changes from SE2 4.1.1.97")
     check(messages(stage / "Threshold.log"), messages(stage / "Reload.log"))
     name = (stage / "Threshold.id").read_text().strip()
