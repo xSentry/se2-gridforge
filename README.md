@@ -1,4 +1,4 @@
-# GridForge for Space Engineers 2
+# ![GridForge for Space Engineers 2](docs/media/gridforge.svg)
 
 Describe a ship, rover or station to your AI coding agent. GridForge lets it build with real SE2 blocks, show you the design from any angle and generate code to spawn it in a mod.
 
@@ -62,19 +62,23 @@ Do not touch my existing worlds or publish anything.
 
 ## Built with GridForge
 
-GridForge rendered these examples offline with the Space Engineers 2 Mod SDK. Each model is shown at its own scale.
+GridForge rendered these 36 designs offline with the Space Engineers 2 Mod SDK. Each model is shown at its own scale.
 
 ### Ships
 
-![Dart rescue cutter, Sounder survey ship and Lark skimmer](docs/media/ships.png)
+![Nine ships arranged in three rows. Dart, Kestrel, Lark, Puffin, Sounder, Swift, Yoke, Stack and Sleeve.](docs/media/ships.png)
 
 ### Ground vehicles
 
-![Mule rover, Brindle yard tug and Marmot hydrogen tender](docs/media/vehicles.png)
+![Nine ground vehicles arranged in three rows. Klin, Fennec, Rime, Brindle, Marmot, Mule, Cub, Perch and Stoat.](docs/media/vehicles.png)
 
 ### Bases and stations
 
-![Deepwell industrial site, Meridian exchange station and Relay communications post](docs/media/bases.png)
+![Nine bases and stations arranged in three rows. Haven, Cinder, Meridian, Iris, Halcyon, Relay, Lockjaw, Cairn and Foxhole.](docs/media/bases.png)
+
+### Industrial sites and yards
+
+![Nine industrial sites arranged in three rows. Deepwell, Depot, Gannet, Glasshouse, Crucible, Stillwater, Tally, Switchback and Yard.](docs/media/industry.png)
 
 [Build Dart](examples/dart.py) · [Build Brindle](examples/brindle.py) · [Build Marmot](examples/marmot.py) · [Build Meridian](examples/beacon.py) · [Design studies](docs/evidence.md)
 
