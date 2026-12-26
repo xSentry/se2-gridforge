@@ -16,7 +16,7 @@ This snapshot implements the offline features across the roadmap. Version number
 | 0.6 | Temporary compilation stages, capture callbacks, archive identity checks and [exchange decision](docs/blueprints.md) | Accelerated native setup through cleanup within the time budget |
 | 1.0 | [Contract 1](docs/contract.md), schema, migration policy, independent walkthrough and production consumer | Second engine build, stability history, release and rights review |
 
-Each test includes startup and teardown in its 12-second limit. Current retail cold startup alone exceeds that limit. The earlier real-time runner is retired. Retain the live gates without scheduling a launch.
+Finish the full feature and pass all applicable offline tests before launching SE2. Keep the 12-second limit per offline test including setup and cleanup. Batch native-only checks for the finished revision into one planned session outside that limit. Start again only for a necessary dependency such as a same-version reload or after fixing a failure and passing offline checks again. Never auto-retry or interrupt an occupied session.
 
 ## 0.1.0 · First public alpha
 

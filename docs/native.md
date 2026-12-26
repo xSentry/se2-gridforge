@@ -1,6 +1,6 @@
 # Native checks and local catalogue
 
-The current test budget is 12 seconds per test including setup and cleanup. Retail startup exceeds it. **Do not launch the game for these checks.** The former real-time launcher has been retired. The PowerShell entry point now compiles one case or reads recorded evidence and never writes to the save list.
+Finish the full feature and pass all applicable offline tests before launching SE2. Keep the 12-second limit per offline test including setup and cleanup. Batch native-only checks for the finished revision into one planned session outside that limit. Start again only for a necessary dependency such as a same-version reload or after fixing a failure and passing offline checks again. Never auto-retry or interrupt an occupied session. The Verify-Native.ps1 entry point stays offline.
 
 ## Catalogue
 
@@ -42,4 +42,17 @@ Copy the generated runtime and layout into the same simulation assembly. Resolve
 
 `./tools/Verify-Native.ps1 -Replay $folder` expects a matching local archive. Its `manifest.json` contains build 4.1.1.97, a 32-character lowercase hexadecimal run token, a 40-character source revision and a files map of relative filenames to SHA-256. Include catalog.json, generated/Forge.cs, generated/Layout_Threshold.cs, Catalog.log, Threshold.log, Reload.log and five `GF-Threshold-<token>-<frame>.png` files for frames 440, 570, 900, 1180 and 1420. Each phase needs a matching .id file and launch record. Preserve original evidence. Never label a reconstructed event stream as native.
 
-Review both doorway views before reading telemetry. Require one 33-block root, a powered opening, blackout with both lights and the door unsupplied, a rejected opening while unpowered, recovery and a same-build reload preserving pose, paint and the open door without a duplicate. Missing observations keep acceptance open. Future automated collection requires a proven accelerated path, isolated owned worlds and verified cleanup within the same time budget.
+Review both doorway views before reading telemetry. Require one 33-block root, a powered opening, blackout with both lights and the door unsupplied, a rejected opening while unpowered, recovery and a same-build reload preserving pose, paint and the open door without a duplicate. Missing observations keep acceptance open. Use isolated owned worlds and verify cleanup after each phase.
+
+## Run a native batch from a clean checkout
+
+Use a Git checkout, Python 3.10+, PowerShell 7.3+, .NET 9 SDK and a licensed Windows Steam installation of SE2 4.1.1.97. Start Steam, leave SE2 closed and finish the feature first. Pass any affected consumer suites first. Run from the repository root in an activated environment.
+
+```powershell
+$game = Read-Host 'SE2 installation folder containing Game2'
+./tools/Invoke-NativeBatch.ps1 -GameDir $game
+```
+
+This opt-in command checks a clean revision, runs the Python suite and compiles available cases before touching a world. Set GRIDFORGE_CATALOG to an absolute existing catalogue to preflight the example too. On first use its compilation requires the fresh catalogue. One batch uses three dependent starts. The first records definitions in an empty world. Python joins them with the local installation and compiles Threshold. The second loads that new assembly and records both views, light supply, door movement, blackout, recovery and an autosave. The third loads only that checkpoint to check persistence. There is no automatic retry. Each phase has a five-minute deadline and a unique world ID.
+
+The printed local run directory contains catalog.json once extraction succeeds. Keep it private. After interruption check the exact phase marker, executable, project and command-line world ID before any cleanup. Preserve failed evidence. Never remove an unrelated world. Recheck a completed archive with Verify-Native.ps1 -Replay.

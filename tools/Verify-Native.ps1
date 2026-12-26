@@ -1,5 +1,5 @@
 #Requires -Version 7.3
-# The retail cold start exceeds the test budget. Only compile or replay archived evidence.
+# Offline compilation and replay only. Live checks use Invoke-NativeBatch.ps1.
 [CmdletBinding(DefaultParameterSetName='Compile')]
 param(
     [Parameter(Mandatory, ParameterSetName='Compile')][string]$GameDir,
