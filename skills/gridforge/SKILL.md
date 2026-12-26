@@ -1,6 +1,6 @@
 ---
 name: gridforge
-description: Use GridForge for Space Engineers 2 and SE2 mod requests involving blueprints, buildings, vehicles, stations, encounter layouts, block placement, cutaways or offline renderings. Build Python or JSON plans, inspect images and diagnostics, correct geometry and export simulation C#.
+description: Use GridForge for Space Engineers 2 and SE2 mod requests involving blueprints, buildings, vehicles, stations, NPC schedules, patrols, encounter layouts, block placement, cutaways or offline renderings. Build Python or JSON plans, inspect images and diagnostics, correct geometry and export simulation C#.
 ---
 
 ## Find the project tools
@@ -34,3 +34,7 @@ Run `gridforge poses` and `gridforge schema`. Use `gridforge query <substring> -
 ## Report evidence
 
 Return the editable source, report, sheet, interactive preview and any staged builders. Summarize the changes and distinguish declared scenarios from observed behavior. Keep design iteration offline. Finish the full feature and pass all applicable offline tests before launching SE2. Keep the 12-second limit per offline test including setup and cleanup. Batch native-only checks for the finished revision into one planned session outside that limit. Start again only for a necessary dependency such as a same-version reload or after fixing a failure and passing offline checks again. Never auto-retry or interrupt an occupied session. No desktop control. Report generated paths, catalogue identity, assumptions, failures, compiler results and outstanding native gates separately. Never claim a proxy box proves a working mount, path, vehicle, power supply or save round trip.
+
+## Rehearse NPCs
+
+For an encounter, define a scenario alongside the plan and run `gridforge npc plan.json shift.json`. Use a positive integer ticks and an actors list. Each actor has a distinct id, a home cell, optional response cell and stops with at, task and wait. Positions are minimum foot cells. Include events with actor, tick and event (alarm, clear, casualty) and expect rows with actor, tick, state and optional task or at. Check both sides of interruptions and verify the return route. Use the toolkit's docs/npc.md and examples/shift.json for the full example. Retain the report for the agent's next pass. State explicitly which movements and task labels were modeled. Never claim these execute a game behavior tree.

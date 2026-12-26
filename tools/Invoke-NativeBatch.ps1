@@ -1,6 +1,6 @@
 #Requires -Version 7.3
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$GameDir)
+param([Parameter(Mandatory)][string]$GameDir, [string]$IntegrationScripts, [string]$ConsumerRevision)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -14,6 +14,10 @@ $token = [guid]::NewGuid().ToString('N')
 $stage = Join-Path $root "local/$token"
 $version = (Get-Item "$bin/Game2.Simulation.dll").VersionInfo.FileVersion
 $vanilla = Get-Content "$game/GameData/Vanilla/Vanilla.vrgproj" -Raw | ConvertFrom-Json
+if ($IntegrationScripts) {
+    $IntegrationScripts=(Resolve-Path -LiteralPath $IntegrationScripts).Path
+    if ($ConsumerRevision -notmatch '^[a-f0-9]{40}$') { throw 'Set the consumer revision' }
+}
 $previous = $env:GRIDFORGE_CATALOG
 $oldPath = $env:PYTHONPATH
 $revision = git -C $root rev-parse HEAD
@@ -62,7 +66,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
     $process = $null
     $finished = $false
     $scripts = Join-Path (Split-Path $Project) Scripts/Simulation
-    if ($Phase -ne 'Catalog') {
+    if ($Phase -in 'Threshold','Reload') {
         (Get-Content "$PSScriptRoot/probes/ThresholdProbe.cs" -Raw).Replace('LAB_TOKEN',$id) |
             Set-Content -LiteralPath "$scripts/ThresholdProbe.cs"
     }
@@ -71,6 +75,9 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
         throw 'Candidate changed during batch'
     }
     Assert-Idle
+    if (Get-ChildItem -LiteralPath $saves -Directory -Filter 'GF-*' | Where-Object Name -Match '^GF-(Catalog|Threshold|Reload|Integration)-[0-9a-f]{32}$') {
+        throw 'Prior probe world remains. Reconcile ownership before starting.'
+    }
     if (!(Test-Path -LiteralPath "$Source/savegame.vrb")) { throw "No source for $id" }
     $marker = "$stage/$Phase.id"
     $id | Set-Content -LiteralPath $marker
@@ -93,6 +100,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
         $deadline = (Get-Date).AddMinutes(5)
         while ((Get-Date) -lt $deadline) {
             Start-Sleep 2
+            if (Test-Path -LiteralPath "$stage/cancel") { throw "Cancelled $id" }
             if ($process.HasExited) { throw "Early exit in $id" }
             if (!$log) {
                 $log = Get-ChildItem "$se/Temp/Logs/SpaceEngineers2_*.log" |
@@ -103,7 +111,9 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
             if (!$log) { continue }
             $text = Get-Content -LiteralPath $log.FullName -Raw
             if ($text -match '\[GridForge\] error|disabled for session|Compilation failed|Preparing Crash Report') { throw "Probe failed in $id" }
-            if (!$text.Contains("[GridForge] $Until")) { continue }
+            if ($Phase -eq 'Integration') {
+                if (!$text.Contains('[WalkLab] complete') -or $text -notmatch '\[DriveLab\] (done|error)') { continue }
+            } elseif (!$text.Contains("[GridForge] $Until")) { continue }
             if ($Phase -eq 'Threshold' -and !(Test-Path "$world/.autosaves/0/savegame.vrb")) { continue }
             if ($Phase -eq 'Threshold' -and !$text.Contains("Finished autosave ${id}: Success")) { continue }
             $finished = $true
@@ -126,7 +136,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
         }
         try {
             if ($log) { Copy-Item -LiteralPath $log.FullName -Destination "$stage/$Phase.log" }
-            foreach ($frame in 440,570,900,1180,1420) {
+            foreach ($frame in 440,570,900,1180,1420,1650,1900) {
                 $file = "$se/Temp/$id-$frame.png"
                 if (Test-Path -LiteralPath $file) { Move-Item -LiteralPath $file -Destination $stage }
             }
@@ -136,7 +146,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
         } finally {
             $target = Get-Item -LiteralPath $world -Force
             if ($target.Parent.FullName -ne $saves -or $target.Name -ne $id -or $target.LinkType -or
-                (Get-Content -LiteralPath $marker -Raw).Trim() -ne $id -or $id -notmatch '^GF-(Catalog|Threshold|Reload)-[0-9a-f]{32}$') {
+                (Get-Content -LiteralPath $marker -Raw).Trim() -ne $id -or $id -notmatch '^GF-(Catalog|Threshold|Reload|Integration)-[0-9a-f]{32}$') {
                 throw "Ownership mismatch for $world"
             }
             Remove-Item -LiteralPath $target.FullName -Recurse -Force
@@ -159,6 +169,29 @@ try {
         python "$PSScriptRoot/check_native.py" $game --case $case
     }
     $empty = "$game/GameData/Vanilla/Worlds/EmptyWorld"
+    if ($IntegrationScripts) {
+        $project = New-ProbeProject GridForgeIntegration
+        $scripts = "$stage/GridForgeIntegration/Scripts/Simulation"
+        foreach ($file in Get-ChildItem -LiteralPath $IntegrationScripts -File -Filter '*.cs') {
+            $source = Get-Content -LiteralPath $file.FullName -Raw
+            $source.Replace('LAB_TOKEN',"GF-Integration-$token") | Set-Content -LiteralPath "$scripts/$($file.Name)" -NoNewline
+        }
+        try {
+            Invoke-Probe Integration $project '' $empty
+        } finally {
+            $hashes = @{}
+            foreach ($path in @($stage, $scripts)) {
+                foreach ($file in Get-ChildItem -LiteralPath $path -File) {
+                    if ($file.Extension -in '.cs','.log','.png','.id') {
+                        $hashes[[IO.Path]::GetRelativePath($stage,$file.FullName)] = (Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant()
+                    }
+                }
+            }
+            @{build=$version; run=$token; revision=$revision; consumer=$ConsumerRevision; files=$hashes} |
+                ConvertTo-Json | Set-Content -LiteralPath "$stage/integration.json"
+        }
+        return
+    }
     $catalog = New-ProbeProject GridForgeCatalog
     Copy-Item "$PSScriptRoot/probes/Catalog.cs" GridForgeCatalog/Scripts/Simulation
     Invoke-Probe Catalog $catalog done $empty
