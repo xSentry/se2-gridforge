@@ -30,19 +30,28 @@ function New-ProbeProject([string]$Name) {
     New-Item -ItemType Directory -Path "$stage/$Name/Scripts/Simulation" | Out-Null
     $bundles = $vanilla.'$Bundles'
     $bundles.VRage = $version
-    @{
+    # The retail reader expects the bundle metadata before the type and value.
+    [ordered]@{
         '$Bundles' = $bundles
         '$Type' = $vanilla.'$Type'
-        '$Value' = @{
+        '$Value' = [ordered]@{
             Name=$Name; Version='0.1.0.0'; Type='Mod'
-            ProjectID=@{ Guid=[guid]::NewGuid().ToString(); ModId=$null; ServiceId='' }
+            ProjectID=[ordered]@{ Guid=[guid]::NewGuid().ToString(); ModId=$null; ServiceId='' }
+            ModSetup=$null
             ProjectDependencies=@($vanilla.'$Value'.ProjectID)
+            ProjectDirectories=@(); UsedBuildStream=''
             DefinitionSetNames=@('World'); GameExecutable='SpaceEngineers2.exe'
-            ProjectDirectories=@(); GameExecutableSearchPaths=@()
+            GameExecutableSearchPaths=@()
             ReferencedAssemblies=@(); ReferencedAssembliesSearchPaths=@()
             EditorExtensionAssemblies=@(); EditorExtensionAssembliesSearchPaths=@()
+            SkipContentMounting=$false; EnableIgnoreProcessingErrorFlags=$false
         }
     } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $project
+    $data = Get-Content -LiteralPath $project -Raw | ConvertFrom-Json
+    if (($data.psobject.Properties.Name -join ',') -cne '$Bundles,$Type,$Value' -or
+        $data.'$Value'.Type -ne 'Mod' -or !$data.'$Value'.ProjectDependencies[0].Guid) {
+        throw 'Invalid probe project envelope'
+    }
     return (Get-Item -LiteralPath $project).FullName
 }
 
@@ -93,7 +102,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
             }
             if (!$log) { continue }
             $text = Get-Content -LiteralPath $log.FullName -Raw
-            if ($text -match '\[GridForge\] error|disabled for session|Compilation failed') { throw "Probe failed in $id" }
+            if ($text -match '\[GridForge\] error|disabled for session|Compilation failed|Preparing Crash Report') { throw "Probe failed in $id" }
             if (!$text.Contains("[GridForge] $Until")) { continue }
             if ($Phase -eq 'Threshold' -and !(Test-Path "$world/.autosaves/0/savegame.vrb")) { continue }
             if ($Phase -eq 'Threshold' -and !$text.Contains("Finished autosave ${id}: Success")) { continue }
