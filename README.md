@@ -1,175 +1,113 @@
-# GridForge
+# GridForge for Space Engineers 2
 
-[![Space Engineers 2](https://img.shields.io/badge/Space_Engineers_2-Grid_authoring-E5B64C?style=flat-square)](https://store.steampowered.com/app/1133870/Space_Engineers_2/)
-[![Python 3.10 or later](https://img.shields.io/badge/Python-3.10%2B-496D92?style=flat-square&logo=python&logoColor=white)](#install-from-source)
-[![Authoring contract 1](https://img.shields.io/badge/JSON_schema-1-496D92?style=flat-square)](docs/contract.md)
-[![Development build](https://img.shields.io/badge/Development-0.1.0.dev1-34556E?style=flat-square)](CHANGELOG.md)
+![GridForge cutaway illustration of a two-grid industrial site with a parked vehicle and landing pad](docs/media/gridforge.svg)
 
-![GridForge for Space Engineers 2. Isometric cutaway of a control room between a parked vehicle and a landing pad.](docs/media/gridforge.svg)
+Describe what you want to build in plain English. Your AI coding agent can use GridForge to draw alternatives, check whether the parts fit and give you a **3D preview you can open in your browser**. Ask for changes until the design works for you.
 
-Give a coding agent a building brief. GridForge lets it compare silhouettes, render **Space Engineers 2** blocks from the local Mod SDK, inspect a cutaway and revise the design **without launching the game**. The same tools work from Python or the command line.
+**[Give this to your agent](#give-this-to-your-agent)** · [See the demo](#two-ships-one-cargo-bay) · [Use real SE2 blocks](#use-real-se2-blocks) · [Developer quickstart](docs/quickstart.md)
 
-[Design guide and Workshop studies](docs/design.md) · [Set up the optional SDK renderer](docs/render.md) · [Check flight and driving](docs/mobility.md) · [Trace supplies and test docking](docs/engineering.md#trace-supplies-before-adding-the-shell)
+## Give this to your agent
 
-[Agent setup](#work-with-an-agent) · [First project](#build-your-first-project) · [Mod integration](docs/integration.md) · [Verification](docs/evidence.md) · [Roadmap](ROADMAP.md)
-
-## Work with an agent
-
-**1. Set up once.** Keep a GridForge checkout beside your mod. Use Python 3.10+ and a private catalogue for your game build. If you have no catalogue yet, [collect it once from SE2](docs/native.md#run-a-native-batch-from-a-clean-checkout). Run this in PowerShell from the **mod folder**.
-
-```powershell
-$catalog = Read-Host 'Full path to catalog.json'
-$sdk = Read-Host 'Full path to the matching Mod SDK'
-python ..\se2-gridforge\tools\setup_agent.py . --live --catalog $catalog --sdk $sdk
-.\.gridforge\gridforge.cmd query SlidingDoor
-```
-
-Live setup reads the sibling checkout, guides, examples and skill on each new invocation. Keep project-specific plans and the catalogue in the mod. Omit `--live` to install a private snapshot instead.
-
-The SDK is required for conveyor checks, including validation and export of plans with logistics devices. Geometry-only drafts and previews can omit it. For textured renders, install the [render extra](docs/render.md) in the environment used for setup. The standard setup includes silhouette comparison, the design guide and occupied-volume previews.
-
-**2. Open the mod folder in your coding agent.** Start a fresh session so agents with project skill discovery can find GridForge. The first line below also works for agents that need an explicit file path. [Setup details and troubleshooting](docs/integration.md#agent-setup)
+Open a folder where you want to work in a coding agent that can run local commands. Paste the whole message below. You can try this with **Python 3.10 or newer** and no game installation, mod project or programming experience.
 
 ```text
-Read .agents/skills/gridforge/SKILL.md and use GridForge from the mod root.
-Build a freight checkpoint with a public loading bay, a restricted control
-room and a parked utility vehicle. Keep the vehicle clear of the entrance.
-Compare three distinct silhouettes with the same payload and routes.
-Trace every connector, machine and refill point to storage or gas supply.
-Inspect the network alone and break a branch in a copy. Check the truck
-with the wheels turned both ways under compression.
-Budget the plant through a calm night and the loaded truck through its return.
-Run operate and validate with --require-operations on the completed plan.
-Repeat the drive estimate with low traction.
-Develop the strongest one and explain its trade-off. Show the approach
-at eye height and the weakest view before and after revision. Use the SDK
-renderer when available. Check walking, battery access and vehicle exit.
-Inspect the images and fix problems until the checks pass. Return the plan,
-preview, report and staged C# files. List anything that needs an SE2 trial.
-Keep this pass offline.
+Set up GridForge and show me the offline ship demo.
+
+Use the existing se2-gridforge checkout if available. Otherwise clone
+https://github.com/xSentry/se2-gridforge into its own folder here.
+Read AGENTS.md and README.md. Check for Python 3.10 or newer. If it's
+missing, help me install it for my system before continuing.
+
+From the checkout, use a project virtual environment, install with
+python -m pip install -e . and run python examples/demo.py using that
+environment. Keep the results local. Don't launch SE2 or change my mod.
+
+Show me comparison.png and give me clickable links to both preview.html
+files. Which ship would fit through an 8 metre wide hangar door?
+Explain how you checked the width. Then let me choose one to revise.
 ```
 
-**3. Review the result.** Open the comparison PNG, the renderer's eight-view `sheet.png` and the separate inspection folder's four-view `sheet.png`. Use `preview.html` to orbit and select occupied boxes. Ask for changes in the same conversation.
+## Two ships, one cargo bay
+
+![Actual GridForge output showing a compact hull above a wide twin-boom hull, each from the front, side, top and two opposite angles](docs/media/hulls.png)
+
+The [demo](examples/demo.py) keeps the cockpit and cargo bay the same. In row **01**, the pods hug the hull. In row **02**, they sit farther out on wings. Each column uses the same scale for both ships. The compact ship spans **6.5 m** and the wide one **11 m**, so only the first fits across an 8 m opening.
+
+Open either **preview.html**. Drag to rotate, scroll to zoom and click a block to see its size. Lower the **Y** slider to slice through the hull. The demo uses fictional blocks to show shape and clearance. It doesn't simulate flight.
+
+Try a follow-up in the same chat.
 
 ```text
-Keep the public entrance and vehicle in place. Move the battery to the
-service side. Show the approach and a cutaway before and after the edit.
-Check that a mechanic can reach the battery with the truck parked.
+I like the wide ship. Make a third version that leaves half a metre
+of clearance on each side of the 8 metre door. Keep the cargo bay and
+the tall fins. Show all three at the same scale and keep the originals.
 ```
 
-**4. Rehearse a shift offline.** Give the agent the following request once the layout is usable.
+<details>
+<summary>Run the demo yourself in Windows PowerShell</summary>
 
-```text
-Add a gate attendant and a porter to the plan as an NPC scenario.
-Give them separate work routes and a home post. Interrupt the attendant
-with an alarm halfway through the job. Verify they return to finish it.
-Test an obstructed doorway and a casualty as counterexamples. Run
-gridforge npc with --replay shift.html. Show me the timeline and conflicts.
-```
-
-Scrub the timeline offline in **shift.html**. [Try the worked example](docs/npc.md) · [Example shift](examples/shift.json). This checks planned movement, roles and timing. Your mod supplies native AI, inventory actions and spawning.
-
-The editable blueprint is **GridForge JSON**. Your agent can also write Python layouts and export C# builders for a scripted encounter. GridForge has [no native blueprint importer or writer](docs/blueprints.md). Inspection shows occupied volumes. SDK rendering uses local meshes and textures with approximate shading. Verify the final appearance, interaction and physics in SE2. Your mod controls NPCs, objectives and persistence.
-
-## Choose a starting point
-
-| I want to… | Start here |
-| --- | --- |
-| Verify cargo, gas and production lines | [Brindle with receiving stand](examples/brindle.py) and [conveyor and berth checks](docs/engineering.md) |
-| Build a ship, rover or station | [Design studies](docs/design.md#run-the-studies), [Dart rescue cutter](examples/dart.py), [Marmot tender](examples/marmot.py), [Meridian exchange](examples/beacon.py) |
-| Check production shifts, fuel, lift through changing air and weapon coverage | [Operating profiles and examples](docs/operations.md) |
-| Estimate loaded braking, thrust, traction and power | [Offline mobility checks](docs/mobility.md) and [wheel and door poses](docs/render.md#inspect-a-change-of-state) |
-| Find steps and gaps in the actual mesh before painting | [Outline and clay views](docs/render.md#separate-shape-from-paint) and [contour exercises](docs/design.md#remove-unintended-steps) |
-| See the actual cockpit, slopes, wheels and paint | [Studio renders and eye-level cameras](docs/render.md) |
-| Generate a site with a parked vehicle | [Seeded layouts and component options](docs/components.md) |
-| Place each block myself | [Python example](#author-a-plan-in-python) and [Threshold, a powered doorway](examples/threshold.py) |
-| Give an agent a design brief and review its changes | [Agent workflow](#work-with-an-agent) and [JSON contract](docs/contract.md) |
-| Inspect an obstruction from several angles | [Interactive preview, cutaways and source rows](docs/preview.md) |
-| Check a route, vehicle clearance or power loss | [Engineering checks and assumptions](docs/engineering.md) |
-| Add generated grids to a scripted mod | [Integration guide](docs/integration.md) and [native checks](docs/native.md) |
-
-## Install from source
-
-Use Python 3.10 or later. If you prefer the CLI or Python API, run these commands in PowerShell from the GridForge checkout. The installed package has no third-party runtime dependencies.
+From the repository folder, run the following commands. The script prints the paths to both interactive previews and the comparison image in a fresh folder under `local/`.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install .
-python -I -m unittest discover -s tests
-gridforge poses
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe examples/demo.py
 ```
 
-The tests use synthetic data. You can list the 24 rotations and available paints with `gridforge poses` or inspect the format with `gridforge schema` before setting up SE2.
+</details>
 
-**For real layouts**, [build a local catalogue](docs/native.md#catalogue) from your own game installation. On first use, run the [native batch](docs/native.md#run-a-native-batch-from-a-clean-checkout) once. Reuse its catalogue for offline design work. Keep it outside version control. The examples below assume you saved it as `local/catalog.json`. Set `GRIDFORGE_CATALOG` once per shell or use `gridforge --catalog <path> <command>`.
+## Use real SE2 blocks
 
-## Build your first project
+GridForge needs a private **block catalogue** for your game version. This file tells it the exact names, sizes and attachment directions of the blocks you have. Reuse an existing `catalog.json` from the same build or have your agent help you create one.
 
-Generate the site shown above. Choose a fresh output filename for each design. Keep the seed, catalogue, Python version and GridForge version fixed to reproduce the layout.
+**Open your mod folder** in the agent and paste this next. Keep the GridForge checkout beside the mod folder.
 
-```powershell
-$env:GRIDFORGE_CATALOG = (Resolve-Path local/catalog.json).Path
-$env:GRIDFORGE_SDK = Read-Host 'Full path to the matching Mod SDK'
-gridforge generate Plant local/plant.json --seed 23
-gridforge logistics local/plant.json
-gridforge inspect local/plant.json --mounts --isolated --output local/views --cut 14
+```text
+Set up GridForge for this Space Engineers 2 mod on Windows. Read the
+mod's instructions and GridForge's docs/integration.md and docs/native.md.
+Check for an existing setup and a private catalog.json matching my build.
+If it's missing, check the prerequisites and explain what the native
+batch will do. Ask before starting the game. Never use my player saves.
+
+Once the catalogue is ready, use tools/setup_agent.py from the GridForge
+checkout with --live and --catalog, targeting this mod folder. Include
+--sdk if the matching Mod SDK is installed. Keep local files out of Git.
+Verify the setup with .\.gridforge\gridforge.cmd query SlidingDoor and
+tell me which checks and previews are available.
 ```
 
-Open **`local/views/preview.html`** in a browser. Drag to orbit, scroll to zoom and lower the cut plane to look inside. Pick a block to find its original row in the plan. Follow the route from the door to the controls, storage and exit. The same folder contains a four-view PNG, individual SVG drawings, a JSON index and the inspection report.
+- **First catalogue** · The [documented Windows setup](docs/native.md#run-a-native-batch-from-a-clean-checkout) uses Steam retail 4.1.1.97, PowerShell 7.3+ and the .NET 9 SDK. Leave Steam running and SE2 closed. The batch starts the game three times to collect block data, test a powered doorway and reload its disposable world.
+- **Mod SDK** · Basic shapes and cutaways work with the catalogue alone. Plans with conveyor devices need the matching SDK for validation and export. [Textured previews](docs/render.md) also need the optional rendering packages.
+- **Getting into the game** · Save the editable GridForge plan as JSON. For a scripted mod, GridForge can [generate C# code](docs/integration.md) that your mod uses to spawn grids. It [cannot open or save native SE2 blueprints](docs/blueprints.md).
 
-On the reference catalogue this example has **198 blocks on two independent grids**. The isolation check rejects face contact between the vehicle and the site. Once the checks pass, export both grids together.
+## Work with an agent
 
-```powershell
-gridforge export local/plant.json --mounts --isolated --namespace Example.Construction
+Start a fresh session in your configured mod folder. Give the agent a task a player should be able to complete.
+
+```text
+Read .agents/skills/gridforge/SKILL.md. Build a freight checkpoint.
+The driver parks outside, walks to a service window, picks up a parcel
+and returns to the truck. Keep the staff entrance and battery accessible.
+
+Compare two layouts. Show the driver's approach and a cutaway with
+the truck parked. Check the walking route and truck exit. Fix any
+obstructions and show me what changed. Keep this offline and return
+the editable plan, preview and a list of things to test in SE2.
 ```
 
-| Generated file | What goes into your mod |
+### What else can I ask it to check?
+
+| Ask your agent | What GridForge found in earlier projects |
 | --- | --- |
-| `generated/Forge.cs` | Shared C# runtime, included once for the namespace |
-| `generated/Layout_Plant.cs` | Placement instructions and the `Spawn_Plant` method |
+| “Can my loaded tug stop before the gate on slippery ground?” | At 5 m/s, [Brindle](examples/brindle.py) needed an estimated **2.32 m** to stop. Reducing traction raised that to **12.74 m**. |
+| “The tank still fits. Why did the supply line break?” | At [Iris](docs/evidence.md#connected-designs-with-the-41197-catalogue), rotating a cargo container left its footprint unchanged but moved the ports out of alignment. |
+| “Will the base last a calm night?” | [Haven](docs/evidence.md#connected-designs-with-the-41197-catalogue) fell short on solar and wind alone. One full battery covered the modeled shift. |
+| “What happens when the lights go out?” | In a [recorded SE2 trial](docs/evidence.md#native-threshold-on-windows-retail-41197), the doorway stayed shut during a blackout and opened after power returned. |
 
-Include both files in the same simulation assembly. Your server code chooses a safe transform and queues `Example.Construction.Forge.Spawn_Plant(host, position, forward, up)` once. Track the returned entities so loading a save does not spawn duplicates. [Follow the integration guide](docs/integration.md) for the host lifecycle.
+The first three results are offline estimates or geometry checks. Test actual walking, docking, power and handling in SE2 before relying on a new design.
 
-**Players need only the mod.** Python, the local catalogue, test probes and agent tools stay on the development machine. Sentry’s Hostile Frontiers uses this split to share GridForge’s geometry and export code while keeping its encounters, patrols and spawning rules in the mod.
+## Explore further
 
-## Author a plan in Python
+[Ship and station designs](docs/design.md) · [Interactive previews](docs/preview.md) · [Crew shift replay](docs/npc.md) · [Conveyors and docking](docs/engineering.md) · [Flight and driving](docs/mobility.md) · [Fuel and production](docs/operations.md)
 
-Place a cube on a ten-metre square deck. Coordinates give the minimum occupied cell of each block. Four cells span one metre. Here the deck covers 40 × 40 cells at Y = −1 and the cube starts at Y = 0.
-
-```python
-from gridforge import Plan
-
-p = Plan("MiningOutpost")
-p.deck(0, -1, 0, 4, 4, "Steel")
-p.put("ArmorCubeLight50", 0, 0, 0, "Amber")
-p.validate()
-p.export("generated", namespace="Example.Construction")
-```
-
-For a larger example, inspect [Threshold](examples/threshold.py) to see how a battery, lights and door controls fit around a passage. Keep separate output directories for different namespaces.
-
-## Author a plan in JSON
-
-Use `gridforge schema` for structured output and `gridforge query SlidingDoor` to look up exact catalogue names. Save this minimal example as `plan.json`.
-
-```json
-{
-  "name": "Probe",
-  "blocks": [
-    {"kind": "ArmorCubeLight50", "x": 0, "y": 0, "z": 0, "paint": "Amber", "pose": "N"}
-  ]
-}
-```
-
-Run `gridforge validate plan.json`. If placements overlap, `gridforge preview plan.json` can still show the conflict. Use `gridforge repair plan.json candidate.json --mounts` to try bounded vertical moves. Review the proposed edits and recheck access before accepting them.
-
-## Verification and development
-
-[Native trials](docs/evidence.md#walking-driving-and-crew) cover walking through a powered door, a worker reaching a post and returning, cargo access, all twelve lights, a physical grid split and an occupied rover driving out and reversing back. The tests used a disposable world. [Playtest compatibility](docs/native.md#host-supplied-builders) is limited to filling host-provided builders.
-
-**Development build 0.1.0.dev1** · Windows retail 4.1.1.97 · [Threshold passed the native power cycle and reload check](docs/evidence.md#native-threshold-on-windows-retail-41197).
-
-GridForge models occupied boxes and available mount data. A doorway, vehicle envelope or electrical load needs explicit assumptions. Confirm physical attachment, traversal, power, suspension and same-version persistence in SE2. Finish implementation and pass the offline suite before batching native checks. See [recorded evidence](docs/evidence.md) for the scope of each result.
-
-[Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Blueprint feasibility](docs/blueprints.md) · [Distribution status](docs/distribution.md)
+**For developers** · [CLI, Python and JSON examples](docs/quickstart.md) · [Plan format](docs/contract.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Verification record](docs/evidence.md) · [Distribution status](docs/distribution.md) · [Roadmap](ROADMAP.md)

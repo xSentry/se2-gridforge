@@ -18,8 +18,8 @@
 <g font-family="Consolas,monospace" font-size="24" fill="#b9ddf1">
 <text x="158" y="130" letter-spacing="3">SPACE ENGINEERS 2</text>
 <text x="74" y="275" font-family="Arial,sans-serif" letter-spacing="-5" font-weight="bold" font-size="124" fill="#f3faff">Grid<tspan fill="#ffb445">Forge</tspan></text>
-<text x="82" y="335" font-family="Arial,sans-serif" font-size="35" fill="#d0e6f4">Build grids in Python or JSON.</text>
-<text x="82" y="384" font-family="Arial,sans-serif" font-size="35" fill="#d0e6f4">Export native C# for your mod.</text>
+<text x="82" y="335" font-family="Arial,sans-serif" font-size="35" fill="#d0e6f4">Describe a ship, rover or base.</text>
+<text x="82" y="384" font-family="Arial,sans-serif" font-size="35" fill="#d0e6f4">Inspect it before you build.</text>
 <path d="M82 431H172" stroke="#ffb445" stroke-width="6"/>
 <text x="1350" y="85" text-anchor="end" font-size="21">02 GRIDS  /  198 BLOCKS</text>
 </g>

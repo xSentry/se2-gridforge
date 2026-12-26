@@ -8,3 +8,4 @@ include tools/probes/Catalog.cs tools/probes/ThresholdProbe.cs
 include tests/test_*.py
 include tests/viewer_harness.js examples/shift.json
 include tools/NativeGuard.ps1
+include examples/demo.py docs/media/hulls.png
