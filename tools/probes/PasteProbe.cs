@@ -32,9 +32,9 @@ public static partial class PasteProbe
                 throw new InvalidOperationException("Occupied client world");
             var reader = (IBlueprints)client.TryGet(typeof(IBlueprints));
             if (reader == null) throw new InvalidOperationException("Missing blueprint service");
-            var bp = await reader.TryLoadAsync(new BlueprintId(Run), client);
+            var bp = await reader.TryLoadAsync(new BlueprintId(Run), client.Lifetime);
             if (bp == null) throw new InvalidOperationException("Container load failed");
-            var loaded = await bp.TryLoadGridAsync(client);
+            var loaded = await bp.TryLoadGridAsync(client.Lifetime);
             if (loaded == null) throw new InvalidOperationException("Grid load failed");
             var bundle = loaded.Bundle;
             var problem = BlueprintHelpers.ValidateBundle(bundle, false, false);
