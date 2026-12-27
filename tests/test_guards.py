@@ -1,8 +1,8 @@
 import shutil
 import subprocess
 import unittest
-from tempfile import TemporaryDirectory
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 class NativeGuards(unittest.TestCase):
