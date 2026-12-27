@@ -1,5 +1,11 @@
 # Verification and limitations
 
+## Interactive SDK viewer
+
+On Windows with a local OpenGL 3.3 core context, the [viewer](render.md#explore-in-3d) drew a 114-block plan and imported four-grid and seven-grid blueprints from retail 4.1.1.97. Visual inspection covered textured and clay frames. The existing offline bridge also read a trusted native folder with 122 blocks across four grids into temporary storage. A detached launch returned after the first frame and the window remained responsive. These checks used private inputs.
+
+The checkout and an isolated wheel each passed 230 tests with GPU and headless browser checks enabled. Synthetic tests cover shared uploads across finishes, glass depth picking, resize, camera transforms, model switching, failed reloads and staging cleanup. Window events were driven programmatically. Physical input, desktop scaling across monitors, other GPUs and independent visual review remain unverified. No game session was launched.
+
 ## Installed mod profiles
 
 Retail 4.1.1.97 offline indexing found 14 Workshop mod projects and 70 block candidates across eight projects. The Airlock Connectors and Hose Conveyer profile resolved all seven variants alongside 361 stock entries. GridForge read their packaged definition sets, generated occupancy, static meshes and textures without editor assets. A separate Ore Detector+ profile resolved eight inherited model slots.

@@ -17,6 +17,8 @@ gridforge render local/ship/blueprint.json --sdk $sdk --output local/views
 gridforge render local/ship/blueprint.json --sdk $sdk --align 0 7 --output local/seat
 ```
 
+For interactive inspection, run `gridforge view local/ship/blueprint.json --sdk $sdk --detach` or open a trusted folder directly with `gridforge view $folder --game $game --sdk $sdk`. See [3D controls](render.md#explore-in-3d).
+
 Default discovery covers local libraries and Steam UGC caches in both roaming profiles. Use a Workshop content directory for other downloads. Check copies separately if the counts disagree. The importer accepts either a binary grid with its snapshot or a legacy grid.json. It rejects ambiguous folders. The output includes the original payloads in `native/` and an editable `blueprint.json`. Its report includes declared and observed counts, pose frequencies, unresolved identities and conversion issues.
 
 Each grid has a world transform. Each block has a local pivot in metres (`p`), XYZW quaternion (`q`), `hsv` with alpha, original packed colour, construction progress and composite ID. Cardinal blocks with known bounds also have a GridForge pose and minimum cell. Rendering uses the original transforms and HSV values directly. Use `--align GRID BLOCK` with zero-based indices to frame a cockpit upright. Compare the sheet against the original icon. Motion, light state, detailed materials and incomplete construction are approximate. Unknown blocks appear as magenta diamonds at their pivots, which may be occluded.

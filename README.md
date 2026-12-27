@@ -33,6 +33,18 @@ structures into the mod. Preserve the existing encounter and save logic.
 
 GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod.
 
+## Explore a design in 3D
+
+Ask your agent to **open the design in GridForge**. Drag to orbit, right-drag to pan and scroll to zoom. Double-click a surface to centre it. Switch between textured Studio, Clay and Silhouette with **1**, **2** and **3**. Press **R** after an edit to reload at the same angle.
+
+With the [renderer set up](docs/render.md#set-up-once), one command opens a local window. You can drop more designs onto it.
+
+```powershell
+gridforge view local/ship.json --detach
+```
+
+The [3D viewer](docs/render.md#explore-in-3d) also opens imported blueprint JSON and trusted native blueprint folders. It uses the installed Mod SDK and writes no gallery or image files.
+
 ## Workshop blocks
 
 [Choose installed mods](docs/mods.md) with `gridforge mods list`, `gridforge mods search` and `gridforge mods build`. Use qualified keys such as `airlocks:Standard` in a schema 2 plan. GridForge can validate placements, render packaged meshes, read and write native blueprints and export C# with a dependency manifest. Vanilla plans keep schema 1. The [native paste check](docs/native.md#blueprint-paste) verifies single-grid blueprint placement with the selected block definitions.

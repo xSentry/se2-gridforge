@@ -22,6 +22,10 @@ Set-Location -LiteralPath $session.workspace
 
 For installation into a project or changes to an SE2 mod repository, **add** `--project "absolute path to the mod repository root"` to the Python command before the pipe. This registers the skill once in AGENTS.md. Omit it for standalone requests, unrelated folders, read-only reviews or when project edits are prohibited. Never register the toolkit itself. For a read-only project review copy the inputs into a private work folder first.
 
+## Open an existing design
+
+For interactive inspection run `& $session.command view <plan.json-or-blueprint.json> --detach`. For a trusted native folder add `--game $session.game`. Pass multiple paths for arrow-key comparison. Tell the user they can drag, scroll, switch finishes with 1–3 and reload with R. Skip custom galleries and design passes for viewing-only requests.
+
 ## Discover subscribed mods for blueprints
 
 Use `$game = $session.game` and `$sdk = $session.sdk`. For requested Workshop blocks, existing modded blueprints or a named world's mods, read “Use subscribed blocks in blueprints” in `$source\skills\gridforge\SKILL.md` and `$source\docs\mods.md` before planning. Start with `& $session.command mods list` and `& $session.command mods search <term>`. Inspect matching IDs, select only the intended mods and dependencies, then follow the profile, schema 2 and reimport steps there. Use `& $session.command --catalog $modSet.catalog` as the command prefix for the selected profile. Keep the session's vanilla catalogue for unmodded designs. Preserve `gridforge-mods.json` with the blueprint and report the required mods. A standalone blueprint using subscribed blocks needs no `--project`.

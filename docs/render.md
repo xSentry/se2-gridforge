@@ -19,6 +19,39 @@ The SDK root contains both `GameData/Vanilla/Assets` and `GameData/Vanilla/Conte
 
 For a managed mod installation, use the Python environment above to run `python tools/setup_agent.py <mod-folder> --catalog <absolute-catalog> --sdk <absolute-sdk>` from the checkout. Keep that environment in place. The project wrapper remembers the SDK location and adds the installer's dependency directory for render calls. Other commands use the project's private copy. Repeat the setup flags when refreshing. No dependencies are fetched during setup. In the mod root replace `gridforge` below with `.\.gridforge\gridforge.cmd`.
 
+## Explore in 3D
+
+Use `view` for interactive inspection on a desktop with OpenGL 3.3. The render extra includes GLFW. Refresh older environments with the install command above. With a matching catalogue and SDK configured, choose one of these commands.
+
+```powershell
+gridforge view local/ship.json --detach
+gridforge view local/before.json local/after.json --finish clay
+gridforge view local/review/blueprint.json --align 0 7 --texture 1024
+gridforge view $folder --game $game
+```
+
+The first command returns a short JSON result with the window process ID once the first model is drawn. Omit `--detach` to keep the console attached until you close the window. No agent interaction, HTML, image files or server are needed to change views.
+
+| Control | Action |
+| --- | --- |
+| Left drag | Orbit the focus point |
+| Right, middle or Shift drag | Pan |
+| Wheel | Zoom towards the pointer on the focus plane |
+| Double-click | Centre on the nearest opaque surface, including glass in Clay |
+| 1 / 2 / 3 | Studio / Clay / Silhouette, keeping the camera fixed |
+| P | Toggle orthographic and perspective projection |
+| F / Home | Fit at this angle / return to the initial three-quarter view |
+| Iso / Front / Side / Top | Fit at a preset angle |
+| R | Reload the current file at the same viewpoint. Use Fit if the model moved |
+| Left / right arrow | Previous / next file. Drop more files onto the window to add them |
+| Esc | Close |
+
+A plan shows its roots together. Imported blueprints preserve native colours and subgrid transforms. To view a **trusted** native blueprint folder directly, supply `--game` or `GRIDFORGE_GAME`. This runs the [offline importer](blueprints.md#import-and-inspect) in temporary storage and requires the matching game and .NET SDK. Use an existing `blueprint.json` for faster reopening. Keep inputs private.
+
+The window loads one design at a time and retains the previous model in GPU memory for quick comparisons. Switching files fits the new model at the current angle. Use Reload to reread a cached file. If loading fails, check the message along the bottom. The last good model stays visible. The viewer waits for events while idle.
+
+Options apply to every file, including `--root`, `--network`, `--sun`, lamp and pose controls. All finishes share a single upload, so even a Clay start loads materials. The viewer defaults to 512-pixel textures. Choose `--texture 1024` to match the PNG default or 256 to reduce memory use. For repeatable camera evidence and diagnostic reports use `render`. For occupied boxes, section cuts and collision inspection use [preview](preview.md).
+
 ## Cameras for the revision loop
 
 ```powershell

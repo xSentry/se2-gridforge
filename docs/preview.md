@@ -1,5 +1,7 @@
 # Inspect an occupied volume
 
+For textured, clay and silhouette inspection, [open the SDK viewer](render.md#explore-in-3d) with `gridforge view plan.json`. Use the box preview below for occupancy and section cuts.
+
 Generate a self-contained HTML scene, four SVG drawings and a JSON index. Use the same local catalogue as validation. The drawing shows conservative placement boxes, including hollow areas. Doors appear filled, ramps look rectangular and material colours approximate the runtime palette. Only game evidence can establish physical access or working equipment.
 
 ```powershell

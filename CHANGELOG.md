@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [`gridforge view`](docs/render.md#explore-in-3d) for interactive Studio, Clay and Silhouette inspection of plans and blueprints. Use `--detach` to leave the window open after the first frame.
+
 - Added [installed mod profiles](docs/mods.md), schema 2 plans, offline packaged-model rendering and dependency manifests for native blueprint and C# exports. Existing vanilla plans and catalogues continue to work.
 
 - Adopted the [GridForge Community License v1.0](LICENSE) for free use, private changes and pull requests. The license permits shipping generated code and the embedded runtime inside finished creations.

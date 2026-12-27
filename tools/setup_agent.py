@@ -125,7 +125,7 @@ def prepare(directory, catalog, sdk=None, *, live=False):
         # render and inspection. Keep the project's private copy of GridForge first.
         extra += (
             f"os.environ['GRIDFORGE_SDK'] = {str(sdk)!a}\n"
-            "if {'render', 'inspect'}.intersection(sys.argv[1:4]):\n"
+            "if {'render', 'view', 'inspect'}.intersection(sys.argv[1:4]):\n"
             f"    sys.path.append({sysconfig.get_path('purelib')!a})\n"
         )
     (directory / "run.py").write_text(

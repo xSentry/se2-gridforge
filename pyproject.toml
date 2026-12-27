@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 classifiers = ["Private :: Do Not Upload"]
 
 [project.optional-dependencies]
-render = ["assimp-py>=1.1,<2", "numpy>=1.26,<3", "moderngl>=5.12,<6", "Pillow>=11.3,<13"]
+render = ["assimp-py>=1.1,<2", "numpy>=1.26,<3", "moderngl>=5.12,<6", "glfw>=2.7,<3", "Pillow>=11.3,<13"]
 
 [project.scripts]
 gridforge = "gridforge.cli:main"

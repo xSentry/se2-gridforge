@@ -1,4 +1,4 @@
-"""Optional, local-only SDK mesh renderer. Uses an offscreen OpenGL context."""
+"""Optional, local-only SDK mesh renderer. Shared OpenGL pipeline for PNGs and the viewport."""
 
 import colorsys
 import io
@@ -7,6 +7,7 @@ import math
 import os
 import struct
 from collections import defaultdict
+from dataclasses import dataclass
 from hashlib import sha256
 from importlib.util import find_spec
 from itertools import product
@@ -305,13 +306,21 @@ def check_glazing(plans, sdk=None, *, required=True):
     return check.report()
 
 
-def _camera(points, yaw, pitch, aspect):
+def _axes(yaw, pitch):
     import numpy as np
 
     y, p = map(math.radians, (yaw, pitch))
     eye = np.array([math.sin(y) * math.cos(p), math.sin(p), -math.cos(y) * math.cos(p)])
     right = np.array([-math.cos(y), 0, -math.sin(y)])
     axes = np.stack((right, np.cross(eye, right), -eye))
+
+    return axes, eye
+
+
+def _camera(points, yaw, pitch, aspect):
+    import numpy as np
+
+    axes, eye = _axes(yaw, pitch)
     screen = points @ axes.T
     lo, hi = screen.min(0), screen.max(0)
     span = hi - lo
@@ -364,28 +373,39 @@ def _lamps(sdk, plans):
             )
 
 
-def _studio(
-    ctx,
-    sdk,
-    plans,
-    cameras,
-    width,
-    resolution,
-    perspective,
-    sun,
-    lamps,
-    finish,
-    selected,
-    pane_check,
-):
-    import moderngl as gl
-    import numpy as np
-    from PIL import Image
+@dataclass
+class _Scene:
+    points: object
+    shader: object
+    draws: list
+    shadows: object
+    lamps: bool
+    shadow_finish: str | None = None
 
-    from ._shading import CONTACT, DEPTH, QUAD, SURFACE, VERTEX
+    def shade(self, ctx, finish):
+        """View-independent. Clay casts opaque glass shadows, studio does not."""
+        import moderngl as gl
+
+        if finish != "silhouette" and self.shadow_finish != finish:
+            self.shadows.use()
+            ctx.enable(gl.DEPTH_TEST)
+            ctx.clear(depth=1)
+            ctx.polygon_offset = (1.5, 1)
+            for glass, decal, _, vao, _, count, *_ in self.draws:
+                if not decal and (not glass or finish == "clay"):
+                    vao.render(instances=count)
+            ctx.polygon_offset = (0, 0)
+            self.shadow_finish = finish
+        self.shadows.depth_attachment.use(3)
+
+
+def _upload(ctx, sdk, plans, resolution, sun, lamps, selected=None, pane_check=None):
+    """Upload once. Vertex arrays retain the shared mesh and instance buffers."""
+    import numpy as np
+
+    from ._shading import DEPTH, SURFACE, VERTEX
 
     shader = ctx.program(vertex_shader=VERTEX, fragment_shader=SURFACE)
-    shader["finish"].value = {"studio": 0, "clay": 1, "silhouette": 2}[finish]
     depth = ctx.program(vertex_shader=VERTEX, fragment_shader=DEPTH)
     maps = {}
 
@@ -411,7 +431,7 @@ def _studio(
             ("NormalRoughnessTexture", (128, 128, 255, 140)),
             ("ExtensionsTexture", (255, 0, 0, 255)),
         )
-        if finish == "studio"
+        if not sdk.geometry_only
         else ()
     )
     meshes = {}
@@ -434,7 +454,7 @@ def _studio(
         inst = ctx.buffer(instances)
         for name, vertices, indices, box in meshes[path]:
             key = slots if isinstance(slots, str) else slots.get(name)
-            material = sdk.materials.get(key, {}) if finish == "studio" else {}
+            material = sdk.materials.get(key, {}) if not sdk.geometry_only else {}
             textures = []
             for channel, default in channels:
                 if isinstance(slots, str):
@@ -462,7 +482,7 @@ def _studio(
                 ],
                 indices,
             )
-            glass = finish == "studio" and (
+            glass = not sdk.geometry_only and (
                 "FresnelTightness" in material
                 or "glass" in name.lower()
                 or "transparent" in name.lower()
@@ -477,7 +497,7 @@ def _studio(
                     textures,
                     len(instances),
                     sdk.armor_period(key)
-                    if finish == "studio" and isinstance(slots, str)
+                    if not sdk.geometry_only and isinstance(slots, str)
                     else (0, 0),
                     material.get("FresnelTightness", 1.0),
                     kind in sdk.emitters
@@ -509,48 +529,51 @@ def _studio(
     target = ctx.depth_texture((2048, 2048))
     target.repeat_x = target.repeat_y = False
     shadows = ctx.framebuffer(depth_attachment=target)
-    shadows.use()
-    ctx.enable(gl.DEPTH_TEST)
-    ctx.clear(depth=1)
-    # Offset steep shadow casters according to the slope in light space.
-    ctx.polygon_offset = (1.5, 1)
     depth["camera"].write(light.T.astype("f4").tobytes())
-    for glass, decal, _, vao, _, count, *_ in draws:
-        if finish != "silhouette" and not glass and not decal:
-            vao.render(instances=count)
-    ctx.polygon_offset = (0, 0)
     shader["lightCamera"].write(light.T.astype("f4").tobytes())
     shader["light"].value = tuple(direction)
     for n, key in enumerate(("cm", "nr", "extra", "shadows")):
         shader[key].value = n
-    target.use(3)
-    size = (width, width * 2 // 3)
-    frame = ctx.simple_framebuffer(size, samples=4)
-    z = ctx.depth_texture(size)
-    z.compare_func = ""
-    z.repeat_x = z.repeat_y = False
-    picture = ctx.texture(size, 4)
-    resolved = ctx.framebuffer([picture], z)
-    # Accumulate optical thickness additively against the opaque depth buffer.
-    # A window behind another window must survive instance and material order.
-    panes = ctx.texture(size, 4, dtype="f2")
-    glazing = ctx.framebuffer([panes], z)
-    contact = ctx.program(vertex_shader=QUAD, fragment_shader=CONTACT)
-    contact["depth"].value = 0
-    contact["picture"].value = 1
-    contact["panes"].value = 2
-    quad = ctx.vertex_array(contact, [])
-    result = ctx.simple_framebuffer(size)
-    ctx.blend_func = gl.ONE, gl.ONE
-    ctx.depth_func = "<="
-    shader["perspective"].value = perspective
-    for camera in cameras:
-        aspect = size[0] / size[1]
-        matrix, eye = (
-            _perspective(camera, aspect)
-            if perspective
-            else _camera(points, *camera, aspect)
-        )
+
+    return _Scene(points, shader, draws, shadows, lamps)
+
+
+class _Frame:
+    """Size-dependent render targets. Resizing leaves scene data intact."""
+
+    def __init__(self, ctx, size):
+        from ._shading import CONTACT, QUAD
+
+        self.ctx = ctx
+        self.frame = ctx.simple_framebuffer(size, samples=4)
+        z = ctx.depth_texture(size)
+        z.compare_func = ""
+        z.repeat_x = z.repeat_y = False
+        picture = ctx.texture(size, 4)
+        self.resolved = ctx.framebuffer([picture], z)
+        # Accumulate optical thickness additively against the opaque depth buffer.
+        # A window behind another window must survive instance and material order.
+        panes = ctx.texture(size, 4, dtype="f2")
+        self.glazing = ctx.framebuffer([panes], z)
+        contact = ctx.program(vertex_shader=QUAD, fragment_shader=CONTACT)
+        contact["depth"].value = 0
+        contact["picture"].value = 1
+        contact["panes"].value = 2
+        self.quad = ctx.vertex_array(contact, [])
+        self.result = ctx.framebuffer([ctx.texture(size, 4)])
+
+    def draw(self, scene, matrix, eye, perspective, finish):
+        import moderngl as gl
+        import numpy as np
+
+        ctx = self.ctx
+        frame, resolved, glazing = self.frame, self.resolved, self.glazing
+        shader = scene.shader
+        scene.shade(ctx, finish)
+        shader["finish"].value = {"studio": 0, "clay": 1, "silhouette": 2}[finish]
+        ctx.blend_func = gl.ONE, gl.ONE
+        ctx.depth_func = "<="
+        shader["perspective"].value = perspective
         shader["camera"].write(matrix.T.astype("f4").tobytes())
         shader["eye"].value = tuple(eye)
         frame.use()
@@ -559,41 +582,144 @@ def _studio(
         ctx.enable(gl.DEPTH_TEST)
 
         def draw_group(transparent):
-            for glass, decal, vao, _, textures, count, period, fresnel, lens in draws:
+            for (
+                glass,
+                decal,
+                vao,
+                _,
+                textures,
+                count,
+                period,
+                fresnel,
+                lens,
+            ) in scene.draws:
+                glass = glass and finish == "studio"
                 if glass != transparent or (decal and finish != "studio"):
                     continue
                 shader["glass"].value = glass
                 shader["fresnel"].value = fresnel
-                shader["lens"].value = (1 if lamps else -1) if lens else 0
+                shader["lens"].value = (1 if scene.lamps else -1) if lens else 0
                 shader["armorPeriod"].value = period
                 shader["decal"].value = decal
-                for i, tex in enumerate(textures):
+                for i, tex in enumerate(textures if finish == "studio" else ()):
                     tex.use(i)
                 vao.render(instances=count)
 
         draw_group(False)
         ctx.copy_framebuffer(resolved, frame)
         if finish == "silhouette":
-            yield Image.frombytes("RGB", size, resolved.read(alignment=1)).transpose(
-                Image.Transpose.FLIP_TOP_BOTTOM
-            )
-            continue
+            return resolved
         glazing.use()
         glazing.depth_mask = False
         glazing.clear(0, 0, 0, 0)
-        if any(d[0] for d in draws):
+        if finish == "studio" and any(d[0] for d in scene.draws):
             ctx.enable(gl.BLEND)
             draw_group(True)
-        result.use()
+        self.result.use()
         ctx.disable(gl.DEPTH_TEST | gl.BLEND)
-        z.use(0)
-        picture.use(1)
-        panes.use(2)
+        resolved.depth_attachment.use(0)
+        resolved.color_attachments[0].use(1)
+        glazing.color_attachments[0].use(2)
+        contact = self.quad.program
         contact["inverseCamera"].write(np.linalg.inv(matrix).T.astype("f4").tobytes())
-        quad.render(vertices=3)
+        self.quad.render(vertices=3)
+        return self.result
+
+
+def _studio(
+    ctx,
+    sdk,
+    plans,
+    cameras,
+    width,
+    resolution,
+    perspective,
+    sun,
+    lamps,
+    finish,
+    selected,
+    pane_check,
+):
+    from PIL import Image
+
+    scene = _upload(ctx, sdk, plans, resolution, sun, lamps, selected, pane_check)
+    size = (width, width * 2 // 3)
+    frame = _Frame(ctx, size)
+    for camera in cameras:
+        aspect = size[0] / size[1]
+        matrix, eye = (
+            _perspective(camera, aspect)
+            if perspective
+            else _camera(scene.points, *camera, aspect)
+        )
+        result = frame.draw(scene, matrix, eye, perspective, finish)
         yield Image.frombytes("RGB", size, result.read(alignment=1)).transpose(
             Image.Transpose.FLIP_TOP_BOTTOM
         )
+
+
+def _inputs(
+    data,
+    catalog,
+    sdk,
+    root,
+    align,
+    network,
+    steer,
+    compression,
+    door_open,
+    sun,
+    geometry_only,
+    reader=None,
+):
+    location = sdk or os.environ.get("GRIDFORGE_SDK")
+    if not location:
+        raise ValueError("Supply --sdk or GRIDFORGE_SDK with the Mod SDK folder")
+    if len(sun) != 2 or not math.isfinite(sun[0]) or not -90 <= sun[1] <= 90:
+        raise ValueError("Supply finite sun yaw and elevation in [-90,90]")
+    source = SDK(
+        location,
+        steer=steer,
+        compression=compression,
+        door_open=door_open,
+        geometry_only=geometry_only,
+    )
+    native = isinstance(data, dict) and data.get("format") == "gridforge-blueprint-1"
+    if native:
+        from .blueprint import scene
+
+        if network:
+            raise ValueError("Network checks require an occupancy plan")
+        name, plans = "Blueprint", scene(data, catalog, align)
+        source.notes.add(
+            "Native transforms with completed meshes. Equipment state and lamps are not simulated."
+        )
+        source.notes.add(data["report"]["catalogue"])
+    else:
+        if align is not None:
+            raise ValueError("--align requires a native blueprint")
+        name, plans, _ = parse(data, catalog)
+        validate_roots(plans)
+    if root is not None:
+        plans = [p for p in plans if p.name == root]
+        if not plans:
+            raise ValueError(f"Unknown root {root!r}")
+    if getattr(plans[0].catalog, "profile", None):
+        from ._mod_mesh import prepare
+
+        prepare(source, plans, reader)
+    selected = flow = None
+    if network:
+        from .logistics import logistics
+
+        flow = logistics(plans, sdk=location)
+        selected = {
+            r["root"]: {device["index"] for device in r["devices"]}
+            for r in flow["roots"]
+        }
+        if not any(selected.values()):
+            raise ValueError("No recognised conveyor equipment on selected roots")
+    return source, name, plans, native, selected, flow
 
 
 def render(
@@ -620,56 +746,22 @@ def render(
     if finish not in ("studio", "clay", "silhouette"):
         raise ValueError("Choose studio, clay or silhouette")
     lamps = lamps and finish == "studio"
-    location = sdk or os.environ.get("GRIDFORGE_SDK")
-    if not location:
-        raise ValueError("Supply --sdk or GRIDFORGE_SDK with the Mod SDK folder")
-    if len(sun) != 2 or not math.isfinite(sun[0]) or not -90 <= sun[1] <= 90:
-        raise ValueError("Supply finite sun yaw and elevation in [-90,90]")
-    source = SDK(
-        location,
-        steer=steer,
-        compression=compression,
-        door_open=door_open,
-        geometry_only=finish != "studio",
-    )
     source_hash = sha256(Path(path).read_bytes()).hexdigest()
-    data = read(path)
-    native = isinstance(data, dict) and data.get("format") == "gridforge-blueprint-1"
-    if native:
-        from .blueprint import scene
-
-        if network:
-            raise ValueError("Network checks require an occupancy plan")
-        lamps = False
-        name, plans = "Blueprint", scene(data, catalog, align)
-        source.notes.add(
-            "Native transforms with completed meshes. Equipment state and lamps are not simulated."
-        )
-        source.notes.add(data["report"]["catalogue"])
-    else:
-        if align is not None:
-            raise ValueError("--align requires a native blueprint")
-        name, plans, _ = parse(data, catalog)
-        validate_roots(plans)
-    if root is not None:
-        plans = [p for p in plans if p.name == root]
-        if not plans:
-            raise ValueError(f"Unknown root {root!r}")
-    if getattr(plans[0].catalog, "profile", None):
-        from ._mod_mesh import prepare
-
-        prepare(source, plans, reader)
-    selected = None
-    if network:
-        from .logistics import logistics
-
-        flow = logistics(plans, sdk=location)
-        selected = {
-            r["root"]: {device["index"] for device in r["devices"]}
-            for r in flow["roots"]
-        }
-        if not any(selected.values()):
-            raise ValueError("No recognised conveyor equipment on selected roots")
+    source, name, plans, native, selected, flow = _inputs(
+        read(path),
+        catalog,
+        sdk,
+        root,
+        align,
+        network,
+        steer,
+        compression,
+        door_open,
+        sun,
+        finish != "studio",
+        reader,
+    )
+    lamps = lamps and not native
     cameras = DEFAULT_VIEWS if views is None else views
     if look is not None:
         # Retain the Python API for one eye/target pair.

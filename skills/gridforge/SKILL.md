@@ -17,6 +17,10 @@ For a refit, import with `--equipment`. Keep the original binary import intact. 
 
 For existing SE2 blueprints use `gridforge blueprint list`, `blueprint catalog --game <root>` and `blueprint import <folder> --game <root> --output <new>`. Render the resulting blueprint.json directly for native colours and transforms. Compare the saved icon, read the report and inspect unknown pivots. Keep the native directory private and intact. For offline-only requests use the installed CLI directly and avoid setup that may start SE2. See docs/blueprints.md for preview restrictions, approximate plan conversion and experimental export. Never install a staged output automatically or claim in-game verification from a file round trip.
 
+## Show a design to the user
+
+For interactive review run `gridforge view <plan.json-or-blueprint.json> --detach` with the matching catalogue and SDK. Pass revisions together for arrow-key comparison. A trusted native folder also accepts `--game <root>`. Report the opened model and mention drag, wheel, 1–3 for finishes and R to reload. Skip custom HTML galleries. A viewing-only request needs no design passes. Keep `inspect` and matched `render` views for validation or visual critique.
+
 ## Start with the player's route
 
 Identify approach direction, gate, work position, maintenance side and exit. Reserve a turning area and wheel sweep. Separate moving roots from foundations. Describe what should fail after losing the battery, closing a door or removing a support. Work in a new local project file and preserve the original.

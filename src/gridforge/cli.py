@@ -18,6 +18,10 @@ def write(path, value):
 
 def run(args):
     command = args.command
+    if command == "view":
+        from .viewer import view
+
+        return view(args)
     if args.catalog is None and hasattr(args, "file"):
         from ._profile import cached_for, MANIFEST
 
@@ -494,53 +498,77 @@ def main():
         default=[],
         help="disable one root-local device index, repeatable",
     )
-    studio = commands.add_parser(
-        "render", help="render installed Mod SDK meshes to PNG offline"
-    )
-    studio.add_argument("file", type=Path)
-    studio.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
-    studio.add_argument(
+    shared = argparse.ArgumentParser(add_help=False)
+    shared.add_argument("--sdk", type=Path, help="Mod SDK root (or GRIDFORGE_SDK)")
+    shared.add_argument(
         "--align",
         type=int,
         nargs=2,
         metavar=("GRID", "BLOCK"),
         help="align blueprint camera to a zero-based block",
     )
-    studio.add_argument(
+    shared.add_argument(
         "--network",
         action="store_true",
         help="isolate conveyor equipment, including broken runs",
     )
-    studio.add_argument("--root", help="show only this exact root")
-    studio.add_argument("--output", required=True, type=Path, help="new directory")
-    studio.add_argument("--width", type=int, default=960)
-    studio.add_argument(
+    shared.add_argument("--root", help="show only this exact root")
+    shared.add_argument(
         "--finish",
         choices=("studio", "clay", "silhouette"),
         default="studio",
         help="inspect materials, unpainted surfaces or the actual mesh outline",
     )
-    studio.add_argument(
+    shared.add_argument(
         "--steer", type=float, default=0, help="wheel angle in degrees, positive right"
     )
-    studio.add_argument(
+    shared.add_argument(
         "--compression",
         type=float,
         default=0,
         help="wheel travel in cells, positive up",
     )
-    studio.add_argument(
+    shared.add_argument(
         "--door-open", type=float, default=0, help="sliding door travel fraction 0 to 1"
     )
-    studio.add_argument(
+    shared.add_argument(
         "--sun", type=float, nargs=2, default=(-32, 45), metavar=("YAW", "ELEVATION")
     )
-    studio.add_argument(
+    shared.add_argument(
         "--lamps-off", action="store_true", help="omit local lamp illumination"
     )
-    studio.add_argument(
-        "--texture", type=int, default=1024, choices=[256, 512, 1024, 2048]
+    texture_sizes = (256, 512, 1024, 2048)
+    viewer = commands.add_parser(
+        "view",
+        parents=[shared],
+        help="open an interactive 3D window for plans or imported blueprints",
     )
+    viewer.add_argument("--texture", type=int, default=512, choices=texture_sizes)
+    viewer.add_argument(
+        "file", type=Path, help="plan, imported JSON or trusted native blueprint folder"
+    )
+    viewer.add_argument(
+        "--game",
+        type=Path,
+        help="matching SE2 root for native folders (or GRIDFORGE_GAME)",
+    )
+    viewer.add_argument(
+        "more", nargs="*", type=Path, help="additional designs to cycle through"
+    )
+    viewer.add_argument(
+        "--detach",
+        action="store_true",
+        help="return after the first frame, leaving the viewer open",
+    )
+    studio = commands.add_parser(
+        "render",
+        parents=[shared],
+        help="render installed Mod SDK meshes to PNG offline",
+    )
+    studio.add_argument("--texture", type=int, default=1024, choices=texture_sizes)
+    studio.add_argument("file", type=Path)
+    studio.add_argument("--output", required=True, type=Path, help="new directory")
+    studio.add_argument("--width", type=int, default=960)
     camera = studio.add_mutually_exclusive_group()
     camera.add_argument(
         "--view",
