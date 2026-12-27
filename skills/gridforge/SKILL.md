@@ -1,9 +1,11 @@
 ---
 name: gridforge
-description: Use GridForge for Space Engineers 2 and SE2 requests involving ship design, rovers, stations, buildings, blueprints with vanilla or subscribed Workshop blocks, NPC schedules, patrols, encounter layouts, block placement, cutaways or offline renders. Compare shapes, render local SDK meshes, inspect images and diagnostics, revise plans and export simulation C#.
+description: Use GridForge for Space Engineers 2 (SE2) ships, rovers, bases, stations, buildings and blueprints with vanilla or subscribed Workshop blocks. Design crew spaces, conveyors, production and power, plan NPC schedules, patrols and encounters, place blocks, compare shapes, inspect offline SDK renders and cutaways, revise plans and export simulation C#.
 ---
 
 ## Find the project tools
+
+For a concept-only request, skip setup and file creation. Use the design guidance starting at “Start with the player's route”. Describe proposed checks and label estimates.
 
 Work from the consuming mod root. Read its project instructions and identify existing layout scripts, catalogue choices and host integration. On Windows prefer `.\.gridforge\gridforge.cmd` for every `gridforge` command below. It selects this project’s environment and local catalogue in each new shell. For example, check `.\.gridforge\gridforge.cmd inspect --help` and `.\.gridforge\gridforge.cmd query SlidingDoor`.
 
@@ -25,7 +27,13 @@ For a clickable chat button run `gridforge view <design-folder> --link` and use 
 
 ## Start with the player's route
 
-Identify approach direction, gate, work position, maintenance side and exit. Reserve a turning area and wheel sweep. Separate moving roots from foundations. Describe what should fail after losing the battery, closing a door or removing a support. Work in a new local project file and preserve the original.
+Identify approach direction, gate, work position, maintenance side and exit. Reserve turning and wheel sweep where needed. Separate moving roots from foundations. Describe what should fail after losing the battery, closing a door or removing a support. Work in a new local project file and preserve the original.
+
+For new builds and layout changes, read **Plan a working shift** in `docs/design.md` (under `.gridforge/` in managed projects) before choosing the shell. Infer crew, shifts, nights aboard, visitors, environment, payload and time between resupply from the brief. Choose and record plausible defaults without waiting for a room list. Respect limited refits, props and deliberately damaged designs.
+
+Sketch how each deck works. For a single seat or unattended site, sketch the operator or service position. Count people at work, meals, rest and handover. Reserve space in each candidate for the required furnishings, clearances, cargo containers, production line, tanks, power equipment and conveyor turns. Combine compatible tasks in tight spaces. On large builds separate crew, freight and service routes and connect every deck. Reject a shape that only fits by dropping a required function.
+
+Build and furnish the chosen layout. Keep the sketch beside the editable source. Give each space a visible purpose, a place for its supplies, a lit task and a clear way in and out. Match exterior openings and supports to the rooms and machinery behind them. Trace a busy shift and a failure through the finished design. Revise any space that only works empty.
 
 Run `gridforge poses` and `gridforge schema`. Use `gridforge query <substring> --face Up` for exact keys, including trailing spaces. Compare versions with `gridforge diff old.json new.json`. Check the active environment and tool version if commands are missing.
 
@@ -61,9 +69,9 @@ gridforge mods check dock/gridforge-mods.json
 
 ## Route the equipment before closing the hull
 
-Read the supply and berth sections in `docs/engineering.md` (under `.gridforge/` in managed projects). Every functional placement needs a job. Sketch the real chain from intake through storage, processing and output to collection. Confirm a recipe, feed, compatible inventory, accessible use faces, power and the return trip. Include ice, O2/H2 production, tanks and every refill point where relevant. Leave a repair side and reserve the turns and risers before shaping the skin. Use structural detail for decoration.
+Read the supply and berth sections in `docs/engineering.md` and budget the mission below while laying out the equipment. For each root trace an actual load from intake through storage and any processing to collection. Size the stores, gas supply and generating plant for that cycle. Connect every required conveyor endpoint to common cargo, including secondary consumers and return paths. Use direct matching ports on small builds or a serviceable trunk with branches and deck risers. Keep machinery and tanks on branches. Check each grid independently even when docked.
 
-Run `gridforge logistics local/layout.json` and trace **every** expected device by original row to cargo and each gas consumer to its generator. Inspect `large_path` for bulky goods. Missing coverage is unresolved. Use `gridforge render local/layout.json --network --output local/lines` and open the result. Mesh contact, paint and decorative pipes cannot establish flow. Rotate a bin or break a riser in a copy and require a failure. Resolve all failed branches before delivery. Record the SDK, inputs to supply, assumptions about electricity and outstanding live transfer or production tests.
+Run `gridforge logistics local/layout.json` and reconcile **every** expected device by original row with `cargo_path`, `large_path` for bulky goods and `generator_path` for gas consumers. Review `production_links` against the intended recipes and inventories. Missing coverage is unresolved. Use `gridforge render local/layout.json --network --output local/lines` and open the result. Mesh contact, paint and decorative pipes cannot establish flow. Break the sole feed to a consumer in a copy and require a failure. Resolve unintended breaks and recheck after fitting the shell. Record the SDK, inputs to supply, assumptions about electricity and outstanding live transfer or production tests.
 
 For docking, design a real visitor and a host. Check the empty lane, contact and holding poses, and the occupied pedestrian route. Run `gridforge dock local/transfer.json --host Store 0 --visitor Hauler 0 --gap 0 --travel 52` with the actual names, row indices and cell distances. Shift the visitor sideways one cell in a copy and expect failure. Review the coupling from the seat and the loading side. If the sill hides the mating face on final approach, place a visible alignment mark outside the blind spot and check it at both the hold and contact positions.
 
@@ -83,7 +91,9 @@ With the optional renderer configured, use three passes on the same plan. Open t
 2. Run `gridforge render local/winner.json --finish clay --view 35 14 --view 145 -14 --output local/clay-01`. Trace a continuous plane across a change of width **and** height. Correct teeth, slits and reversed slopes in one short sample before mirroring. Repeat the weakest view after the edit. Glass is opaque in both shape passes.
 3. Run `gridforge render local/winner.json --output local/mesh-01`. Open the eight studio views and `render.json`. Use `--root` for a small vehicle, then include its surroundings. Repeat `--view 35 22 --view 145 22` for matched comparisons and `--look 0 4 36 0 3 23` with actual eye and target cells for the player approach, work and exit.
 
-For large and small builds, follow “Design the skin around the machinery” in the design guide. Taper both width and height at distinct stations. Resolve a curved shoulder, a recessed structural band and a small functional joint before repeating a treatment. Vary real surfaces by function. Keep the hatch accent distinct. For interiors plan a shift from entrance to storage, work surface, rest and exit. Use furniture, task lighting and a purposeful view through glass, with an aisle past every chair. Repeat `--look` for a numbered tour through arrival, operating position, maintenance side and exit. Check the doors shut, lights off and the route in reverse.
+For large and small builds, follow “Design the skin around the machinery” in the design guide. Taper both width and height at distinct stations. Resolve a curved shoulder, a recessed structural band and a small functional joint before repeating a treatment. Vary real surfaces by function. Keep the hatch accent distinct.
+
+**Review the fitted interior before delivery.** Compare a cutaway of each occupied deck with the deck plan. Repeat `--look` at player height for arrival, each distinct room type, the tightest workstation, maintenance and exit. Identify the job from the furnishings alone. Fix empty rooms, inaccessible storage and routes through private spaces. Declare `checks.doors`, `routes`, `clearance` and `sweeps` as applicable. Check the return journey, a closed door, lights off and loading with the berth occupied. Repeat on the finished plan. Report capacity, supply paths, worst power interval and outstanding gaps alongside the views.
 
 ### Review the result
 
