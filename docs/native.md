@@ -66,3 +66,15 @@ The default spawn export targets Windows retail 4.1.1.97. The installed 4.2.0.15
 Use `gridforge export plan.json --target builder --output staged --namespace Example.Construction` for a host that already owns one configured GridBuilder per root. Include the two emitted files and call `Example.Construction.Forge.Fill_Plant(roots)` for a project named Plant. Supply distinct empty builders in project order. The method adds complete blocks and paint. The host chooses each root's transform and motion and is responsible for any subsequent engine operation. Once the new grids exist, call `Forge.Group_Plant(entities)` once in the same root order for terminal grouping. Generated spawn entry points call this automatically after building the grids. The helper resolves occupied cells, skipping unavailable or already grouped blocks. Pass `--no-auto-groups` to export without these calls. Standalone layout fragments and partial extensions do not manage groups. Partial construction is rejected. This interface cannot create a native blueprint file.
 
 With the matching installation selected, use `./tools/Verify-Native.ps1 -GameDir $game -Case build` then `-Case builder`. The offline checker uses .NET 9 for retail and .NET 10 for the Playtest compiler. Threshold was compiled from the retail catalogue as an API compatibility fixture on both builds. A successful compile cannot establish definition identity or world loading in the Playtest.
+
+## Mod catalogue capture
+
+The offline profile builder can use a separate opt-in catalogue run for trusted projects. This runs the selected mods' scripts in SE2. Finish the offline checks first. Follow all session, ownership and cleanup rules above. Supply each exact local project file, dependencies first. The following example assumes the two project paths and installation have been resolved locally.
+
+```powershell
+$stage = $null
+./tools/Invoke-NativeBatch.ps1 -GameDir $game -ModProject @($airlockProject, $hoseProject) -Evidence ([ref]$stage)
+gridforge mods build --game $game --mod airlocks=3860400405 --mod hoses=3860932818 --log "$stage/Catalog.log"
+```
+
+This mode stops after the catalogue phase and keeps the log private. Use only a completed same-build, same-project capture. The parser checks for every indexed candidate and all vanilla blocks. Compare the resulting catalogue with the offline one. No installation, spawning test, independent review or player-save modification is implied.

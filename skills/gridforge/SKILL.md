@@ -3,6 +3,10 @@ name: gridforge
 description: Use GridForge for Space Engineers 2 and SE2 requests involving ship design, rovers, stations, buildings, blueprints, NPC schedules, patrols, encounter layouts, block placement, cutaways or offline renders. Compare shapes, render local SDK meshes, inspect images and diagnostics, revise plans and export simulation C#.
 ---
 
+## Modded blocks
+
+For installed Workshop or local block requests, follow `docs/mods.md`. Discover the requested projects, build a matching profile and use schema 2. Keep the mod manifest with deliveries, review compatibility after changes and state which scripted features remain unverified. Keep vanilla designs on their original catalogue.
+
 ## Find the project tools
 
 Work from the consuming mod root. Read its project instructions and identify existing layout scripts, catalogue choices and host integration. On Windows prefer `.\.gridforge\gridforge.cmd` for every `gridforge` command below. It selects this project’s environment and local catalogue in each new shell. For example, check `.\.gridforge\gridforge.cmd inspect --help` and `.\.gridforge\gridforge.cmd query SlidingDoor`.

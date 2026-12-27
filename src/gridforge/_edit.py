@@ -317,6 +317,9 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
         raise ValueError("Source has no container metadata to rename")
     if identity(bridge.game, bridge.version) != bridge.key:
         raise ValueError("Installation changed during edit")
+    from ._profile import save_manifest
+
+    save_manifest(bridge, original, out)
     out.rename(args.output)
     return {
         "output": str(args.output),

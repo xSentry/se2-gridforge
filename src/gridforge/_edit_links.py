@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+from ._prefabs import server_path
 from ._assembly import connect
 from ._joints import clearance, solve
 from ._outfit import component, fields
@@ -133,7 +134,7 @@ def reframe(edit, state, parts, changed):
             plans[parent],
             base,
             edit.entities[key],
-            edit.lib.content / cat[top.kind]["source"],
+            server_path(edit.lib, cat[top.kind]),
             options,
             retain=True,
         )

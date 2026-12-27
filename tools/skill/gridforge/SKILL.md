@@ -3,6 +3,10 @@ name: gridforge
 description: Update GridForge or create, revise, render and inspect Space Engineers 2 (SE2) grid assets such as ships, rovers, moon bases, stations and encounter structures. Use for standalone designs and for delivering finished layouts into mods.
 ---
 
+## Installed mod blocks
+
+After startup, use `$source/docs/mods.md` for Workshop and local block requests. Discover the requested projects, build a matching profile and use schema 2. Preserve dependency manifests and report unverified scripted behaviour. Do not mount every installed mod.
+
 ## Update GridForge
 
 For an update request without design work, run `python -I -B "$env:LOCALAPPDATA\GridForge\source\tools\standalone.py" --update-only` in PowerShell. Report the returned update status and revision. A failed fetch leaves the latest version unknown. Stop here for update-only requests.

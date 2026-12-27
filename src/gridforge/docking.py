@@ -19,6 +19,16 @@ def _face(part, direction):
 
 
 def _definition(sdk, plan, part, suffix):
+    row = plan.catalog[part.kind]
+    if ":" in part.kind:
+        from .systems import Ratings
+
+        ratings = Ratings(sdk)
+        ratings.profile = row.profile
+        keys = [key for key, typ in row["components"].items() if typ == suffix]
+        if len(keys) != 1:
+            raise ValueError(f"Missing or ambiguous {suffix}")
+        return ratings.inherited(row.profile.path(keys[0], sdk.content))
     server = sdk.server(part.kind, plan.catalog[part.kind])
     return _read(server.with_name(f"{part.kind}_{suffix}.def"))
 
@@ -27,7 +37,10 @@ def _connector(sdk, plan, index):
     if type(index) is not int or not 0 <= index < len(plan.parts):
         raise ValueError(f"Unknown connector index on {plan.name}")
     part = plan.parts[index]
-    if part.kind not in ("Connector150", "Connector50"):
+    if (
+        part.kind not in ("Connector150", "Connector50")
+        and plan.catalog[part.kind].get("role") != "connector"
+    ):
         raise ValueError(
             f"Expected Connector150 or Connector50 at {plan.name}[{index}]"
         )

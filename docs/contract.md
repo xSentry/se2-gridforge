@@ -1,4 +1,6 @@
-# Authoring contract 1
+# Authoring contracts 1 and 2
+
+Use [schema 2](mods.md) for an explicit mod profile, with the same coordinate, rotation and root rules. The examples below use vanilla schema 1.
 
 The Python library, console command and `python -m gridforge` share one implementation. Use `gridforge schema` to generate a Draft 2020-12 JSON Schema for editors and structured agent responses. Schema validation checks shape. The parser also rejects duplicate keys, invalid identifiers and invalid game data.
 
@@ -56,8 +58,8 @@ Success prints a JSON value to stdout. Input and model failures return 1 with `{
 | Layer | Current support | Upgrade check |
 | --- | --- | --- |
 | Python | 3.10+ with 3.10.6 exercised on Windows | Install the wheel in a new environment and run the test suite |
-| Project | Schema 1 and the original single-root shorthand | Preserve placement order and root-local check indices. Reject unknown schema versions |
-| Catalogue | Legacy name map and schema 1 snapshot | Use `gridforge diff old.json new.json` before switching. Recheck changed GUIDs, bounding minima, dimensions and mount cells |
+| Project | Schema 2 with declared mods, schema 1 and the original single-root shorthand | Preserve placement order and root-local check indices. Reject unknown schema versions |
+| Catalogue | Legacy name map, schema 1 snapshot and private schema 2 profile | Use `gridforge diff old.json new.json` before switching. Recheck changed GUIDs, bounding minima, dimensions and mount cells |
 | Export | LF partial C# and shared Forge runtime on SE2 4.1.1.97 | Regenerate in an empty folder. Compile consumer calls against the exact runtime |
 | Builder | Host-supplied full-block builders compiled on 4.1.1.97 and 4.2.0.1565 Playtest | Use a separate output directory. Confirm the host provides placement and lifecycle |
 | Native | [Threshold spawned, cycled power and reloaded](evidence.md#native-threshold-on-windows-retail-41197) on Windows retail 4.1.1.97 | Repeat on other builds. New layouts and host gameplay need their own checks |

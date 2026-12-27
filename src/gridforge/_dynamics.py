@@ -63,11 +63,14 @@ def estimate(edit, parts, fixed):
             _, guid = lib.resolve(
                 src, p.kind + "_ServerComposition.def", edit.blocks[key]["id"]
             )
-            (path,) = [
-                f
-                for f in (root / src).parent.glob("*.def")
-                if lib.definition(f).get("Guid") == guid
-            ]
+            if ":" in p.kind:
+                path = lib.profile.path(guid, root)
+            else:
+                (path,) = [
+                    f
+                    for f in (root / src).parent.glob("*.def")
+                    if lib.definition(f).get("Guid") == guid
+                ]
             spec = inherited(lib, path)
             modifier = density[spec["Density"]] if spec.get("Density") else 0
             weights[p.kind] = component_mass(math.prod(p.size), modifier, minimum)

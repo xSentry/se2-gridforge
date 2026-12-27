@@ -19,11 +19,14 @@ def unique(pairs):
     return result
 
 
-def checked(data):
+def checked(data, *, modded=False):
     if not isinstance(data, dict) or not data:
         raise ValueError("Expected a non-empty catalogue object")
     for name, row in data.items():
-        if not re.fullmatch(r"[a-zA-Z0-9_]+ *", name) or not isinstance(row, dict):
+        valid = re.fullmatch(r"[a-zA-Z0-9_]+ *", name)
+        if modded and ":" in name:
+            valid = re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*:[^:/\\\x00-\x1f]+", name)
+        if not valid or not isinstance(row, dict):
             raise ValueError(f"Invalid block {name!r}")
         for key in ("min", "size"):
             v = row.get(key)
@@ -67,6 +70,7 @@ class Catalog(dict):
     """Validated catalogue reusable across roots. Treat as read-only."""
 
     build = None
+    profile = None
 
 
 def fingerprint(rows):
@@ -90,6 +94,10 @@ def load_catalog(path=None):
         return path
     path = Path(path or os.environ.get("GRIDFORGE_CATALOG", "catalog.json"))
     data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+    if isinstance(data, dict) and data.get("schema") == 2:
+        from ._profile import restore
+
+        return restore(data, path)
     if isinstance(data, dict) and "schema" in data and "blocks" in data:
         if type(data["schema"]) is not int or data["schema"] != 1:
             raise ValueError("Unsupported catalogue schema")
@@ -101,7 +109,7 @@ def load_catalog(path=None):
     return checked(data)
 
 
-def extract(log, content):
+def probe_rows(log):
     rows = {}
     active = done = False
     with Path(log).open(encoding="utf-8-sig") as stream:
@@ -144,6 +152,19 @@ def extract(log, content):
                 raise ValueError("Catalogue probe failed")
     if not done:
         raise ValueError("Incomplete catalogue run")
+    if not rows:
+        raise ValueError("Empty catalogue run")
+    for row in rows.values():
+        if "mounts" in row:
+            row["mounts"] = {
+                f: [list(pt) for pt in sorted(set(map(tuple, pts)))]
+                for f, pts in row["mounts"].items()
+            }
+    return rows
+
+
+def extract(log, content, *, records=None):
+    rows = probe_rows(log) if records is None else records
     content = Path(content)
     result = {}
     for group in ("Armors", "Blocks"):
@@ -157,11 +178,6 @@ def extract(log, content):
                 name = path.name.removesuffix("_Server.def")
                 if name in result:
                     raise ValueError(f"Duplicate block {name}")
-                if "mounts" in rows[guid]:
-                    rows[guid]["mounts"] = {
-                        f: [list(pt) for pt in sorted(set(map(tuple, pts)))]
-                        for f, pts in rows[guid]["mounts"].items()
-                    }
                 result[name] = dict(
                     rows[guid], source=path.relative_to(content).as_posix()
                 )

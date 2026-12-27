@@ -37,6 +37,12 @@ def definition(lib, server, kind, suffix):
         for p in server.parent.glob("*.def")
         if p.stem.startswith(kind + "_") and p.stem.endswith(suffix)
     ]
+    if ":" in kind:
+        paths = [
+            p
+            for p in lib.profile.component_paths(kind, lib.content)
+            if read(p)["$Type"].endswith(suffix + "ObjectBuilder")
+        ]
     if len(paths) != 1:
         raise ValueError(f"Expected one {suffix} for {kind}")
     return inherited(lib, paths[0])

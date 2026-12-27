@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass
 from types import SimpleNamespace
 
+from ._prefabs import server_path
 from ._assembly import joint_turn
 from ._dynamics import derivative, estimate, settings, tensors
 from ._edit_geometry import placement
@@ -34,7 +35,7 @@ def mechanisms(edit):
     lib = edit.lib
 
     def path(key):
-        return lib.content / edit.bridge.catalog[edit.blocks[key]["kind"]]["source"]
+        return server_path(lib, edit.bridge.catalog[edit.blocks[key]["kind"]])
 
     result = []
     used = set()

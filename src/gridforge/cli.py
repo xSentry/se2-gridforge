@@ -18,6 +18,26 @@ def write(path, value):
 
 def run(args):
     command = args.command
+    if args.catalog is None and hasattr(args, "file"):
+        from ._profile import cached_for, MANIFEST
+
+        source = args.file
+        if source.is_dir():
+            source = source / MANIFEST
+        if source.is_file() and source.suffix.lower() == ".json":
+            info = read(source)
+            if isinstance(info, dict) and ("mods" in info or info.get("mod_profile")):
+                if not (
+                    command == "mods" and args.action == "check" and "profile" in info
+                ):
+                    args.catalog = cached_for(info)
+    if command == "mods":
+        from .mods import run as mod_command
+
+        try:
+            return mod_command(args)
+        except (IndexError, TypeError, AttributeError) as exc:
+            raise ValueError(f"Incomplete mod data: {exc}") from exc
     if command == "blueprint":
         from .blueprint import run_blueprint
 
@@ -181,6 +201,20 @@ def run(args):
         if not report["ok"]:
             raise PlanError("npc", "Review NPC diagnostics", **report)
         return report
+    if command == "search":
+        from .mods import run as mod_command
+
+        args.action = "search"
+        args.local = []
+        return {
+            "catalog": [
+                key
+                for key, entry in data.items()
+                if args.text.casefold()
+                in (key + " " + str(entry.get("label", ""))).casefold()
+            ],
+            "installed": mod_command(args) if args.include_mods else [],
+        }
     if command == "query":
         return {
             key: value
@@ -220,11 +254,14 @@ def run(args):
         name=name,
         blocks=sum(len(p.parts) for p in plans),
         cells=sum(len(p.cells) for p in plans),
-        schema=SCHEMA,
+        schema=2 if data.profile else SCHEMA,
         roots=len(plans),
         catalog=fingerprint(data),
         build=data.build,
     )
+    if data.profile:
+        result["mods"] = data.profile.requirements()
+        result["limitations"] = ["Custom scripted behaviour is not simulated."]
     if checks or command == "analyze":
         from .engineering import analyze
 
@@ -275,6 +312,11 @@ def main():
     parser = argparse.ArgumentParser(prog="gridforge")
     parser.add_argument("--catalog", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
+    from .mods import commands as mod_commands
+
+    mod_commands(
+        commands.add_parser("mods", help="discover and index installed mod projects")
+    )
     bp = commands.add_parser("blueprint", help="offline native SE2 blueprint tools")
     actions = bp.add_subparsers(dest="action", required=True)
     listing = actions.add_parser("list")
@@ -516,6 +558,9 @@ def main():
         metavar=("X", "Y", "Z", "TX", "TY", "TZ"),
         help="repeat for a perspective walkthrough, eye and target in cells",
     )
+    search = commands.add_parser("search")
+    search.add_argument("text")
+    search.add_argument("--include-mods", action="store_true")
     query = commands.add_parser("query")
     query.add_argument("text", nargs="?", default="")
     query.add_argument(

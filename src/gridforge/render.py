@@ -214,7 +214,11 @@ def _placements(parts, sdk, mesh_data=None, selected=None, glazing=None):
         pieces = []
         for path, transform, side, slots in models:
             if path not in mesh_data:
-                mesh_data[path] = list(_mesh(path))
+                mesh_data[path] = (
+                    sdk.packaged[path][1]
+                    if path in getattr(sdk, "packaged", {})
+                    else list(_mesh(path))
+                )
                 if not mesh_data[path]:
                     raise ValueError(f"No visual mesh for {kind!r}")
             outer = _rotation(side)
@@ -611,6 +615,7 @@ def render(
     finish="studio",
     network=False,
     align=None,
+    reader=None,
 ):
     if finish not in ("studio", "clay", "silhouette"):
         raise ValueError("Choose studio, clay or silhouette")
@@ -650,6 +655,10 @@ def render(
         plans = [p for p in plans if p.name == root]
         if not plans:
             raise ValueError(f"Unknown root {root!r}")
+    if getattr(plans[0].catalog, "profile", None):
+        from ._mod_mesh import prepare
+
+        prepare(source, plans, reader)
     selected = None
     if network:
         from .logistics import logistics

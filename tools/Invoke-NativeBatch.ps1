@@ -1,7 +1,7 @@
 #Requires -Version 7.3
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$GameDir, [string]$IntegrationScripts, [string]$ConsumerRevision, [ref]$Evidence,
-      [string]$CatalogOutput)
+      [string]$CatalogOutput, [string[]]$ModProject=@())
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -15,6 +15,24 @@ $token = [guid]::NewGuid().ToString('N')
 $stage = Join-Path $root "local/$token"
 $version = (Get-Item "$bin/Game2.Simulation.dll").VersionInfo.FileVersion
 $vanilla = Get-Content "$game/GameData/Vanilla/Vanilla.vrgproj" -Raw | ConvertFrom-Json
+$projects = @()
+$dependencies = @($vanilla.'$Value'.ProjectID)
+if ($ModProject.Count -and ($CatalogOutput -or $IntegrationScripts)) {
+    throw 'Mod extraction requires a separate private log'
+}
+foreach ($item in $ModProject) {
+    $file = Get-Item -LiteralPath $item
+    if ($file.Extension -ne '.vrgproj' -or $file.FullName.Contains(';')) { throw 'Expected a mod project file' }
+    $mod = (Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json).'$Value'
+    if ($mod.Type -ne 'Mod' -or !$mod.ProjectID.Guid -or $mod.ProjectID.Guid -in $dependencies.Guid) {
+        throw 'Invalid or duplicate mod project'
+    }
+    foreach ($required in $mod.ProjectDependencies) {
+        if ($required.Guid -notin $dependencies.Guid) { throw 'List all project dependencies first' }
+    }
+    $projects += $file.FullName
+    $dependencies += $mod.ProjectID
+}
 if ($IntegrationScripts) {
     if ($CatalogOutput) { throw 'Select only one native mode' }
     $IntegrationScripts=(Resolve-Path -LiteralPath $IntegrationScripts).Path
@@ -47,7 +65,7 @@ function New-ProbeProject([string]$Name) {
             Name=$Name; Version='0.1.0.0'; Type='Mod'
             ProjectID=[ordered]@{ Guid=[guid]::NewGuid().ToString(); ModId=$null; ServiceId='' }
             ModSetup=$null
-            ProjectDependencies=@($vanilla.'$Value'.ProjectID)
+            ProjectDependencies=$dependencies
             ProjectDirectories=@(); UsedBuildStream=''
             DefinitionSetNames=@('World'); GameExecutable='SpaceEngineers2.exe'
             GameExecutableSearchPaths=@()
@@ -87,7 +105,8 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
     try {
         Get-ChildItem -LiteralPath $Source -Force | Where-Object Name -ne 'modlist.vrb' |
             Copy-Item -Destination $world -Recurse
-        $options = @('-startupTag:HUB','-loadScripts',('-projectPaths:"'+$Project+'"'),
+        $projectPaths = (@($Project) + $projects) -join '";"'
+        $options = @('-startupTag:HUB','-loadScripts',('-projectPaths:"'+$projectPaths+'"'),
             ('-globalProjectDirs:"'+$game+'\GameData";"'+$game+'\VRage\GameData"'),
             "-start:$id",'-nosplash','-forceDisableCrashReporting')
         $start = [Diagnostics.ProcessStartInfo]::new($exe,($options -join ' '))
@@ -168,7 +187,7 @@ try {
     $env:PYTHONPATH = "$root/src"
     python -m unittest discover -s "$root/tests"
     foreach ($case in 'build','catalog','threshold','spawn','reload') {
-        if ($case -in 'threshold','spawn','reload' -and ($CatalogOutput -or !$previous)) { continue }
+        if ($case -in 'threshold','spawn','reload' -and ($CatalogOutput -or $projects.Count -or !$previous)) { continue }
         python "$PSScriptRoot/check_native.py" $game --case $case
     }
     $empty = "$game/GameData/Vanilla/Worlds/EmptyWorld"
@@ -198,6 +217,10 @@ try {
     $catalog = New-ProbeProject GridForgeCatalog
     Copy-Item "$PSScriptRoot/probes/Catalog.cs" GridForgeCatalog/Scripts/Simulation
     Invoke-Probe Catalog $catalog done $empty
+    if ($projects.Count) {
+        Write-Host "Private mod capture $stage/Catalog.log. Use mods build --log to verify the selected blocks."
+        return
+    }
     python -m gridforge extract Catalog.log "$game/GameData/Vanilla/Content" catalog.json --expect 361 --build $version
     if ($CatalogOutput) {
         [IO.File]::Copy((Resolve-Path catalog.json).Path, $CatalogOutput, $false)

@@ -3,6 +3,8 @@
 | Component | Input and output | Responsibility |
 | --- | --- | --- |
 | `tools/probes/Catalog.cs` | Native prefab definitions → local log | Read inclusive pivot bounds and mount group directions |
+| `mods.py`, `_profile.py` | Steam and local projects → private profile | Resolve dependencies, definition references, generated geometry, overrides and optional probe data |
+| `_mod_mesh.py`, `bridge/` | Compiled content → temporary mesh data | Read static LOD 0 from registered resources with installed libraries |
 | `src/gridforge/catalog.py` | Log plus Armors and Blocks server definitions → JSON | Join by prefab GUID and retain relative filenames |
 | `plan.py` | Catalogue and ordered placements → occupied cells | Rotate about pivots, reject overlaps, join face-adjacent boxes |
 | `_prefabs.py`, `_outfit.py`, `_toolbar.py`, `_assembly.py`, `_joints.py` | Plans and optional configuration → equipment and connected roots | Resolve installed defaults, check device types and stack limits, align joint pivots and assign bundle references |
@@ -45,7 +47,7 @@ The eight aliases above retain their original meaning. The other sixteen rotatio
 
 ## Editor and analysis pipeline
 
-[Schema 1](docs/contract.md) bridges the library, agent commands and [procedural components](docs/components.md). The [engineering model](docs/engineering.md) evaluates declared openings and clearance volumes without changing plan geometry. [Preview](docs/preview.md) can retain collisions in separate diagnostic roots and maps them back to input rows. The host can copy the package runtime into its simulation assembly and inject individual methods with `from gridforge.export import method, runtime_source`. The shared runtime supports late placement through `SpawnAt`.
+[Schemas 1 and 2](docs/contract.md) bridges the library, agent commands and [procedural components](docs/components.md). The [engineering model](docs/engineering.md) evaluates declared openings and clearance volumes without changing plan geometry. [Preview](docs/preview.md) can retain collisions in separate diagnostic roots and maps them back to input rows. The host can copy the package runtime into its simulation assembly and inject individual methods with `from gridforge.export import method, runtime_source`. The shared runtime supports late placement through `SpawnAt`.
 
 ## Reuse and export
 

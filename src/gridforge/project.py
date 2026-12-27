@@ -48,6 +48,7 @@ def diff(before, after):
 
 def document(name, plans, checks=None):
     """Return a lossless authoring document. No prefab data is embedded."""
+    plans = list(plans)
     roots = []
     for p in plans:
         blocks = [
@@ -63,8 +64,10 @@ def document(name, plans, checks=None):
             for i, b in enumerate(p.parts)
         ]
         roots.append(dict(name=p.name, dynamic=p.dynamic, blocks=blocks))
+    profile = plans[0].catalog.profile if plans else None
     return dict(
-        schema=SCHEMA,
+        schema=2 if profile else SCHEMA,
+        **({"mods": profile.requirements()} if profile else {}),
         name=name,
         roots=roots,
         checks=checks if checks is not None else {},
@@ -76,9 +79,17 @@ def parse(data, catalog=None, *, allow_overlap=False):
     if (
         not isinstance(data, dict)
         or type(data.get("schema", 1)) is not int
-        or data.get("schema", 1) != SCHEMA
+        or data.get("schema", 1) not in (SCHEMA, 2)
     ):
-        raise ValueError("Expected a schema 1 layout")
+        raise ValueError("Expected a schema 1 or 2 layout")
+    if data.get("schema") == 2:
+        from ._profile import cached_for
+
+        catalog = load_catalog(catalog if catalog is not None else cached_for(data))
+        if not catalog.profile:
+            raise ValueError("Schema 2 requires a mod profile")
+        data = data.copy()
+        catalog.profile.check(data.pop("mods", None))
     name = identifier(data.get("name"))
     checks = data.get("checks", {})
     if not isinstance(checks, dict):
@@ -92,6 +103,8 @@ def parse(data, catalog=None, *, allow_overlap=False):
     if not isinstance(roots, list) or not roots:
         raise ValueError("Expected a non-empty roots array")
     catalog = load_catalog(catalog)
+    if catalog.profile and data.get("schema") != 2:
+        raise ValueError("Declare the loaded mod profile using schema 2 and mods")
     plans = []
     names = set()
     for root in roots:

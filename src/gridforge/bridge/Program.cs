@@ -53,6 +53,68 @@ void Run()
     }
     var folder = args[2];
     var mode = args.Length > 4 ? args[4] : "";
+    var targetPath = args[3];
+    void Decode<T>()
+    {
+        using var input = File.OpenRead(folder);
+        var value = Read<T>(input);
+        if (mode == "mapping" && value is Keen.VRage.Library.Filesystem.ContentCache.ContentBlobData data)
+            data.BlobData.Clear();
+        using var target = Context(new FileStream(targetPath, FileMode.CreateNew));
+        new Keen.VRage.Library.Serialization.Json.JsonStreamSerializer<T>().Serialize(target, value);
+    }
+    if (mode == "batch")
+    {
+        foreach (var request in JsonSerializer.Deserialize<string[][]>(File.ReadAllText(folder)))
+        {
+            (folder, targetPath, mode) = (request[0], request[1], request[2]);
+            DecodeResource();
+        }
+        return;
+    }
+    void DecodeResource()
+    {
+        switch (mode)
+        {
+            case "sets": Decode<DefinitionSetCollection>(); return;
+            case "mapping":
+            case "cache": Decode<Keen.VRage.Library.Filesystem.ContentCache.ContentBlobData>(); return;
+            case "world": Decode<Keen.VRage.Core.Worlds.ModList>(); return;
+            case "mesh":
+            {
+                using var input = File.OpenRead(folder);
+                using var archive = new BinaryArchiveReader(Context(input), false);
+                var reader = new Keen.VRage.Core.Model.Serialization.Binary.VRageBinaryModelReader(archive);
+                var model = reader.ReadModelData();
+                var lod = reader.ReadLOD(0);
+                var verts = lod.ReadVertexData();
+                var mesh = lod.ReadMeshData();
+                if (mesh.Parts.Sum(p => p.IndicesCount) != verts.TriangleIndices.Length)
+                    throw new InvalidDataException("Inconsistent mesh part sizes");
+                using var writer = new BinaryWriter(new FileStream(targetPath, FileMode.CreateNew));
+                var header = JsonSerializer.SerializeToUtf8Bytes(new {
+                    count = verts.Vertices.Length,
+                    parts = mesh.Parts.Select(p => new { name = p.Material.Id.ToString(),
+                        count = p.IndicesCount, material = model.MaterialAssignments.GetValueOrDefault(p.Material) })
+                });
+                writer.Write(header.Length);
+                writer.Write(header);
+                for (int i = 0; i < verts.Vertices.Length; ++i)
+                {
+                    var point = verts.Vertices[i];
+                    var normal = Keen.VRage.Core.Render.VertexFormatHelper.UnpackNormal(verts.Normals[i]);
+                    var uv = verts.TexCoords[i].ToVector2();
+                    writer.Write(point.X); writer.Write(point.Y); writer.Write(point.Z);
+                    writer.Write(normal.X); writer.Write(normal.Y); writer.Write(normal.Z);
+                    writer.Write(uv.X); writer.Write(uv.Y);
+                }
+                foreach (var index in verts.TriangleIndices) writer.Write(index);
+                return;
+            }
+            default: throw new InvalidDataException("Unknown resource type");
+        }
+    }
+    if (mode is "sets" or "cache" or "mapping" or "world" or "mesh") { DecodeResource(); return; }
     T LoadJson<T>(string file, EntityProxySerializationContext proxies = null)
     {
         using var context = Context(File.OpenRead(file), proxies);

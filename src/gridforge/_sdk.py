@@ -84,6 +84,8 @@ class SDK:
                 "Choose the Mod SDK folder containing GameData/Vanilla/Assets and Content"
             )
         self.notes = set()
+        self.packaged = {}
+        self.models = {}
 
     @cached_property
     def materials(self):
@@ -199,6 +201,8 @@ class SDK:
             )
 
     def server(self, kind, entry):
+        if ":" in kind:
+            return entry.profile.path(entry["prefab"], self.content)
         source = (self.content / entry.get("source", "")).resolve()
         if (
             not source.is_relative_to(self.content)
@@ -214,6 +218,26 @@ class SDK:
 
     def definition(self, kind, entry):
         source = self.server(kind, entry)
+        if entry.get("stock") and hasattr(entry, "stock"):
+            return self.definition(entry["stock"], entry.stock)
+        if ":" in kind:
+            from .systems import Ratings
+            from .mods import references
+
+            profile = entry.profile
+            index = profile.indices[kind.split(":")[0]]
+            ratings = Ratings(self)
+            ratings.profile = profile
+            model = ratings.inherited(profile.path(entry["model"], self.content))
+            return (
+                source,
+                [
+                    index.values[k]
+                    for k in references(index.values[entry["composite"]])
+                    if k in index.values
+                ],
+                model,
+            )
         definitions = [_read(p) for p in source.parent.glob(kind + "_*Definition.def")]
         candidates = [
             p
@@ -233,6 +257,19 @@ class SDK:
         return source, definitions, models[0]
 
     def block(self, kind, entry):
+        if entry.get("stock") and hasattr(entry, "stock"):
+            yield from self.block(entry["stock"], entry.stock)
+            return
+        if kind in self.models:
+            path = self.models[kind]
+            zero = dict.fromkeys("XYZ", 0)
+            yield (
+                path,
+                dict(Rotation=zero, Translation=zero, Scale=1),
+                (0, 0, 0),
+                self.packaged[path][0],
+            )
+            return
         source, definitions, definition = self.definition(kind, entry)
         folder = self.assets / source.parent.relative_to(self.content)
         key = _id(definition["Model"])

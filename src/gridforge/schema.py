@@ -150,6 +150,23 @@ def schema():
         "blocks": array({"$ref": "#/$defs/block"}, 1),
         "dynamic": boolean,
     }
+    requirement = record(
+        "",
+        project=label,
+        workshop={"type": "string", "pattern": "^[0-9]+$"},
+        sha256={"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    )
+    requirement["anyOf"] = [{"required": ["workshop"]}, {"required": ["project"]}]
+    modded = {
+        **common,
+        "schema": {"const": 2},
+        "mods": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"},
+            "additionalProperties": requirement,
+        },
+    }
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "GridForge project",
@@ -160,6 +177,13 @@ def schema():
         },
         "oneOf": [
             record("name blocks", **common, **root),
+            record("name blocks schema mods", **modded, **root),
+            record(
+                "name roots schema mods",
+                **modded,
+                name=name,
+                roots=array({"$ref": "#/$defs/root"}, 1),
+            ),
             record(
                 "name roots",
                 **common,

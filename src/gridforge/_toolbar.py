@@ -1,5 +1,6 @@
 """Typed native actions on explicit blocks within the new bundle."""
 
+from ._prefabs import server_path
 from ._outfit import component, definition, fields
 
 SYSTEM = "Game2:Keen.Game2.Simulation.GameSystems.Toolbars."
@@ -94,7 +95,7 @@ def toolbar(owner, entries, resolve):
 
 def icon(lib, plan, index, entity):
     part = plan.parts[index]
-    server = lib.content / plan.catalog[part.kind]["source"]
+    server = server_path(lib, plan.catalog[part.kind])
     block = component(entity, "PowerableBlock", "FunctionalBlock")
     suffix = (
         "PowerableBlockDefinition"

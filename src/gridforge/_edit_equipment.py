@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+from ._prefabs import server_path
 from ._groups import group_path
 from ._outfit import (
     component,
@@ -265,7 +266,7 @@ def inventories(edit, rows, custom):
         kind = edit.blocks[ref]["kind"]
         if not kind:
             raise ValueError("Unknown inventory block")
-        server = edit.lib.content / edit.bridge.catalog[kind]["source"]
+        server = server_path(edit.lib, edit.bridge.catalog[kind])
         if "add" in row:
             touched.add(ref)
             fields(row, ("block", "add"))
@@ -357,7 +358,7 @@ def inventories(edit, rows, custom):
         stacks[:] = kept
         if ref in touched:
             kind = edit.blocks[ref]["kind"]
-            server = edit.lib.content / edit.bridge.catalog[kind]["source"]
+            server = server_path(edit.lib, edit.bridge.catalog[kind])
             limits = definition(edit.lib, server, kind, "InventoryDefinition")
             if limits.get("MaxVolume") or (
                 limits.get("MaxStacks") is not None

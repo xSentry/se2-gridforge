@@ -69,6 +69,15 @@ def definitions(content, catalog):
                     f"Ambiguous server composite for {name} and {index[key]}"
                 )
             index[key] = name
+    if getattr(catalog, "profile", None):
+        for kind, entry in catalog.items():
+            if ":" not in kind:
+                continue
+            key = entry["composite"]
+            if key in by_id:
+                raise ValueError(f"Ambiguous server composite for {kind}")
+            index[key] = kind
+            by_id[key] = [kind]
     return index, by_id, sorted(set(catalog) - set(index.values()) | set(changed))
 
 
@@ -157,6 +166,55 @@ def audit(game, catalog=None):
     }
 
 
+def build_reader(game, temp, key="reader", profile=None):
+    content = game / "GameData/Vanilla/Content"
+    helper = temp / key
+    helper.mkdir()
+    for name in ("Bridge.csproj", "Program.cs"):
+        shutil.copyfile(Path(__file__).with_name("bridge") / name, helper / name)
+    types = {}
+    projectiles = list(content.rglob("*Projectile*.def")) if key != "reader" else []
+    if profile:
+        for index in profile.indices.values():
+            projectiles.extend(
+                index.content / index.paths[key_]
+                for key_, typ in index.types.items()
+                if typ
+                in ("HitscanProjectileDefinition", "SimulatedProjectileDefinition")
+            )
+    for path in projectiles:
+        obj = read(path)
+        kind = obj.get("$Type", "").split(":")[-1]
+        if kind.endswith(
+            (
+                "HitscanProjectileDefinitionObjectBuilder",
+                "SimulatedProjectileDefinitionObjectBuilder",
+            )
+        ):
+            types[obj["$Value"]["Guid"]] = kind.removesuffix("ObjectBuilder")
+    dump(helper / "types.json", types)
+    binary = game / "Game2"
+    runtime = read(binary / "SpaceEngineers2.runtimeconfig.json")["runtimeOptions"][
+        "tfm"
+    ]
+    if runtime not in ("net9.0", "net10.0"):
+        raise ValueError(f"Unsupported runtime {runtime}")
+    execute(
+        [
+            "dotnet",
+            "build",
+            helper / "Bridge.csproj",
+            "-o",
+            helper / "out",
+            f"-p:GameDir={binary}",
+            f"-p:Playtest={str(runtime == 'net10.0').lower()}",
+            f"-p:RestoreSources={helper}",
+            "-p:NuGetAudit=false",
+        ]
+    )
+    return ["dotnet", helper / "out/Bridge.dll", binary, helper / "types.json"]
+
+
 class Bridge:
     """One trusted installation per helper build. Each input gets a fresh process."""
 
@@ -172,12 +230,21 @@ class Bridge:
             catalog = cached
         catalog = Path(catalog or os.environ.get("GRIDFORGE_CATALOG", "catalog.json"))
         self.catalog = load_catalog(catalog)
+        if (
+            self.catalog.profile
+            and self.catalog.profile.info["installation"] != self.key
+        ):
+            raise ValueError("Mod profile belongs to a different installation")
         if self.catalog.build != self.version and not preview:
             raise ValueError(
                 f"Catalogue {self.catalog.build} does not match {self.version}. Supply a matching catalogue. No game was started."
             )
         if self.catalog.build != self.version:
             self.status = "preview only, geometry from " + str(self.catalog.build)
+        elif self.catalog.profile:
+            self.status = (
+                "mod profile, " + self.catalog.profile.info["geometry"] + " geometry"
+            )
         elif catalog.resolve() == cached.resolve():
             self.status = "matching cache"
         else:
@@ -188,47 +255,22 @@ class Bridge:
         self.index, self.sources, changed = definitions(content, self.catalog)
         if changed:
             raise ValueError(f"Stale catalogue entries: {changed}")
-        helper = temp / self.key
-        helper.mkdir()
-        for name in ("Bridge.csproj", "Program.cs"):
-            shutil.copyfile(Path(__file__).with_name("bridge") / name, helper / name)
-        types = {}
-        for path in content.rglob("*Projectile*.def"):
-            obj = read(path)
-            kind = obj.get("$Type", "").split(":")[-1]
-            if kind.endswith(
-                (
-                    "HitscanProjectileDefinitionObjectBuilder",
-                    "SimulatedProjectileDefinitionObjectBuilder",
-                )
-            ):
-                types[obj["$Value"]["Guid"]] = kind.removesuffix("ObjectBuilder")
-        dump(helper / "types.json", types)
-        binary = self.game / "Game2"
-        runtime = read(binary / "SpaceEngineers2.runtimeconfig.json")["runtimeOptions"][
-            "tfm"
-        ]
-        if runtime not in ("net9.0", "net10.0"):
-            raise ValueError(f"Unsupported runtime {runtime}")
-        execute(
-            [
-                "dotnet",
-                "build",
-                helper / "Bridge.csproj",
-                "-o",
-                helper / "out",
-                f"-p:GameDir={binary}",
-                f"-p:Playtest={str(runtime == 'net10.0').lower()}",
-                f"-p:RestoreSources={helper}",
-                "-p:NuGetAudit=false",
-            ]
-        )
-        self.cmd = ["dotnet", helper / "out/Bridge.dll", binary, helper / "types.json"]
+        self.cmd = build_reader(self.game, temp, self.key, self.catalog.profile)
 
     def load(self, folder, target, *, inspect_equipment=False):
         from ._equipment import SIDECAR, equipment, load_annotations
         from .installation import identity
+        from ._profile import MANIFEST
 
+        if (folder / MANIFEST).is_file():
+            spec = read(folder / MANIFEST)
+            if (
+                not self.catalog.profile
+                or self.catalog.profile.manifest(spec["blocks"]) != spec
+            ):
+                raise ValueError(
+                    "Blueprint mod dependencies differ from selected profile"
+                )
         meta = metadata(folder)
         if (meta.get("GameVersion", 0), meta.get("GameBuildNumber", 0)) > game_code(
             self.version
@@ -271,6 +313,12 @@ class Bridge:
             if not data["grids"] or not any(g["blocks"] for g in data["grids"]):
                 raise ValueError("No supported grid builders")
             report = convert(data, self.catalog, self.index, self.sources)
+            if (folder / MANIFEST).is_file():
+                kinds = (
+                    block["kind"] for grid in data["grids"] for block in grid["blocks"]
+                )
+                if spec != self.catalog.profile.manifest(kinds):
+                    raise ValueError("Mod manifest does not describe the imported grid")
             if rows or inspect_equipment:
                 details = equipment(read(extra)["$Value"], rows)
                 extra.unlink()
@@ -282,6 +330,8 @@ class Bridge:
                 report["issues"]["Metadata block count differs"] = 1
             if identity(self.game, self.version) != self.key:
                 raise ValueError("Installation changed during import")
+            if self.catalog.profile:
+                data["mod_profile"] = self.catalog.profile.info["id"]
             data.update(
                 format="gridforge-blueprint-1",
                 build=self.version,

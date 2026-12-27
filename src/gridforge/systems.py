@@ -14,6 +14,7 @@ def number(value, name, minimum=0, maximum=1e15):
 class Ratings:
     def __init__(self, sdk):
         self.sdk = sdk
+        self.profile = None
         self.content = sdk.content
 
     @cached_property
@@ -36,7 +37,20 @@ class Ratings:
         seen = set()
         while path not in seen:
             seen.add(path)
-            yield _read(path)
+            record = _read(path)
+            if self.profile and record.get("Guid") in self.profile.overrides:
+                override = self.profile.path(
+                    self.profile.overrides[record["Guid"]], self.content
+                )
+                if override not in seen:
+                    yield _read(override)
+            yield record
+            if self.profile and not path.is_relative_to(self.content):
+                parent = self.profile.info["parents"].get(record["Guid"])
+                if not parent:
+                    return
+                path = self.profile.path(parent, self.content)
+                continue
             partial = (self.sdk.assets / path.relative_to(self.content)).with_suffix(
                 ".partialdef"
             )
@@ -73,7 +87,10 @@ class Ratings:
     def item(self, guid, inventory):
         if guid not in inventory["WhitelistedItems"]:
             raise ValueError("Supply item rejected by inventory")
-        item = self.items[guid]
+        if self.profile and guid in self.profile.owners:
+            item = self.inherited(self.profile.path(guid, self.content))
+        else:
+            item = self.items[guid]
         mass = number(item["MassPerUnit"], "item mass", 1e-12)
         capacity = int(number(inventory["MaxMass"], "inventory limit") / mass)
         if not capacity:
@@ -96,12 +113,21 @@ class Ratings:
         return (low, high)
 
     def equipment(self, kind, entry):
+        self.profile = getattr(entry, "profile", None)
         server = self.sdk.server(kind, entry)
         defs = {
             p.stem[len(kind) + 1 :].rstrip(): p
             for p in server.parent.glob("*.def")
             if p.name.startswith(kind + "_")
         }
+
+        if ":" in kind:
+            defs = {}
+            for key, typ in entry["components"].items():
+                name = typ if typ not in defs else key + "_" + typ
+                defs[name] = self.profile.path(
+                    self.profile.overrides.get(key, key), self.content
+                )
 
         def one(suffix):
             paths = [path for name, path in defs.items() if name.endswith(suffix)]

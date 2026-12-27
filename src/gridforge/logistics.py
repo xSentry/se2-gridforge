@@ -10,7 +10,9 @@ from .plan import PlanError
 from .rotation import BY_DIRECTION, DIRECTION, rotate
 
 
-def _role(kind):
+def _role(kind, entry=None):
+    if ":" in kind:
+        return (entry or {}).get("role")
     # Semantics only. Dimensions, offsets, orientations and bore come from data.
     for role, prefixes in (
         ("sorter", ("ConveyorSorter",)),
@@ -74,17 +76,33 @@ def _local(sdk, plan, kind):
         yield name, position, _normal(t["Orientation"]), width
 
 
-def _machine(server, kind, role):
+def _machine(server, kind, role, entry=None, sdk=None):
     """Use only the converter and inventories registered on this server block."""
-    data = _read(server.with_name(kind + "_ServerComposition.def"))
-    refs = {r["Value"].get("Definition") for r in data["Components"]["Changed"]}
+    if ":" not in kind:
+        data = _read(server.with_name(kind + "_ServerComposition.def"))
+        refs = {r["Value"].get("Definition") for r in data["Components"]["Changed"]}
 
     def component(suffix):
-        matches = [
-            d
-            for f in server.parent.glob(kind + "_*" + suffix + ".def")
-            if (d := _read(f))["Guid"] in refs
-        ]
+        if ":" not in kind:
+            matches = [
+                d
+                for f in server.parent.glob(kind + "_*" + suffix + ".def")
+                if (d := _read(f))["Guid"] in refs
+            ]
+        else:
+            from .systems import Ratings
+
+            ratings = Ratings(sdk)
+            ratings.profile = entry.profile
+            matches = [
+                ratings.inherited(path)
+                for path in entry.profile.component_paths(kind, sdk.content)
+                if path.stem.rstrip().endswith(suffix.rstrip("*"))
+                or entry["components"].get(_read(path)["Guid"]) == suffix.rstrip("*")
+            ]
+            for value in matches:
+                if isinstance(value.get("WhitelistedItems"), list):
+                    value["WhitelistedItems"] = {"Added": value["WhitelistedItems"]}
         if len(matches) != 1:
             raise ValueError(f"Expected one registered {suffix} for {kind}")
         return matches[0]
@@ -253,7 +271,7 @@ def _network(plan, sdk, cache, disabled):
 
     for i, block in enumerate(plan.parts):
         kind = block.kind
-        role = _role(kind)
+        role = _role(kind, plan.catalog[kind])
         if not role:
             continue
         key = kind, plan.catalog[kind]["prefab"], plan.catalog[kind].get("source")
@@ -262,7 +280,11 @@ def _network(plan, sdk, cache, disabled):
             converter, info, items = None, {}, None
             if role in ("production", "generator"):
                 converter, info, items = _machine(
-                    sdk.server(kind, plan.catalog[kind]), kind, role
+                    sdk.server(kind, plan.catalog[kind]),
+                    kind,
+                    role,
+                    plan.catalog[kind],
+                    sdk,
                 )
             cache[key] = local, _gas(sdk, plan, kind, role, converter), info, items
         local, gases, info, items = cache[key]
@@ -428,7 +450,7 @@ def logistics(plans, *, sdk=None, disabled=()):
 
 def screen(plans, *, sdk=None, disabled=()):
     """No SDK dependency for geometry without logistics equipment."""
-    if any(_role(b.kind) for p in plans for b in p.parts):
+    if any(_role(b.kind, p.catalog[b.kind]) for p in plans for b in p.parts):
         return logistics(plans, sdk=sdk, disabled=disabled)
 
 

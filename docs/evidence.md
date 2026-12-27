@@ -1,5 +1,13 @@
 # Verification and limitations
 
+## Installed mod profiles
+
+Retail 4.1.1.97 offline indexing found 14 Workshop mod projects and 70 block candidates across eight projects. The Airlock Connectors and Hose Conveyer profile resolved all seven variants alongside 361 stock entries. GridForge read their packaged definition sets, generated occupancy, static meshes and textures without editor assets. A separate Ore Detector+ profile resolved eight inherited model slots.
+
+A seven-block serialization fixture passed native field and snapshot readback, reimported without unknowns and was visually inspected. A replacement edit passed offline verification and generated a thumbnail. The fixture lacks a cargo network. A second fixture joined a Standard Airlock and rotated Hose150 to opposite faces of a vanilla cargo container. Its mount and conveyor screens passed. The native reread retained all three identities, two orientations and one group without conversion issues. Both rendered sides were inspected. The mixed C# export compiled and an isolated wheel validated the plan outside the checkout.
+
+Synthetic checks cover dependencies, world list selection, overrides, conflicts, profile invalidation, weapon supply, production inputs and power demand. World list selection used a simulated decoded record. No custom gameplay scripts were simulated. Blueprint pasting, scripted transfer, docking, walking, power switching and independent review remain unverified.
+
 ## Offline checks
 
 A player reported SE2 rejected a GridForge blueprint with 678 unnamed blocks. A synthetic 678-block grid on retail 4.1.1.97 reproduced the omission by stripping all 679 entity names from a fresh build. Both an empty edit and export restored the original named grid and snapshot byte for byte. Repeating on the intact input reported zero repairs. Separate native rereads checked every name on a new seven-grid, 52-block assembly and a repaired four-grid, 122-block assembly with custom items. These checks cover serialization. In-game placement of the fixed output remains untested.

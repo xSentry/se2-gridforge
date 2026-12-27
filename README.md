@@ -33,6 +33,10 @@ structures into the mod. Preserve the existing encounter and save logic.
 
 GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod.
 
+## Workshop blocks
+
+[Choose installed mods](docs/mods.md) with `gridforge mods list`, `gridforge mods search` and `gridforge mods build`. Use qualified keys such as `airlocks:Standard` in a schema 2 plan. GridForge can validate placements, render packaged meshes, read and write native blueprints and export C# with a dependency manifest. Vanilla plans keep schema 1.
+
 ## Native SE2 blueprints
 
 [Create a ship from a plan](docs/blueprints.md#create-a-ship-from-scratch) without a template or spawn script. GridForge reads local game and Mod SDK definitions. An optional [configuration file](docs/blueprints.md#configure-devices-cargo-and-joints) sets device options, toolbar actions, cargo and articulated subgrids. New blueprints and generated spawn scripts automatically create [K-menu groups](docs/blueprints.md#terminal-groups) such as Thrusters, Gatlings and Hydrogen Tanks.

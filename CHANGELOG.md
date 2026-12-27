@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [installed mod profiles](docs/mods.md), schema 2 plans, offline packaged-model rendering and dependency manifests for native blueprint and C# exports. Existing vanilla plans and catalogues continue to work.
+
 - Adopted the [GridForge Community License v1.0](LICENSE) for free use, private changes and pull requests. The license permits shipping generated code and the embedded runtime inside finished creations.
 
 - Project setup installs the GridForge tools, agent skill and documentation without copying design generators. Refresh an existing installation with the same catalogue, SDK and installation mode.

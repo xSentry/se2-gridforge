@@ -57,6 +57,7 @@ class ProjectSetup(unittest.TestCase):
         for name in (
             "LICENSE",
             "docs/design.md",
+            "docs/mods.md",
             "docs/render.md",
             "docs/mobility.md",
             "docs/operations.md",
@@ -64,6 +65,13 @@ class ProjectSetup(unittest.TestCase):
         ):
             self.assertEqual(
                 (self.managed / name).read_bytes(), (ROOT / name).read_bytes()
+            )
+        for name in ("Program.cs", "Bridge.csproj"):
+            self.assertEqual(
+                (
+                    self.managed / "venv/Lib/site-packages/gridforge/bridge" / name
+                ).read_bytes(),
+                (ROOT / "src/gridforge/bridge" / name).read_bytes(),
             )
         self.assertFalse((self.managed / "examples").exists())
         self.assertTrue((self.project / "review/sheet.png").is_file())

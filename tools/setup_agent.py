@@ -88,12 +88,19 @@ def prepare(directory, catalog, sdk=None, *, live=False):
         )
     else:
         package = env / "Lib/site-packages/gridforge"
-        for source in [*PACKAGE.glob("*.py"), PACKAGE / "runtime/Forge.cs"]:
+        for source in [
+            *PACKAGE.glob("*.py"),
+            PACKAGE / "runtime/Forge.cs",
+            PACKAGE / "bridge/Bridge.csproj",
+            PACKAGE / "bridge/Program.cs",
+        ]:
             target = package / source.relative_to(PACKAGE)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         for asset in (
             "docs/npc.md",
+            "docs/mods.md",
+            "docs/blueprints.md",
             "docs/preview.md",
             "docs/design.md",
             "docs/render.md",

@@ -2,6 +2,7 @@
 
 from math import cos, pi, radians, sin
 
+from ._prefabs import server_path
 from ._groups import References, build_groups, group_path
 from ._joints import IDENTITY, clearance, solve
 from ._outfit import component, configure, definition, fields, item_index, stock
@@ -18,7 +19,7 @@ def joint_turn(angle, wrap):
 
 def connect(lib, plan, base, entity, head_server, link, *, retain=False):
     motor = component(entity, "Piston", "Hinge")
-    server = lib.content / plan.catalog[base.kind]["source"]
+    server = server_path(lib, plan.catalog[base.kind])
     piston = motor["$Type"].endswith(".PistonObjectBuilder")
     spec = definition(
         lib, server, base.kind, "PistonDefinition" if piston else "HingeDefinition"
@@ -145,7 +146,7 @@ def assemble(plans, builders, lib, config):
             stock(
                 lib,
                 items,
-                lib.content / plan.catalog[kind]["source"],
+                server_path(lib, plan.catalog[kind]),
                 kind,
                 children[ref],
                 device["inventory"],
@@ -177,7 +178,7 @@ def assemble(plans, builders, lib, config):
             parent,
             base,
             children[a],
-            lib.content / child.catalog[head.kind]["source"],
+            server_path(lib, child.catalog[head.kind]),
             link,
         )
         if "Angle" in motor and turn != IDENTITY and turn[2]:

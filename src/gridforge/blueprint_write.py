@@ -22,7 +22,9 @@ from .rotation import BY_DIRECTION
 GRID_DEBUG_NAME = "Grid_ServerComposite"
 
 
-def block_debug_name(kind):
+def block_debug_name(kind, bridge=None):
+    if ":" in kind and bridge:
+        return Path(bridge.catalog[kind]["composition"]).stem
     return kind + "_ServerComposition"
 
 
@@ -42,7 +44,7 @@ def repair_names(scene, names, bridge):
             kind = bridge.index.get(block["id"])
             if not kind:
                 raise ValueError(f"Unknown block DebugName at {key}")
-            repairs[key] = block_debug_name(kind)
+            repairs[key] = block_debug_name(kind, bridge)
     return repairs
 
 
@@ -82,6 +84,7 @@ def factory(bridge, sdk):
     if not sdk:
         raise ValueError("Supply the Mod SDK with --sdk or GRIDFORGE_SDK")
     lib = Prefabs(bridge.game, sdk)
+    lib.profile = getattr(getattr(bridge, "catalog", None), "profile", None)
     grid_path = "System/Grid/Grid_Server.def"
     root = lib.definition(lib.content / grid_path)["_entity"]["Definition"]
     grid, _ = lib.resolve(grid_path, GRID_DEBUG_NAME + ".def", root)
@@ -111,7 +114,7 @@ def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
             if lib is not None:
                 rows, definition = lib.resolve(
                     bridge.catalog[p.kind]["source"],
-                    block_debug_name(p.kind) + ".def",
+                    block_debug_name(p.kind, bridge) + ".def",
                     key,
                 )
                 if not definition:
@@ -137,15 +140,19 @@ def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
         pos = [n * 0.25 for n in p.pivot]
         tr = {"Position": dict(zip("XYZ", pos)), "Orientation": dict(zip("XYZW", q))}
         if not i and lib is None:
+            if ":" in p.kind:
+                raise ValueError(
+                    "Use installed mod defaults with --sdk for a modded pivot"
+                )
             spec = templates[key]
             server = (
                 bridge.game
                 / "GameData/Vanilla/Content"
                 / bridge.catalog[p.kind]["source"]
             )
-            composite = read(server.with_name(block_debug_name(p.kind) + ".def"))[
-                "$Value"
-            ]
+            composite = read(
+                server.with_name(block_debug_name(p.kind, bridge) + ".def")
+            )["$Value"]
             if composite["Guid"] != key:
                 raise ValueError("Pivot composite mismatch")
             components = composite["Components"]
@@ -181,7 +188,7 @@ def create_grid(plan, bridge, schema, root, name, *, lib=None, grid_rows=None):
         entity = {
             "$ObjectId": i + 1,
             "Definition": key,
-            "DebugName": block_debug_name(p.kind),
+            "DebugName": block_debug_name(p.kind, bridge),
             "ObjectBuilders": instantiate(rows, values),
         }
         blocks.append(
@@ -340,6 +347,7 @@ def render_icon(actual, bridge, temp, out, sdk):
         catalog=bridge.catalog,
         sdk=sdk,
         views=[(35, 22)],
+        reader=bridge.cmd,
         width=600,
         resolution=256,
     )
@@ -519,6 +527,9 @@ def write_native(args, temp):
         )
         if identity(bridge.game, bridge.version) != bridge.key:
             raise ValueError("Installation changed during export")
+        from ._profile import save_manifest
+
+        save_manifest(bridge, actual, out)
         out.rename(args.output)
     return {
         "blocks": count,

@@ -2,6 +2,8 @@
 
 Use the installed CLI on Windows with PowerShell 7, a trusted SE2 installation, the matching .NET desktop SDK and a local catalogue. The bridge compiles a private helper in a temporary directory. It never starts SE2 or downloads definitions. Use only trusted inputs. Native deserialization runs with your account's permissions. Keep native copies, metadata and renders private.
 
+For installed Workshop or local blocks, first [build a mod profile](mods.md). Use schema 2, the matching catalogue and the accompanying mod manifest throughout creation, import, editing and review.
+
 ## Import and inspect
 
 Set `$game` to the installation root containing Game2, `$folder` to one blueprint directory and `$sdk` to the Mod SDK root. Set `GRIDFORGE_CATALOG` to the matching snapshot for the render and plan commands. Use new output paths.
