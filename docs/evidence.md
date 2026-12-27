@@ -6,7 +6,9 @@ On Windows with a local OpenGL 3.3 core context, the [viewer](render.md#explore-
 
 The Models sidebar displayed four thumbnails from a plan, two imported blueprints and a native folder. A direct click on the third card switched to the seven-grid assembly. Both the original and selected views were visually inspected. Tests also cover long lists, scrolling independently of zoom and recovery from an unavailable preview.
 
-The checkout and an isolated wheel each passed 232 tests with GPU and headless browser checks enabled. Synthetic tests cover shared uploads across finishes, glass depth picking, resize, camera transforms, model switching, failed reloads and staging cleanup. Window events were driven programmatically. Physical input, desktop scaling across monitors, other GPUs and independent visual review remain unverified. No game session was launched.
+A local folder scan found five plans and skipped inspection reports and render metadata. The first model and the right-hand Models panel were visually inspected. A headless Chromium navigation to a time-limited loopback link opened a responsive 198-block viewer window. Synthetic cases cover nested discovery, duplicate paths, private import payloads, native titles and rejected launch requests. Browser policies and link handling in other clients remain unverified.
+
+The checkout and an isolated wheel each passed 239 tests with GPU and headless browser checks enabled. Synthetic tests cover shared uploads across finishes, glass depth picking, resize, camera transforms, model switching, failed reloads and staging cleanup. Window events were driven programmatically. Physical input, desktop scaling across monitors, other GPUs and independent visual review remain unverified. No game session was launched.
 
 ## Installed mod profiles
 

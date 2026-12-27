@@ -246,7 +246,7 @@ def catalogue(home, game, python, seed=None, offline=False):
     return target
 
 
-def workspace(home, project, catalog, sdk):
+def workspace(home, project, catalog, sdk, game=None):
     name = (
         hashlib.sha256(os.path.normcase(str(project.resolve())).encode()).hexdigest()
         if project
@@ -254,6 +254,8 @@ def workspace(home, project, catalog, sdk):
     )
     work = home / "work" / name
     config = {"catalog": str(catalog), "sdk": str(sdk) if sdk else None}
+    if game:
+        config["game"] = str(game)
     write(work / "session.json", json.dumps(config).encode())
     write(
         work / "gridforge.cmd",
@@ -275,6 +277,8 @@ def run(session, args):
     os.environ.pop("GRIDFORGE_SDK", None)
     if config["sdk"]:
         os.environ["GRIDFORGE_SDK"] = config["sdk"]
+    if config.get("game") and "view" in args[:3]:
+        os.environ["GRIDFORGE_GAME"] = config["game"]
     os.chdir(session.parent)
     sys.argv = ["gridforge", *args]
     return main()
@@ -340,7 +344,7 @@ def prepare(home, args):
             }
         ).encode(),
     )
-    work = workspace(home, args.project, catalog, sdk)
+    work = workspace(home, args.project, catalog, sdk, game)
     if args.project:
         register(args.project)
     print(

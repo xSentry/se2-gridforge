@@ -233,6 +233,8 @@ class Standalone(unittest.TestCase):
         self.assertEqual(Path(session["sdk"]), sdk)
         self.assertEqual(Path(session["catalog"]), self.seed)
         self.assertTrue(Path(session["command"]).is_file())
+        config = Path(session["command"]).with_name("session.json")
+        self.assertEqual(json.loads(config.read_text())["game"], str(self.game))
 
     def test_update_only_refreshes_skill_without_game_or_project(self):
         output = io.StringIO()

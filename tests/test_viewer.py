@@ -172,7 +172,7 @@ class Viewer(unittest.TestCase):
             events.get_window_size.return_value
         ) = port.size
         events.get_window_content_scale.return_value = (1, 1)
-        events.get_cursor_pos.return_value = (64, 54 + 2 * models.pitch + 18)
+        events.get_cursor_pos.return_value = (764, 54 + 2 * models.pitch + 18)
         events.window_should_close.side_effect = [False] * 5 + [True]
 
         def press(code):
@@ -319,13 +319,21 @@ class Viewer(unittest.TestCase):
             view.models.previews[0] = viewer._thumbnail(ctx, view.scene)
             self.assertEqual(view.models.previews[0].size, (320, 170))
             height = view.camera.height
-            view.action(view.hit(45, 28))
+            self.assertNotEqual(view.hit(45, 28), "models")
+            view.action(view.hit(945, 28))
             self.assertTrue(view.models.open)
             self.assertAlmostEqual(
                 view.aspect, (990 - view.models.width) / view.area[1]
             )
-            view.draw(ctx.simple_framebuffer(view.size))
+            docked = ctx.simple_framebuffer(view.size)
+            view.draw(docked)
             self.assertEqual(ctx.error, "GL_NO_ERROR")
+            # Sample the mint outline at the left edge of the right-hand card.
+            x = view.area[0] + view.models.gap
+            y = view.size[1] - view.bar - 50
+            self.assertEqual(
+                docked.read(viewport=(x, y, 1, 1)), bytes.fromhex("70efce")
+            )
             view.action("models")
             self.assertAlmostEqual(view.camera.height, height)
             load.assert_called_once()

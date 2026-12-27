@@ -24,13 +24,17 @@ For a managed mod installation, use the Python environment above to run `python 
 Use `view` for interactive inspection on a desktop with OpenGL 3.3. The render extra includes GLFW. Refresh older environments with the install command above. With a matching catalogue and SDK configured, choose one of these commands.
 
 ```powershell
-gridforge view local/ship.json --detach
+gridforge view local/designs --detach
+gridforge view local/designs --link
+gridforge view local/ship.json
 gridforge view local/before.json local/after.json --finish clay
 gridforge view local/review/blueprint.json --align 0 7 --texture 1024
 gridforge view $folder --game $game
 ```
 
-The first command returns a short JSON result with the window process ID once the first model is drawn. Omit `--detach` to keep the console attached until you close the window. No agent interaction, HTML, image files or server are needed to change views.
+Use `--detach` to open the native window immediately. It returns a short JSON result with the window process ID once the first model is drawn. With neither launch flag, the console stays attached until you close the viewer. Both modes work without a server.
+
+**Open from chat.** Use `--link` when the user wants a clickable launch button. Link directly to the returned `url`. A visible browser tab opens the native viewer on the same PC and confirms the first frame. The link starts a local helper on 127.0.0.1 for eight hours. Each visit opens a new window for the fixed inputs. The helper accepts no file paths from the browser and serves no models. Keep the link private. It stops working when the helper exits or the PC restarts. Generate a fresh link then. File links to scripts can open a source editor.
 
 | Control | Action |
 | --- | --- |
@@ -43,13 +47,15 @@ The first command returns a short JSON result with the window process ID once th
 | F / Home | Fit at this angle / return to the initial three-quarter view |
 | Iso / Front / Side / Top | Fit at a preset angle |
 | R | Reload the current file at the same viewpoint. Use Fit if the model moved |
-| ☰ Models / M | Show or hide the model browser |
+| ☰ Models / M | Toggle the right sidebar with the top-right button or M |
 | Left / right arrow | Previous / next file |
 | Esc | Hide the browser, then close the window on the next press |
 
-**Browse designs.** Pass several paths together or drop files onto the window. Click a thumbnail to open that design. The check mark identifies the current model. Scroll over the sidebar or drag its scrollbar to browse longer lists. Scroll over the 3D view to zoom.
+**Browse designs.** Pass a trusted collection folder or drop it onto the window. GridForge searches subfolders for schema 1 and 2 plans, imported blueprints and native blueprint folders. A native folder passed directly still opens that blueprint. Use `--game` for native designs. The standalone wrapper remembers the matching game path. GridForge lists JSON designs first and skips unrelated reports, dot folders, linked subdirectories and the private native copies inside imports. If the first discovered design fails, it tries the next. The failed entry remains available for diagnosis.
 
-Opening the sidebar generates previews for visible cards in memory. The current model uses its loaded meshes. Other cards use a background Studio render or the saved icon of a native folder. An icon can predate an edit. A missing preview still allows selection. Reload refreshes the current design and its preview.
+Press **R** to rescan for additions and reload the current model. Reopen the folder to remove deleted entries from the list. You can also pass several paths together or drop files onto the window. Click a thumbnail to open that design. The check mark identifies the current model. Scroll over the sidebar or drag its scrollbar to browse longer lists. Scroll over the 3D view to zoom.
+
+Opening the sidebar generates previews for visible cards in memory. The current model uses its loaded meshes. Other cards use a background Studio render or the saved icon of a native folder. Browsing a native folder without an icon leaves its preview blank until you select it. An icon can predate an edit. A missing preview still allows selection. Reload refreshes the current design and its preview.
 
 A plan shows its roots together. Imported blueprints preserve native colours and subgrid transforms. To view a **trusted** native blueprint folder directly, supply `--game` or `GRIDFORGE_GAME`. This runs the [offline importer](blueprints.md#import-and-inspect) in temporary storage and requires the matching game and .NET SDK. Use an existing `blueprint.json` for faster reopening. Keep inputs private.
 

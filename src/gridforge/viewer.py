@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
+from ._library import collect
+
 
 def _detached(args):
     # Managed wrappers can supply a private package and a separate dependency
@@ -47,7 +49,28 @@ def _child():
         sys.stdout.close()
 
     try:
-        _open(SimpleNamespace(**json.loads(sys.stdin.readline())), notify)
+        args = SimpleNamespace(**json.loads(sys.stdin.readline()))
+        if args.link:
+            from ._viewer_link import serve
+
+            # Fail before returning a link if the folder or installation is absent.
+            paths, _ = collect([args.file, *args.more])
+            if not any(path.exists() for path in paths):
+                raise ValueError("No matching designs found")
+            if not (args.sdk or os.environ.get("GRIDFORGE_SDK")):
+                raise ValueError(
+                    "Supply --sdk or GRIDFORGE_SDK with the Mod SDK folder"
+                )
+            if all(path.is_dir() for path in paths) and not (
+                args.game or os.environ.get("GRIDFORGE_GAME")
+            ):
+                raise ValueError(
+                    "Supply --game or GRIDFORGE_GAME for native blueprint folders"
+                )
+            args.link = False
+            serve(lambda: _detached(args), notify)
+        else:
+            _open(args, notify)
     except Exception as error:
         if not sys.stdout.closed:
             notify({"error": str(error)})
@@ -55,7 +78,7 @@ def _child():
 
 
 def view(args):
-    if args.detach:
+    if args.detach or args.link:
         return _detached(args)
     return _open(args)
 
@@ -72,6 +95,7 @@ def _open(args, ready=None):
             "Install the render extra with python -m pip install -e '.[render]'"
         ) from error
 
+    paths, folders = collect([args.file, *args.more])
     if not glfw.init():
         raise ValueError(
             "Cannot initialize GLFW. Use a graphical session with OpenGL 3.3."
@@ -90,8 +114,9 @@ def _open(args, ready=None):
         glfw.swap_interval(1)
         ctx = moderngl.create_context()
         ctx.gc_mode = "auto"
-        paths = [Path(p) for p in (args.file, *args.more)]
         port = Viewport(ctx, args.finish, paths)
+        port.models.folders = folders
+        port.models.open = bool(folders)
         with ThreadPoolExecutor(max_workers=1) as worker:
             return _run(glfw, window, port, args, ready, worker)
     except (
@@ -192,7 +217,10 @@ def _preview(args, path):
     import moderngl
     from PIL import Image, ImageOps
 
-    if path.is_dir() and (path / "icon.png").is_file():
+    if path.is_dir():
+        # Browsing a folder must not invoke the native importer for each icon.
+        if not (path / "icon.png").is_file():
+            return None
         with Image.open(path / "icon.png") as icon:
             return ImageOps.pad(icon.convert("RGB"), (320, 170), color="#0f141c")
     ctx = moderngl.create_standalone_context()
@@ -238,12 +266,25 @@ def _run(glfw, window, port, args, ready, worker):
         w, h = glfw.get_window_size(window)
         return x * port.size[0] / max(1, w), y * port.size[1] / max(1, h)
 
+    def add(items):
+        known = set(paths)
+        paths.extend(path for path in items if path not in known)
+        port.resize(*port.size, glfw.get_window_content_scale(window)[0])
+
     def act(action):
         nonlocal pending, dirty
         if isinstance(action, int):
             if action != port.index:
                 pending = action
         elif action == "reload":
+            if models.folders:
+                try:
+                    items, _ = collect(models.folders)
+                except ValueError:
+                    # Still reload the active file if the source tree is now empty.
+                    pass
+                else:
+                    add(items)
             pending = port.index
         elif action in ("previous", "next"):
             if len(paths) == 1:
@@ -274,7 +315,8 @@ def _run(glfw, window, port, args, ready, worker):
             return
         if not port.bar <= y < port.size[1] - port.foot:
             return
-        if x < models.width:
+        if models.open and x >= port.area[0]:
+            x -= port.area[0]
             if x >= models.width - models.gap and models.limit:
                 top, height = models.thumb()
                 scrollbar = y - port.bar - top
@@ -295,9 +337,7 @@ def _run(glfw, window, port, args, ready, worker):
             and now - click[0] < 0.35
             and abs(x - click[1]) + abs(y - click[2]) < 6
         ):
-            point = focus(
-                port.frame.resolved, port.matrix, x - models.width, y - port.bar
-            )
+            point = focus(port.frame.resolved, port.matrix, x, y - port.bar)
             if point is not None:
                 port.camera.target = point
                 dirty = True
@@ -328,7 +368,7 @@ def _run(glfw, window, port, args, ready, worker):
             dirty = True
 
         elif models.open:
-            hover = models.hit(x, y - port.bar)
+            hover = models.hit(x - port.area[0], y - port.bar)
             if hover != models.hover:
                 models.hover = hover
                 models.texture = None
@@ -339,12 +379,12 @@ def _run(glfw, window, port, args, ready, worker):
         x, y = cursor()
         width, height = port.area
         if port.bar <= y < height + port.bar:
-            if x < models.width:
+            if models.open and x >= width:
                 models.scroll(-steps * models.pitch / 3)
             else:
                 port.camera.zoom(
                     steps,
-                    x - models.width - width / 2,
+                    x - width / 2,
                     y - port.bar - height / 2,
                     height,
                 )
@@ -352,11 +392,23 @@ def _run(glfw, window, port, args, ready, worker):
 
     def drop(_, files):
         nonlocal pending, dirty
-        if files:
+        if not files:
+            return
+        try:
+            items, folders = collect(files)
+        except (ValueError, OSError) as exc:
+            port.status = str(exc)
+            port.update_controls()
+        else:
+            models.folders.extend(
+                folder for folder in folders if folder not in models.folders
+            )
+            models.open = models.open or bool(folders)
             pending = len(paths)
-            paths.extend(Path(p) for p in files)
-            port.resize(*port.size, glfw.get_window_content_scale(window)[0])
-            dirty = True
+            add(items)
+            if pending == len(paths):
+                pending = paths.index(items[0])
+        dirty = True
 
     def refresh(*_):
         nonlocal dirty
@@ -398,7 +450,7 @@ def _run(glfw, window, port, args, ready, worker):
                         _, scene, new_report = previous
                     else:
                         previous = None
-                        if models.open:
+                        if models.open and report is not None:
                             models.loading = pending
                             models.reveal(pending)
                             port.draw(port.ctx.screen)
@@ -414,9 +466,12 @@ def _run(glfw, window, port, args, ready, worker):
                     IndexError,
                     AttributeError,
                 ) as error:
-                    if report is None:
-                        raise
                     models.failed.add(pending)
+                    if report is None:
+                        if models.folders and pending + 1 < len(paths):
+                            pending += 1
+                            continue
+                        raise
                     models.texture = None
                     port.status = f"Still showing {paths[port.index].name}. Could not load {path.name}  |  {error}"
                 else:
@@ -427,6 +482,7 @@ def _run(glfw, window, port, args, ready, worker):
                     if report is None or pending != port.index:
                         port.camera.fit(scene.points, port.aspect)
                     models.failed.discard(pending)
+                    models.titles.pop(pending, None)
                     if pending == port.index or not models.previews.get(pending):
                         models.previews.pop(pending, None)
                     models.reveal(pending)

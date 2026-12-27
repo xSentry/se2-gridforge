@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- The 3D viewer now has a collapsible **Models** sidebar with previews and direct selection.
+- `gridforge view` discovers plans and blueprints recursively in a folder. Drop another folder into the window or reload to find new models. The optional `--link` flag provides a local chat link to launch the viewer.
+
+- The 3D viewer now has a collapsible **Models** sidebar on the right with previews and direct selection.
 
 - Added [`gridforge view`](docs/render.md#explore-in-3d) for interactive Studio, Clay and Silhouette inspection of plans and blueprints. Use `--detach` to leave the window open after the first frame.
 

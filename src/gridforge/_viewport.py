@@ -8,6 +8,7 @@ import moderngl as gl
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from ._library import title
 from ._shading import QUAD
 from .render import _axes, _Frame
 
@@ -132,14 +133,6 @@ def toolbar(width, scale, finish, perspective, menu, total, status):
         buttons.append((box, action))
         x = end + 4 * scale
 
-    button(f"      Models   {total}", "models", menu)
-    for y in (22, 27, 32):
-        d.line(
-            (27 * scale, y * scale, 41 * scale, y * scale),
-            fill="#092529" if menu else ink,
-            width=round(2 * scale),
-        )
-    x += 16 * scale
     if width >= 1080 * scale:
         # Three faces of the GridForge mark.
         for points, color in [
@@ -166,7 +159,17 @@ def toolbar(width, scale, finish, perspective, menu, total, status):
     button("Perspective" if perspective else "Ortho", "projection", perspective)
     button("Fit", "fit")
     button("Reload", "reload")
-    hint = "Drag  Orbit       Right drag  Pan       Wheel  Zoom       Double-click  Focus       F  Fit       P  Projection       R  Reload       Drop files to add models"
+    label = f"      Models   {total}"
+    left = width - d.textlength(label, font) - 40 * scale
+    x = left
+    button(label, "models", menu)
+    for y in (22, 27, 32):
+        d.line(
+            (left + 11 * scale, y * scale, left + 25 * scale, y * scale),
+            fill="#092529" if menu else ink,
+            width=round(2 * scale),
+        )
+    hint = "Drag  Orbit       Right drag  Pan       Wheel  Zoom       Double-click  Focus       F  Fit       P  Projection       R  Reload       Drop files or folders"
     d.line((0, bar, width, bar), fill="#24384b")
     d.text(
         (16 * scale, bar + foot / 2),
@@ -183,6 +186,8 @@ class Models:
 
     def __init__(self, paths):
         self.paths = paths
+        self.folders = []
+        self.titles = {}
         self.open = False
         self.offset = 0
         self.hover = None
@@ -241,7 +246,7 @@ class Models:
         d = ImageDraw.Draw(image)
         font = _font(round(15 * scale), True)
         small = _font(round(12 * scale))
-        d.line((self.width - 1, 0, self.width - 1, self.height), fill="#24384b")
+        d.line((0, 0, 0, self.height), fill="#24384b")
         for index in self.visible():
             path = self.paths[index]
             y = index * self.pitch + gap - self.offset
@@ -282,10 +287,9 @@ class Models:
                 radius=round(7 * scale),
                 fill="#153538" if index == selected else "#182738",
             )
-            name = (
-                path.parent.name if path.name.lower() == "blueprint.json" else path.stem
-            )
-            name = name or path.name
+            if index not in self.titles:
+                self.titles[index] = title(path)
+            name = self.titles[index]
             while len(name) > 1 and d.textlength(name, font) > right - 3 * gap - round(
                 22 * scale
             ):
@@ -336,7 +340,7 @@ class Models:
             )
         return image
 
-    def draw(self, ctx, blit, foot, selected):
+    def draw(self, ctx, blit, left, foot, selected):
         if self.texture is None:
             image = self.image(selected)
             self.texture = ctx.texture(
@@ -344,7 +348,7 @@ class Models:
                 3,
                 image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes(),
             )
-        ctx.viewport = (0, foot, self.width, self.height)
+        ctx.viewport = (left, foot, self.width, self.height)
         self.texture.use(0)
         blit.render(vertices=3)
 
@@ -443,8 +447,8 @@ class Viewport:
             self.ctx.viewport = (0, y, width, self.bar + self.foot)
             self.blit.render(vertices=3)
         if self.models.open:
-            self.models.draw(self.ctx, self.blit, self.foot, self.index)
-        self.ctx.viewport = (self.models.width, self.foot, *self.area)
+            self.models.draw(self.ctx, self.blit, self.area[0], self.foot, self.index)
+        self.ctx.viewport = (0, self.foot, *self.area)
         result.color_attachments[0].use(0)
         self.blit.render(vertices=3)
         self.ctx.viewport = (0, 0, width, height)

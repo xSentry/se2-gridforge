@@ -18,6 +18,7 @@
 | `systems.py` and `operations.py` | Local SDK and timed profiles → equipment, reserves and cardinal visibility | Resolve inherited ratings, debit stock and identify obstructions |
 | `mobility.py` | Selected root, SDK ratings and operating assumptions → acceleration, braking and power report | Check propulsion, swept travel and counterexamples without modifying the plan |
 | `_sdk.py`, `render.py` and `_shading.py` | Private SDK, catalogue and plans → local PNGs | Resolve visual assets, instance posed geometry and shade offscreen without changing occupancy |
+| `_library.py`, `_viewer_link.py` | Design folders and optional launch URL → viewer inputs | Identify plans and native folders, skip private import copies and launch fixed inputs from a time-limited loopback link |
 | `viewer.py`, `_viewport.py` | Plans, imported JSON or trusted blueprint folders → local GLFW window | Share SDK uploads and shading with PNGs, retain the previous scene, redraw on input and resize only the frame targets |
 | `export.py` | Plans → partial class and packaged runtime | Validate roots, emit in caller order and set the namespace |
 | `runtime/Forge.cs` inside the package | Session, world transform and block calls → native entity | Resolve server prefabs, paint, set progress and build one root |

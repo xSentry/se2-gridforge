@@ -24,7 +24,9 @@ For installation into a project or changes to an SE2 mod repository, **add** `--
 
 ## Open an existing design
 
-For interactive inspection run `& $session.command view <plan.json-or-blueprint.json> --detach`. For a trusted native folder add `--game $session.game`. Pass multiple paths to browse them in the Models sidebar. Tell the user they can drag, scroll, switch finishes with 1–3 and reload with R. Skip custom galleries and design passes for viewing-only requests.
+When asked to show or open designs, run `& $session.command view <design-folder> --detach` with the matching catalogue and SDK. Pass one trusted folder to discover plans, imports and native blueprints recursively. For just one design, pass the file or native folder. Use `--game <root>` for native data if the session has no game path. Confirm the returned model count and mention Models and R to rescan.
+
+For a clickable chat button run `& $session.command view <design-folder> --link` and use the exact returned `url` as the Markdown target. Mention the eight-hour lifetime on this PC. Never label a script, shortcut or source file as a viewer launch link. If link creation fails, use direct launch and report the result. Skip custom galleries and design passes for viewing-only requests.
 
 ## Discover subscribed mods for blueprints
 

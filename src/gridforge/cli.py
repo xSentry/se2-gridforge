@@ -541,11 +541,13 @@ def main():
     viewer = commands.add_parser(
         "view",
         parents=[shared],
-        help="open an interactive 3D window for plans or imported blueprints",
+        help="open an interactive 3D window for a design or folder of designs",
     )
     viewer.add_argument("--texture", type=int, default=512, choices=texture_sizes)
     viewer.add_argument(
-        "file", type=Path, help="plan, imported JSON or trusted native blueprint folder"
+        "file",
+        type=Path,
+        help="plan, imported JSON, trusted blueprint or folder to search recursively",
     )
     viewer.add_argument(
         "--game",
@@ -553,9 +555,15 @@ def main():
         help="matching SE2 root for native folders (or GRIDFORGE_GAME)",
     )
     viewer.add_argument(
-        "more", nargs="*", type=Path, help="additional designs to cycle through"
+        "more", nargs="*", type=Path, help="additional designs or folders"
     )
-    viewer.add_argument(
+    launch = viewer.add_mutually_exclusive_group()
+    launch.add_argument(
+        "--link",
+        action="store_true",
+        help="return a local launch URL for these inputs, valid for eight hours",
+    )
+    launch.add_argument(
         "--detach",
         action="store_true",
         help="return after the first frame, leaving the viewer open",

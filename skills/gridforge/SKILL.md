@@ -19,7 +19,9 @@ For existing SE2 blueprints use `gridforge blueprint list`, `blueprint catalog -
 
 ## Show a design to the user
 
-For interactive review run `gridforge view <plan.json-or-blueprint.json> --detach` with the matching catalogue and SDK. Pass revisions together and point the user to the Models menu for thumbnail browsing. A trusted native folder also accepts `--game <root>`. Report the opened model and mention drag, wheel, 1–3 for finishes and R to reload. Skip custom HTML galleries. A viewing-only request needs no design passes. Keep `inspect` and matched `render` views for validation or visual critique.
+When asked to show or open designs, run `gridforge view <design-folder> --detach` with the matching catalogue and SDK. Pass one trusted folder to discover plans, imports and native blueprints recursively. For just one design, pass the file or native folder. Use `--game <root>` for native data if the session has no game path. Confirm the returned model count and mention Models and R to rescan.
+
+For a clickable chat button run `gridforge view <design-folder> --link` and use the exact returned `url` as the Markdown target. Mention the eight-hour lifetime on this PC. Never label a script, shortcut or source file as a viewer launch link. If link creation fails, use direct launch and report the result. Skip custom galleries and design passes for viewing-only requests. Keep `inspect` and matched `render` views for validation or visual critique.
 
 ## Start with the player's route
 

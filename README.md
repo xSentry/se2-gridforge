@@ -37,13 +37,13 @@ GridForge can deliver C# builders for your simulation scripts. The mod controls 
 
 Ask your agent to **open the design in GridForge**. Drag to orbit, right-drag to pan and scroll to zoom. Double-click a surface to centre it. Switch between textured Studio, Clay and Silhouette with **1**, **2** and **3**. Press **R** after an edit to reload at the same angle.
 
-With the [renderer set up](docs/render.md#set-up-once), one command opens a local window. Open **☰ Models** to browse thumbnails and pick a design. Drop more files onto the window to add them.
+With the [renderer set up](docs/render.md#set-up-once), open a whole folder in one window. GridForge searches subfolders and opens **☰ Models** on the right with thumbnails. Drop more folders onto the window or press **R** to pick up new designs.
 
 ```powershell
-gridforge view local/ship.json --detach
+gridforge view local/designs --detach
 ```
 
-The [3D viewer](docs/render.md#explore-in-3d) also opens imported blueprint JSON and trusted native blueprint folders. It uses the installed Mod SDK and writes no gallery or image files.
+The [3D viewer](docs/render.md#explore-in-3d) also opens individual plans, imported blueprint JSON and trusted native blueprint folders. It uses the installed Mod SDK and writes no gallery or image files. For a clickable chat link on this PC, use `--link` in place of `--detach`.
 
 ## Workshop blocks
 
