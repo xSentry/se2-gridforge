@@ -214,6 +214,26 @@ class Standalone(unittest.TestCase):
                 self.home, SimpleNamespace(update_status=status, update_only=True)
             )
 
+    def test_design_session_returns_installation_for_mod_profiles(self):
+        output = io.StringIO()
+        sdk = self.home / "Mod SDK"
+        args = SimpleNamespace(offline=True, project=None, catalog=None)
+        with (
+            patch.object(tool, "environment", return_value=self.home / "python"),
+            patch.object(tool, "git", return_value="abc"),
+            patch.object(Path, "home", return_value=self.home),
+            patch.object(tool, "steam_root", return_value=self.home),
+            patch.object(tool, "discover", return_value=(self.game, sdk)),
+            patch.object(tool, "catalogue", return_value=self.seed),
+            redirect_stdout(output),
+        ):
+            tool.prepare(self.home, args)
+        session = json.loads(output.getvalue())
+        self.assertEqual(Path(session["game"]), self.game)
+        self.assertEqual(Path(session["sdk"]), sdk)
+        self.assertEqual(Path(session["catalog"]), self.seed)
+        self.assertTrue(Path(session["command"]).is_file())
+
     def test_update_only_refreshes_skill_without_game_or_project(self):
         output = io.StringIO()
         with (

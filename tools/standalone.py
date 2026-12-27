@@ -348,6 +348,7 @@ def prepare(home, args):
             {
                 "workspace": str(work),
                 "command": str(work / "gridforge.cmd"),
+                "game": str(game),
                 "python": str(python),
                 "catalog": str(catalog),
                 "sdk": str(sdk) if sdk else None,
