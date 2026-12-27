@@ -37,8 +37,10 @@ public static partial class PasteProbe
             var loaded = await bp.TryLoadGridAsync(client.Lifetime);
             if (loaded == null) throw new InvalidOperationException("Grid load failed");
             var bundle = loaded.Bundle;
-            var problem = BlueprintHelpers.ValidateBundle(bundle, false, false);
-            if (!string.IsNullOrEmpty(problem)) throw new InvalidOperationException(problem);
+            // TryLoadGridAsync already validates the bundle, including overlaps.
+            // A standalone blueprint has a grid root above the block children.
+            if (bundle.Roots != 1 || bundle.Builders.Count != 1 || loaded.GridRoot == null)
+                throw new InvalidOperationException("Expected one standalone grid");
             Log($"loaded {Run} {bp.Meta.BlockCount}");
             pose.Position += WorldTransform.TransformDirection(Vector3.Forward, pose) * 20;
             var args = new BlockPlacerNetworkStories.NewGridArgs { Transform = pose, Static = true };
