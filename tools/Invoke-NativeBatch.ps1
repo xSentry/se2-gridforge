@@ -1,7 +1,7 @@
 #Requires -Version 7.3
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$GameDir, [string]$IntegrationScripts, [string]$ConsumerRevision, [ref]$Evidence,
-      [string]$CatalogOutput, [string[]]$ModProject=@())
+      [string]$CatalogOutput, [string[]]$ModProject=@(), [string]$PasteBlueprint, [string]$PasteCatalog)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -17,6 +17,14 @@ $version = (Get-Item "$bin/Game2.Simulation.dll").VersionInfo.FileVersion
 $vanilla = Get-Content "$game/GameData/Vanilla/Vanilla.vrgproj" -Raw | ConvertFrom-Json
 $projects = @()
 $modSources = @()
+if ($PasteCatalog -and !$PasteBlueprint) { throw 'PasteCatalog requires PasteBlueprint' }
+if ($PasteBlueprint) {
+    if ($CatalogOutput -or $IntegrationScripts) { throw 'Select only one native mode' }
+    $PasteBlueprint = (Resolve-Path -LiteralPath $PasteBlueprint).Path
+    if ($PasteCatalog) { $PasteCatalog = (Resolve-Path -LiteralPath $PasteCatalog).Path }
+    $library = Get-Item -LiteralPath "$se/AppData/Blueprints"
+    if ($library.LinkType -or !$library.PSIsContainer) { throw 'Expected local blueprint library' }
+}
 $dependencies = @($vanilla.'$Value'.ProjectID)
 if ($ModProject.Count -and ($CatalogOutput -or $IntegrationScripts)) {
     throw 'Mod extraction requires a separate private log'
@@ -31,7 +39,7 @@ foreach ($item in $ModProject) {
     foreach ($required in $mod.ProjectDependencies) {
         if ($required.Guid -notin $dependencies.Guid) { throw 'List all project dependencies first' }
     }
-    $modSources += [pscustomobject]@{ Folder=$file.DirectoryName; Id=([guid]$mod.ProjectID.Guid).ToString() }
+    $modSources += [pscustomobject]@{ Project=$file.FullName; Folder=$file.DirectoryName; Id=([guid]$mod.ProjectID.Guid).ToString() }
     $dependencies += $mod.ProjectID
 }
 if ($IntegrationScripts) {
@@ -48,7 +56,12 @@ if ($version -ne '4.1.1.97') { throw 'Review build compatibility first' }
 . "$PSScriptRoot/NativeGuard.ps1"
 function Assert-Idle([switch]$CheckWorlds) {
     $prior=@()
-    if ($CheckWorlds) { $prior=@(Get-ChildItem -LiteralPath $saves -Directory -Filter 'GF-*' -Name) }
+    if ($CheckWorlds) {
+        $prior=@(Get-ChildItem -LiteralPath $saves -Directory -Filter 'GF-*' -Name)
+        if (Test-Path -LiteralPath "$se/AppData/Blueprints") {
+            $prior+=@(Get-ChildItem -LiteralPath "$se/AppData/Blueprints" -Directory -Filter 'GF-Paste-*' -Name)
+        }
+    }
     Assert-ProbeStart ([bool](Get-Process SpaceEngineers2 -ErrorAction Ignore)) (
         [bool](Get-Process steam -ErrorAction Ignore)) $prior
 }
@@ -88,8 +101,13 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
     $world = Join-Path $saves $id
     $log = $null
     $process = $null
+    $fixture = $null
     $finished = $false
     $scripts = Join-Path (Split-Path $Project) Scripts/Simulation
+    if ($Phase -eq 'Paste') {
+        (Get-Content "$PSScriptRoot/probes/PasteProbe.cs" -Raw).Replace('LAB_TOKEN',$id) |
+            Set-Content -LiteralPath "$scripts/PasteProbe.cs"
+    }
     if ($Phase -in 'Threshold','Reload') {
         (Get-Content "$PSScriptRoot/probes/ThresholdProbe.cs" -Raw).Replace('LAB_TOKEN',$id) |
             Set-Content -LiteralPath "$scripts/ThresholdProbe.cs"
@@ -106,6 +124,15 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
     try {
         Get-ChildItem -LiteralPath $Source -Force | Where-Object Name -ne 'modlist.vrb' |
             Copy-Item -Destination $world -Recurse
+        if ($Phase -eq 'Paste') {
+            $fixture = New-Item -ItemType Directory -Path (Join-Path $library.FullName $id)
+            foreach ($name in '.container-info','grid.json.vrb','snapshot.vrb','icon.png') {
+                $part = "$stage/review/native/$name"
+                if (Test-Path -LiteralPath $part) {
+                    [IO.File]::Copy($part, (Join-Path $fixture.FullName $name), $false)
+                }
+            }
+        }
         $projectPaths = ($projects + @($Project)) -join '";"'
         $options = @('-startupTag:HUB','-loadScripts',('-projectPaths:"'+$projectPaths+'"'),
             ('-globalProjectDirs:"'+$game+'\GameData";"'+$game+'\VRage\GameData"'),
@@ -169,6 +196,12 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
             Assert-ProbeOwnership $target $saves $id (Get-Content -LiteralPath $marker -Raw)
             Remove-Item -LiteralPath $target.FullName -Recurse -Force
             if (Test-Path -LiteralPath $world) { throw "Cleanup failed for $id" }
+            if ($fixture) {
+                $folder = Get-Item -LiteralPath $fixture.FullName -Force
+                Assert-ProbeOwnership $folder $library.FullName $id (Get-Content -LiteralPath $marker -Raw)
+                Remove-Item -LiteralPath $folder.FullName -Recurse -Force
+                if (Test-Path -LiteralPath $fixture.FullName) { throw "Blueprint cleanup failed for $id" }
+            }
             Write-Host "Cleaned $id"
         }
     }
@@ -188,7 +221,7 @@ try {
     $env:PYTHONPATH = "$root/src"
     python -m unittest discover -s "$root/tests"
     foreach ($case in 'build','catalog','threshold','spawn','reload') {
-        if ($case -in 'threshold','spawn','reload' -and ($CatalogOutput -or $modSources.Count -or !$previous)) { continue }
+        if ($case -in 'threshold','spawn','reload' -and ($CatalogOutput -or $PasteBlueprint -or $modSources.Count -or !$previous)) { continue }
         python "$PSScriptRoot/check_native.py" $game --case $case
     }
     $empty = "$game/GameData/Vanilla/Worlds/EmptyWorld"
@@ -215,6 +248,12 @@ try {
         }
         return
     }
+    if ($PasteBlueprint) {
+        $inputs = @($modSources | ForEach-Object { $_.Project })
+        if ($PasteCatalog) { $inputs += @('--catalog',$PasteCatalog) }
+        python "$PSScriptRoot/check_paste.py" prepare $stage $game $PasteBlueprint @inputs
+        $revision | Set-Content -LiteralPath "$stage/Paste.revision"
+    }
     # Resolve each explicitly selected project locally. Workshop references can
     # trigger Steam lookup before UGC initialization during HUB startup.
     $dependencies = @($vanilla.'$Value'.ProjectID)
@@ -227,6 +266,12 @@ try {
             $destination = Join-Path $stage "$name/Content"
             $copies += $destination
             Copy-ProbeContent $source.Folder $destination
+        }
+        if ($PasteBlueprint) {
+            $project = New-ProbeProject GridForgePaste
+            Invoke-Probe Paste $project "paste sampled GF-Paste-$token" $empty
+            Write-Host "Inspect both player views in $stage before running tools/check_paste.py verify."
+            return
         }
         $catalog = New-ProbeProject GridForgeCatalog
         Copy-Item "$PSScriptRoot/probes/Catalog.cs" GridForgeCatalog/Scripts/Simulation

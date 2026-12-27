@@ -64,6 +64,12 @@ class NativeGuards(unittest.TestCase):
             Reject {Assert-ProbeRunning $false $true $id} "Early exit"
             Reject {Assert-ProbeOwnership $target lab $id stale} "Ownership"
             Reject {Assert-ProbeOwnership $target other $id $id} "Ownership"
+            $paste="GF-Paste-"+("b"*32)
+            Reject {Assert-ProbeStart $false $true @($paste)} "Prior"
+            $target.Name=$paste
+            Assert-ProbeOwnership $target lab $paste $paste
+            Reject {Assert-ProbeOwnership $target lab $paste $id} "Ownership"
+            $target.Name=$id
             $target.LinkType="Junction"
             Reject {Assert-ProbeOwnership $target lab $id $id} "Ownership"
         """,
