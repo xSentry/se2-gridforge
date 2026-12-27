@@ -1,11 +1,7 @@
 ---
 name: gridforge
-description: Use GridForge for Space Engineers 2 and SE2 requests involving ship design, rovers, stations, buildings, blueprints, NPC schedules, patrols, encounter layouts, block placement, cutaways or offline renders. Compare shapes, render local SDK meshes, inspect images and diagnostics, revise plans and export simulation C#.
+description: Use GridForge for Space Engineers 2 and SE2 requests involving ship design, rovers, stations, buildings, blueprints with vanilla or subscribed Workshop blocks, NPC schedules, patrols, encounter layouts, block placement, cutaways or offline renders. Compare shapes, render local SDK meshes, inspect images and diagnostics, revise plans and export simulation C#.
 ---
-
-## Modded blocks
-
-For installed Workshop or local block requests, follow `docs/mods.md`. Discover the requested projects, build a matching profile and use schema 2. Keep the mod manifest with deliveries, review compatibility after changes and distinguish offline readback from a verified native paste. For requested live structural verification follow the blueprint paste procedure in `docs/native.md`. Mod-specific behavior is outside the paste check. Keep vanilla designs on their original catalogue.
 
 ## Find the project tools
 
@@ -17,7 +13,7 @@ For a new native ship or station, validate each completed grid and run `gridforg
 
 For mechanical travel, run `gridforge blueprint motion <blueprint.json> --game <root> --sdk <sdk> --scenario <file> --output <new>` on a binary import. Follow docs/blueprints.md. Check coverage, synchronization, speed, collisions and unresolved intervals. Prefer `collision: "sdk"` and `profile: "smooth"` for loaded studies. Inspect collision sources, load estimates, free modes, power and deflected contacts. Try a corrective scenario when a conflict appears and retain both results. Report support, friction and mass assumptions separately from live verification.
 
-For a refit, import with `--equipment`. Keep the original binary import intact. Use `gridforge blueprint edit <blueprint.json> --patch <file> --game <root> --sdk <sdk> --output <new>` with original zero-based grid and block addresses. Read the editing section of docs/blueprints.md. Check the original links and group memberships before transferring blocks. Reimport with equipment and review the new links and renders. An empty patch (`{}`) repairs missing native `DebugName` fields on known grids and blocks. Check `repaired_debug_names`. Name-only repairs retain the icon. Other grid edits regenerate it unless you specify `--no-thumbnail`.
+For a refit, import with `--equipment`. Keep the original binary import intact. Use `gridforge blueprint edit <blueprint.json> --patch <file> --game <root> --sdk <sdk> --output <new>` with original zero-based grid and block addresses. Read the editing section of docs/blueprints.md. Check the original links and group memberships before transferring blocks. Reimport with equipment and review the new links and renders. An empty patch (`{}`) repairs missing native `DebugName` fields on known grids and blocks and restores missing blueprint titles from legacy metadata. Check `repaired_debug_names`. Name-only repairs retain the icon. Other grid edits regenerate it unless you specify `--no-thumbnail`.
 
 For existing SE2 blueprints use `gridforge blueprint list`, `blueprint catalog --game <root>` and `blueprint import <folder> --game <root> --output <new>`. Render the resulting blueprint.json directly for native colours and transforms. Compare the saved icon, read the report and inspect unknown pivots. Keep the native directory private and intact. For offline-only requests use the installed CLI directly and avoid setup that may start SE2. See docs/blueprints.md for preview restrictions, approximate plan conversion and experimental export. Never install a staged output automatically or claim in-game verification from a file round trip.
 
@@ -26,6 +22,36 @@ For existing SE2 blueprints use `gridforge blueprint list`, `blueprint catalog -
 Identify approach direction, gate, work position, maintenance side and exit. Reserve a turning area and wheel sweep. Separate moving roots from foundations. Describe what should fail after losing the battery, closing a door or removing a support. Work in a new local project file and preserve the original.
 
 Run `gridforge poses` and `gridforge schema`. Use `gridforge query <substring> --face Up` for exact keys, including trailing spaces. Compare versions with `gridforge diff old.json new.json`. Check the active environment and tool version if commands are missing.
+
+## Use subscribed blocks in blueprints
+
+When a user names a Workshop mod, asks for subscribed blocks, supplies a modded plan or targets a modded world, resolve the block set **before** choosing geometry. Read `docs/mods.md` for the worked example. Keep vanilla-only designs on schema 1. Adding Workshop blocks to a standalone blueprint does not require registering a project.
+
+1. Run `gridforge mods list`, `gridforge mods search <term>` and `gridforge mods inspect <workshop-id>` as needed. Search by mod or block name. Match the user's names or links to exact item IDs, check candidate counts, errors and unresolved references. Local files can be stale or missing. They do not prove an active subscription or world activation. Use an existing manifest or the requested world's mod list when available. Resolve ambiguity with the user if the available evidence cannot distinguish projects. Never silently substitute vanilla blocks or enable every installed mod.
+2. Build from the matching vanilla catalogue. Use the actual game and SDK roots. In PowerShell, the following example selects Airlock Connectors and Hose Conveyer. Replace the aliases and IDs for the request.
+
+```powershell
+$env:GRIDFORGE_GAME = $game
+$modSet = gridforge mods build --game $game --mod airlocks=3860400405 --mod hoses=3860932818 | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or !$modSet.catalog) { throw 'Mod profile failed' }
+gridforge --catalog $modSet.catalog query airlocks:
+gridforge --catalog $modSet.catalog query hoses:
+```
+
+For a named save use `--world <folder-containing-modlist.vrb>` in place of the `--mod` arguments. For unpublished dependencies include `--local <project>`. Resolve missing dependencies, conflicting overrides and stale profiles before authoring. Inspect `$modSet.geometry` and use matching native measurements when required by `docs/mods.md`.
+
+3. Set `"schema": 2` and copy `$modSet.mods` into the plan's top-level `mods` map, preserving aliases, string IDs and hashes. Use exact qualified keys from `$modSet.blocks` such as `airlocks:Standard` and `hoses:Hose150`. Vanilla keys stay unqualified. In Python pass the same profile catalogue to every `Plan(..., catalog=...)` and use `gridforge.project.document` to emit the requirements. Keep the matching profile selected for checks, renders, creation, import and edits. The global `--catalog` option precedes each command.
+4. Use fresh paths under the private design folder. Substitute the current plan and output names below. Stop on command failure and resolve the reported issue before continuing.
+
+```powershell
+gridforge --catalog $modSet.catalog mods check dock.json
+gridforge --catalog $modSet.catalog validate dock.json --mounts --sdk $sdk
+gridforge --catalog $modSet.catalog blueprint create dock.json --game $game --sdk $sdk --output dock
+gridforge --catalog $modSet.catalog blueprint import dock --game $game --equipment --output review
+gridforge mods check dock/gridforge-mods.json
+```
+
+5. Compare the reimport with the plan by grid, block key, minimum cell and pose. Investigate unknowns, count differences and conversion issues. Inspect renders and terminal groups. Deliver `gridforge-mods.json` beside the native files and tell the player which mods and dependencies to activate in SE2. Keep extracted content, local bindings and caches private. After a mod update check the old manifest against the installation, rebuild and revalidate. Distinguish offline readback from a live paste. For requested live structural verification follow the guarded procedure in `docs/native.md` from the checkout. Custom behavior such as hose transfer or docking logic is outside that test.
 
 ## Route the equipment before closing the hull
 

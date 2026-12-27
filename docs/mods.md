@@ -20,8 +20,9 @@ Use `--local <project-directory-or-vrgproj>` to add a compiled development proje
 For example, with Airlock Connectors and Hose Conveyer installed, run the following in PowerShell.
 
 ```powershell
-$profile = gridforge mods build --game $game --mod airlocks=3860400405 --mod hoses=3860932818 | ConvertFrom-Json
-gridforge --catalog $profile.catalog query airlocks:
+$modSet = gridforge mods build --game $game --mod airlocks=3860400405 --mod hoses=3860932818 | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or !$modSet.catalog) { throw 'Mod profile failed' }
+gridforge --catalog $modSet.catalog query airlocks:
 ```
 
 The two aliases belong to this design. A bare item number uses `mod_<id>`. A local project can use `--mod "lab=$project"`. Dependencies resolve by project GUID before the requesting mod. Supply unpublished dependencies with `--local`. Duplicate identities, names within a mod, conflicting overrides and cycles are errors. To use a saved mod list, supply `--world <folder-containing-modlist.vrb>` instead of individual selections. This reads the list only. The world profile uses project GUID aliases and locally installed versions.

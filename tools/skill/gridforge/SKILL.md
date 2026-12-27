@@ -1,11 +1,7 @@
 ---
 name: gridforge
-description: Update GridForge or create, revise, render and inspect Space Engineers 2 (SE2) grid assets such as ships, rovers, moon bases, stations and encounter structures. Use for standalone designs and for delivering finished layouts into mods.
+description: Update GridForge or create, revise, render and inspect Space Engineers 2 (SE2) grid assets such as ships, rovers, stations and blueprints using vanilla or subscribed Steam Workshop blocks. Use for standalone designs and for delivering finished layouts into mods.
 ---
-
-## Installed mod blocks
-
-After startup, use `$source/docs/mods.md` for Workshop and local block requests. Discover the requested projects, build a matching profile and use schema 2. Preserve dependency manifests and report unverified scripted behaviour. Do not mount every installed mod.
 
 ## Update GridForge
 
@@ -24,10 +20,14 @@ Set-Location -LiteralPath $session.workspace
 & $session.command query SlidingDoor
 ```
 
-For installation into a project or work on an SE2 mod, **add** `--project "absolute path to the mod repository root"` to the Python command before the pipe. This registers the skill once in AGENTS.md. Omit it for standalone requests, unrelated folders, read-only reviews or when project edits are prohibited. Never register the toolkit itself. For a read-only project review copy the inputs into a private work folder first.
+For installation into a project or changes to an SE2 mod repository, **add** `--project "absolute path to the mod repository root"` to the Python command before the pipe. This registers the skill once in AGENTS.md. Omit it for standalone requests, unrelated folders, read-only reviews or when project edits are prohibited. Never register the toolkit itself. For a read-only project review copy the inputs into a private work folder first.
+
+## Discover subscribed mods for blueprints
+
+Use `$game = $session.game` and `$sdk = $session.sdk`. For requested Workshop blocks, existing modded blueprints or a named world's mods, read “Use subscribed blocks in blueprints” in `$source\skills\gridforge\SKILL.md` and `$source\docs\mods.md` before planning. Start with `& $session.command mods list` and `& $session.command mods search <term>`. Inspect matching IDs, select only the intended mods and dependencies, then follow the profile, schema 2 and reimport steps there. Use `& $session.command --catalog $modSet.catalog` as the command prefix for the selected profile. Keep the session's vanilla catalogue for unmodded designs. Preserve `gridforge-mods.json` with the blueprint and report the required mods. A standalone blueprint using subscribed blocks needs no `--project`.
 
 ## Design and deliver
 
-Read the updated `$source\skills\gridforge\SKILL.md` starting at “Start with the player's route”. Resolve its docs under `$source\docs`. Substitute `& $session.command` for every gridforge command. Retain the absolute command path for fresh shells. It always starts in the returned workspace. Use a unique subfolder for each design and revision. For custom generators use the returned Python and set GRIDFORGE_CATALOG and GRIDFORGE_SDK from the session when available. Without an SDK, report missing mesh and engineering evidence.
+Read the updated `$source\skills\gridforge\SKILL.md` starting at “Start with the player's route”. Resolve its docs under `$source\docs`. Substitute `& $session.command` for every gridforge command. Retain the absolute command path for fresh shells. It always starts in the returned workspace. Use a unique subfolder for each design and revision. For custom generators use the returned Python and set GRIDFORGE_GAME and GRIDFORGE_SDK from the session and GRIDFORGE_CATALOG from the selected profile or vanilla session. Without an SDK, report missing mesh and engineering evidence.
 
 Keep plans, Python, dependencies, captures, diagnostics and staging in the private workspace. Give the user links to the editable plan and renders. For a mod, inspect its existing namespace, builders and save lifecycle. Copy only requested, reviewed outputs into the intended asset or simulation folder. Reuse a compatible runtime, avoid duplicate classes and preserve host-owned behavior. Never replace custom generators or migrate a consumer implicitly. If activation requires gameplay changes beyond the request, explain the required hook. Standalone work ends with external files. For native blueprints read `$source\docs\blueprints.md` and the blueprint instructions in the updated project skill. Create only in a fresh private staging directory. Review terminal groups with `blueprint import --equipment` and retain any gridforge-items.json companion.
