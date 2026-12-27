@@ -8,9 +8,23 @@ A seven-block serialization fixture passed native field and snapshot readback, r
 
 A first mod probe failed during Steam project lookup before the world loaded. The revised runner staged compiled Content under local project references without the mods' scripts. In a disposable retail 4.1.1.97 session at f714fb4 the native probe matched all 368 catalogue entries. All seven modded minima, sizes and mount cell maps matched the offline extraction exactly. Cleanup checks found neither owned world nor either staged mod content tree. Exact run identifiers and logs stay in the private evidence directories.
 
-With the captured profile, both mixed-fixture contacts were geometrically confirmed. The conveyor screen and script compilation passed. The native grid and snapshot were byte-identical to the offline profile output. A second edit replaced Hose150 with HoseHeavy. Offline reimport confirmed the replacement, rotation and group without conversion issues. These results cover definitions and serialization. The live session did not spawn or paste the test fixture.
+With the captured profile, both mixed-fixture contacts were geometrically confirmed. The conveyor screen and script compilation passed. The native grid and snapshot were byte-identical to the offline profile output. A second edit replaced Hose150 with HoseHeavy. Offline reimport confirmed the replacement, rotation and group without conversion issues. The catalogue session covered definitions. A separate paste trial follows below.
 
-Synthetic checks cover dependencies, world list selection, overrides, conflicts, profile invalidation, weapon supply, production inputs and power demand. World list selection used a simulated decoded record. No custom gameplay scripts were simulated. Blueprint pasting, scripted transfer, docking, walking, power switching and independent review remain unverified.
+Synthetic checks cover dependencies, world list selection, overrides, conflicts, profile invalidation, weapon supply, production inputs and power demand. World list selection used a simulated decoded record. No custom gameplay scripts were simulated.
+
+## Native blueprint paste
+
+On retail 4.1.1.97 at a2dc488, SE2 loaded the GridForge binary and snapshot through its local blueprint service and accepted one standalone placement. The [paste probe](native.md#blueprint-paste) used compiled Content from the selected Airlock Connectors and Hose Conveyer Workshop projects without their scripts. Both player-height views were inspected before reading the server sample. They showed the two modded parts mounted on opposite sides of the stock container. The server reported exactly one grid. All three composite identities, minimum cells and orientations matched the binary import.
+
+| Block | Minimum cell | Forward | Up |
+| --- | --- | --- | --- |
+| Standard Airlock | (0, 0, 0) | Forward | Up |
+| CargoContainer250 | (0, 0, 6) | Forward | Up |
+| Hose150 | (2, 2, 16) | Backward | Up |
+
+The first four attempts stopped before placement. They exposed a probe lifetime error, missing native title metadata in the export, an overly restrictive duplicate validation and an incorrect assumption that every builder was a grid root. The installed metadata reader confirmed the title on a fresh export and an empty-patch repair. The repair retained the two binaries and icon byte for byte. Cleanup checks covered every owned world, temporary library folder and staged mod content tree. Exact IDs, logs and images remain private. The verifier at 26589e7 replayed the successful capture, counting the one placement separately from its three server blocks.
+
+This verifies a single fully built fixture on this build. Menu interaction, subgrids, persistence, walking, power switching and independent review were outside this trial. Custom device behavior such as hose transfer and docking is outside GridForge’s structural acceptance criteria.
 
 ## Offline checks
 

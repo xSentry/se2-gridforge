@@ -2,7 +2,7 @@
 
 Use the installed CLI on Windows with PowerShell 7, a trusted SE2 installation, the matching .NET desktop SDK and a local catalogue. The bridge compiles a private helper in a temporary directory. It never starts SE2 or downloads definitions. Use only trusted inputs. Native deserialization runs with your account's permissions. Keep native copies, metadata and renders private.
 
-For installed Workshop or local blocks, first [build a mod profile](mods.md). Use schema 2, the matching catalogue and the accompanying mod manifest throughout creation, import, editing and review.
+For installed Workshop or local blocks, first [build a mod profile](mods.md). Use schema 2, the matching catalogue and the accompanying mod manifest throughout creation, import, editing and review. For a structural test in SE2, use the [guarded standalone paste](native.md#blueprint-paste) on a trusted single-grid export.
 
 ## Import and inspect
 
@@ -296,7 +296,9 @@ All sections are optional. GridForge applies them in the order shown. Use zero-b
 
 The editor checks final box clearance and face connectivity on affected grids. It allows retained overlaps. It rejects geometry changes when required bounds or poses are unknown and rejects unsupported entity layouts. Equipment-only edits can retain unresolved blocks. Editing requires a binary import. Box checks cannot prove mount compatibility or moving clearance.
 
-To repair older GridForge output, supply an empty patch (`{}`). Creation writes `Grid_ServerComposite` for every grid and the exact kind plus `_ServerComposition` for each block. Editing and export fill missing or blank `DebugName` fields and preserve nonblank names, including those on unknown blocks. A missing name on an unresolved entity stops staging. Inspect `repaired_debug_names` for the count. A name-only repair keeps the icon. An empty patch copies the native pair byte for byte when no repair is needed. For changed grids the bridge reuses unchanged native components, checks a control serialization for edited components, then rereads the result and compares the snapshot and fields with float tolerance. The binary encoding can change. Omit `--name` to keep the container name. Keep private copies of the original and the patch. A successful reread does not prove that the game will load or operate the refit.
+To repair older GridForge output, supply an empty patch (`{}`). SE2 reads the local title from `BaseMetadata.Title`. If this is missing, GridForge fills it from the legacy display name or the supplied `--name`. Renaming updates the native title and any legacy display name together. A title-only repair preserves both binary files and the icon.
+
+Creation writes `Grid_ServerComposite` for every grid and the exact kind plus `_ServerComposition` for each block. Editing and export fill missing or blank `DebugName` fields and preserve nonblank names, including those on unknown blocks. A missing name on an unresolved entity stops staging. Inspect `repaired_debug_names` for the count. A name-only repair keeps the icon. An empty patch copies the native pair byte for byte when no repair is needed. For changed grids the bridge reuses unchanged native components, checks a control serialization for edited components, then rereads the result and compares the snapshot and fields with float tolerance. The binary encoding can change. Omit `--name` to keep the container name. Keep private copies of the original and the patch. A successful reread does not prove that the game will load or operate the refit.
 
 When the native grid changes, the editor renders a new 200 × 200 PNG from the verified result. Install the render extra or use `--no-thumbnail` to copy the original icon if present. A failed render stops the edit before publishing the output folder. Name-only and annotation-only changes retain the icon.
 
@@ -376,4 +378,4 @@ A minimal local script calling `CountBlocks(EntityBundle)` and `ValidateBundle(E
 | Equipment | Declared loads, access points and checks | Actual charge, terminal settings, inventories, hotbars and scripts |
 | Identity | Local authoring names | World entity identifiers, ownership, factions and player data must stay local |
 
-The next native experiment should test discovery and paste of an owned disposable fixture through an authorized channel on the same build. Check a rotated asymmetric block, paint, incomplete progress and equipment state. Keep [distribution review](distribution.md) separate from technical feasibility.
+The [standalone paste trial](evidence.md#native-blueprint-paste) checked a fully built mixed grid. Paint, incomplete progress and equipment state need separate checks. Keep [distribution review](distribution.md) separate from technical feasibility.

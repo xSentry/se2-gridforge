@@ -78,3 +78,22 @@ gridforge mods build --game $game --mod airlocks=3860400405 --mod hoses=38609328
 ```
 
 This mode stops after the catalogue phase and keeps the log private. Use only a completed same-build, same-project capture. The parser checks for every indexed candidate and all vanilla blocks. Compare the resulting catalogue with the offline one. No installation, spawning test, independent review or player-save modification is implied.
+
+## Blueprint paste
+
+Use this opt-in check for a trusted, fully built, single-grid binary. It runs one standalone paste in a disposable empty world. Follow the [native batch prerequisites](#run-a-native-batch-from-a-clean-checkout). Close SE2 and keep Steam running. Use the same projects and load order as the blueprint's mod manifest. The runner resolves the cached profile or accepts an explicit `-PasteCatalog`. Omit `-ModProject` for a vanilla blueprint.
+
+```powershell
+$stage = $null
+./tools/Invoke-NativeBatch.ps1 -GameDir $game -PasteBlueprint $folder -ModProject @($airlockProject, $hoseProject) -Evidence ([ref]$stage)
+```
+
+The runner imports the binary into private evidence, checks the selected projects, stages compiled Content without third-party scripts and temporarily copies the native files to a fresh `GF-Paste-<token>` directory in SE2's local blueprint library. It removes the owned world, temporary blueprint and staged mod content on exit. On interruption, reconcile both directories against `Paste.id` and verify process ownership before any cleanup. Keep captures, native files and logs private.
+
+Inspect both player-height PNGs at frames 570 and 900 before checking telemetry. Look for missing geometry, unexpected orientation, floating parts and error overlays. Then run the verifier.
+
+```powershell
+python tools/check_paste.py verify $stage
+```
+
+The [probe](../tools/probes/PasteProbe.cs) uses SE2's client blueprint loader, bundle validation and the block placer's standalone placement request. The [verifier](../tools/check_paste.py) requires a new grid and matches each server block against the binary import by composite identity, minimum cell and forward/up axes, independent of enumeration order. This checks structural compatibility on the tested build and content. Menu interaction, placement on existing grids, subgrids, save/reload and mod-specific behavior are separate concerns.

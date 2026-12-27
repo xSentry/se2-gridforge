@@ -35,7 +35,7 @@ GridForge can deliver C# builders for your simulation scripts. The mod controls 
 
 ## Workshop blocks
 
-[Choose installed mods](docs/mods.md) with `gridforge mods list`, `gridforge mods search` and `gridforge mods build`. Use qualified keys such as `airlocks:Standard` in a schema 2 plan. GridForge can validate placements, render packaged meshes, read and write native blueprints and export C# with a dependency manifest. Vanilla plans keep schema 1.
+[Choose installed mods](docs/mods.md) with `gridforge mods list`, `gridforge mods search` and `gridforge mods build`. Use qualified keys such as `airlocks:Standard` in a schema 2 plan. GridForge can validate placements, render packaged meshes, read and write native blueprints and export C# with a dependency manifest. Vanilla plans keep schema 1. The [native paste check](docs/native.md#blueprint-paste) verifies single-grid blueprint placement with the selected block definitions.
 
 ## Native SE2 blueprints
 
@@ -50,7 +50,7 @@ gridforge blueprint import local/refit --game $game --equipment --output local/r
 gridforge render local/review/blueprint.json --sdk $sdk --output local/views
 ```
 
-If SE2 rejects an older GridForge blueprint with missing `DebugName` fields, use an empty patch (`{}`) in the refit workflow above. Check `repaired_debug_names` in the result. The original stays untouched.
+If an older GridForge blueprint lacks `BaseMetadata.Title` or entity `DebugName` fields, use an empty patch (`{}`) in the refit workflow above. Check `repaired_debug_names` in the result. The original stays untouched.
 
 You can also [transfer blocks between grids and rewire joints](docs/blueprints.md#transfer-blocks-and-rewire-joints). Creation and editing support [closed mechanical loops, multiple supports per grid and rotor offsets](docs/blueprints.md#joint-starting-positions). GridForge checks that every support agrees on the starting pose and checks clearance before writing the blueprint.
 

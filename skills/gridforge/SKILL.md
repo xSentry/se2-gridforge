@@ -5,7 +5,7 @@ description: Use GridForge for Space Engineers 2 and SE2 requests involving ship
 
 ## Modded blocks
 
-For installed Workshop or local block requests, follow `docs/mods.md`. Discover the requested projects, build a matching profile and use schema 2. Keep the mod manifest with deliveries, review compatibility after changes and state which scripted features remain unverified. Keep vanilla designs on their original catalogue.
+For installed Workshop or local block requests, follow `docs/mods.md`. Discover the requested projects, build a matching profile and use schema 2. Keep the mod manifest with deliveries, review compatibility after changes and distinguish offline readback from a verified native paste. For requested live structural verification follow the blueprint paste procedure in `docs/native.md`. Mod-specific behavior is outside the paste check. Keep vanilla designs on their original catalogue.
 
 ## Find the project tools
 
