@@ -49,26 +49,20 @@ The [3D viewer](docs/render.md#explore-in-3d) also opens individual plans, impor
 
 [Choose installed mods](docs/mods.md) with `gridforge mods list`, `gridforge mods search` and `gridforge mods build`. Use qualified keys such as `airlocks:Standard` in a schema 2 plan. GridForge can validate placements, render packaged meshes, read and write native blueprints and export C# with a dependency manifest. Vanilla plans keep schema 1. The [native paste check](docs/native.md#blueprint-paste) verifies single-grid blueprint placement with the selected block definitions.
 
-## Native SE2 blueprints
+## Create or edit an SE2 blueprint
 
-[Create a ship from a plan](docs/blueprints.md#create-a-ship-from-scratch) without a template or spawn script. GridForge reads local game and Mod SDK definitions. An optional [configuration file](docs/blueprints.md#configure-devices-cargo-and-joints) sets device options, toolbar actions, cargo and articulated subgrids. New blueprints and generated spawn scripts automatically create [K-menu groups](docs/blueprints.md#terminal-groups) such as Thrusters, Gatlings and Hydrogen Tanks.
+Ask your agent to save a new design as a Space Engineers 2 blueprint or give it the name of a blueprint in your local library. For a refit, say what to change and what to keep.
 
-To [refit an existing binary blueprint](docs/blueprints.md#edit-an-existing-blueprint), import it with an equipment report. Use the report and block order to write a JSON patch that adds, removes, moves or rotates blocks and edits groups, toolbar slots, device settings and inventories.
-
-```powershell
-gridforge blueprint import $folder --game $game --equipment --output local/original
-gridforge blueprint edit local/original/blueprint.json --patch local/refit.json --game $game --sdk $sdk --output local/refit
-gridforge blueprint import local/refit --game $game --equipment --output local/review
-gridforge render local/review/blueprint.json --sdk $sdk --output local/views
+```text
+Use $gridforge to refit my Prospector mining ship. Add two cargo
+containers and connect them to the drills. Keep the cockpit view clear
+and leave my toolbar as it is. Show me the ship before and after from
+the same angle. Save the new blueprint as Prospector Mk 2.
 ```
 
-If an older GridForge blueprint lacks `BaseMetadata.Title` or entity `DebugName` fields, use an empty patch (`{}`) in the refit workflow above. Check `repaired_debug_names` in the result. The original stays untouched.
+GridForge saves edits as a separate copy. When you’re happy with the preview, ask your agent to add the new blueprint to your local SE2 library so you can paste it in game.
 
-You can also [transfer blocks between grids and rewire joints](docs/blueprints.md#transfer-blocks-and-rewire-joints). Creation and editing support [closed mechanical loops, multiple supports per grid and rotor offsets](docs/blueprints.md#joint-starting-positions). GridForge checks that every support agrees on the starting pose and checks clearance before writing the blueprint.
-
-Use [blueprint motion](docs/blueprints.md#simulate-mechanical-motion) on an import to sweep rotors, hinges and pistons together. Review synchronized motion, SDK collision pieces, drive power and support deflection in the local report. Use `loads: "auto"` in a scenario for estimated mass and inertia, or supply measurements. The replay shows box previews. Live SE2 stability remains unverified.
-
-Edits go to a new folder. Keep the original import and its private `native/` files together. After a native grid change, GridForge verifies the archive offline and renders a new 200 × 200 thumbnail with the render extra. Use `--no-thumbnail` to retain the original icon. GridForge does not install the result. In-game loading remains unverified.
+See the [blueprint guide](docs/blueprints.md) for more examples, including [setting up toolbar controls](docs/blueprints.md#toolbar-slots) and [checking the clearance of moving parts](docs/blueprints.md#simulate-mechanical-motion).
 
 ## Build from a reference photo
 
