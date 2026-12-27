@@ -123,6 +123,37 @@ def metadata(folder):
     return read(info)["$Value"]["Meta"]
 
 
+def display_name(meta):
+    current = meta.get("BaseMetadata") or {}
+    legacy = meta.get("UserInfo") or {}
+    return current.get("Title") or (legacy.get("DisplayName") or {}).get("RawText")
+
+
+def ensure_title(meta, name=None):
+    """SE2 loads the title from BaseMetadata even for a local blueprint."""
+    if name is not None:
+        name = name.strip()
+        if not name:
+            raise ValueError("Supply a display name")
+    base = meta.get("BaseMetadata")
+    if name is None and base and base.get("Title"):
+        return
+    title = name or display_name(meta)
+    if not title:
+        raise ValueError("Missing blueprint title. Supply a display name")
+    legacy = meta.get("UserInfo")
+    if base is None:
+        meta["BaseMetadata"] = base = {
+            "Description": (legacy or {}).get("Summary") or "",
+            "Tags": (legacy or {}).get("Tags") or [],
+            "Visiblity": "Private",  # Native UGC field spelling
+            "Dependencies": [],
+        }
+    base["Title"] = title
+    if legacy is not None:
+        legacy["DisplayName"] = {"RawText": title}
+
+
 def game_code(version):
     major, minor, patch, build = map(int, version.split("."))
     return (major * 1000000 + minor * 1000 + patch, build)
@@ -259,8 +290,8 @@ class Bridge:
 
     def load(self, folder, target, *, inspect_equipment=False):
         from ._equipment import SIDECAR, equipment, load_annotations
-        from .installation import identity
         from ._profile import MANIFEST
+        from .installation import identity
 
         if (folder / MANIFEST).is_file():
             spec = read(folder / MANIFEST)
@@ -479,9 +510,7 @@ def discover(folders):
             rows.append(
                 {
                     "folder": str(path),
-                    "name": meta.get("UserInfo", {})
-                    .get("DisplayName", {})
-                    .get("RawText", path.name),
+                    "name": display_name(meta) or path.name,
                     "blocks": meta.get("BlockCount"),
                     "version": meta.get("GameVersion"),
                 }

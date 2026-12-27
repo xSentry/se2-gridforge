@@ -10,7 +10,7 @@ from ._edit_geometry import geometry
 from ._equipment import SIDECAR, equipment, load_annotations, payload
 from ._outfit import component, fields
 from ._prefabs import short
-from .blueprint import convert, dump, execute
+from .blueprint import convert, dump, ensure_title, execute
 from .project import read
 
 
@@ -301,10 +301,7 @@ def stage_edit(args, bridge, temp, native, data, original, schema, out):
     if ".container-info" in files:
         info = read(native / ".container-info")
         meta = info["$Value"]["Meta"]
-        if args.name is not None:
-            if not args.name.strip():
-                raise ValueError("Supply a display name")
-            meta["UserInfo"]["DisplayName"] = {"RawText": args.name.strip()}
+        ensure_title(meta, args.name)
         if editor.removed or any("add" in row for row in patch.get("blocks", [])):
             meta["BlockCount"] = count
             if type(meta.get("PCU")) == int:

@@ -12,7 +12,9 @@ from gridforge.blueprint import (
     convert,
     definitions,
     discover,
+    display_name,
     dump,
+    ensure_title,
     placement,
     project,
     scene,
@@ -31,6 +33,41 @@ from gridforge.rotation import POSE
 
 PREFAB = "00000000-0000-0000-0000-000000000003"
 COMPOSITE = "00000000-0000-0000-0000-000000000004"
+
+
+class BlueprintMetadataTests(unittest.TestCase):
+    def test_create_and_repair_local_titles(self):
+        meta = {"UserInfo": {"Summary": "Example", "Tags": ["ship"]}}
+        ensure_title(meta, " Dock ")
+        self.assertEqual(meta["UserInfo"]["DisplayName"]["RawText"], "Dock")
+        base = meta.pop("BaseMetadata")
+        self.assertEqual(base["Title"], "Dock")
+        self.assertEqual(base["Description"], "Example")
+        self.assertEqual(base["Tags"], ["ship"])
+        self.assertEqual(base["Visiblity"], "Private")
+        self.assertNotIn("Id", base)
+        ensure_title(meta)
+        self.assertEqual(meta["BaseMetadata"], base)
+
+    def test_keep_existing_metadata_on_edit(self):
+        meta = {
+            "BaseMetadata": {"Title": "Current", "Dependencies": ["fixture"]},
+            "UserInfo": {"DisplayName": {"RawText": "Old"}},
+        }
+        original = copy.deepcopy(meta)
+        ensure_title(meta)
+        self.assertEqual(meta, original)
+        self.assertEqual(display_name(meta), "Current")
+        ensure_title(meta, "Refit")
+        self.assertEqual(meta["UserInfo"]["DisplayName"]["RawText"], "Refit")
+        self.assertEqual(
+            meta["BaseMetadata"], {"Title": "Refit", "Dependencies": ["fixture"]}
+        )
+        del meta["UserInfo"]
+        ensure_title(meta, "New")
+        self.assertEqual(display_name(meta), "New")
+        with self.assertRaises(ValueError):
+            ensure_title(meta, "  ")
 
 
 class BlueprintTests(unittest.TestCase):

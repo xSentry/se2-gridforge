@@ -35,6 +35,9 @@ def expected(data):
 
 def prepare(args):
     manifest = args.blueprint / MANIFEST
+    info = read(args.blueprint / ".container-info")["$Value"]["Meta"]
+    if not (info.get("BaseMetadata") or {}).get("Title"):
+        raise ValueError("Missing SE2 title. Repair with blueprint edit before pasting")
     catalog = args.catalog
     if manifest.is_file() and not catalog:
         catalog = cached_for(read(manifest))

@@ -13,7 +13,15 @@ from ._equipment import SIDECAR, annotations, equipment, load_annotations, paylo
 from ._joints import quaternion
 from ._outfit import component
 from ._prefabs import BLOCK_TYPES, Prefabs, instantiate, short, snapshot
-from .blueprint import Bridge, convert, dump, execute, game_code, select_game
+from .blueprint import (
+    Bridge,
+    convert,
+    dump,
+    ensure_title,
+    execute,
+    game_code,
+    select_game,
+)
 from .catalog import fingerprint
 from .project import parse, read
 from .render import PAINT
@@ -312,7 +320,11 @@ def create_bundle(plans, bridge, schema, root, name, lib, grid_rows, config):
         )
         builders.extend(grid["$Value"]["Builders"])
         grids.append(
-            dict(id=root, blocks=blocks, motion="Dynamic" if plan.dynamic else "Static")
+            {
+                "id": root,
+                "blocks": blocks,
+                "motion": "Dynamic" if plan.dynamic else "Static",
+            }
         )
     frames = assemble(plans, builders, lib, {} if config is None else config)
     for plan, b, g in zip(plans, builders, grids):
@@ -325,10 +337,12 @@ def create_bundle(plans, bridge, schema, root, name, lib, grid_rows, config):
             "Position": dict(zip("XYZ", g["p"])),
             "Orientation": dict(zip("XYZW", g["q"])),
         }
-    grid["$Value"] = dict(
-        Roots=len(plans), Entities=list(range(len(builders))), Builders=builders
-    )
-    return grid, dict(roots=len(plans), grids=grids)
+    grid["$Value"] = {
+        "Roots": len(plans),
+        "Entities": list(range(len(builders))),
+        "Builders": builders,
+    }
+    return grid, {"roots": len(plans), "grids": grids}
 
 
 def render_icon(actual, bridge, temp, out, sdk):
@@ -497,11 +511,12 @@ def write_native(args, temp):
         count = sum(len(g["blocks"]) for g in actual["grids"])
         version, build = game_code(bridge.version)
         meta = {
-            "UserInfo": {"DisplayName": {"RawText": name}, "Summary": "", "Tags": []},
+            "UserInfo": {"Summary": "", "Tags": []},
             "GameVersion": version,
             "GameBuildNumber": build,
             "BlockCount": count,
         }
+        ensure_title(meta, name)
         if lib is not None:
             meta["PCU"] = sum(
                 lib.costs[b["id"]] for g in expected["grids"] for b in g["blocks"]
@@ -537,9 +552,9 @@ def write_native(args, temp):
         "roots": actual["roots"],
         "custom_items": len(custom),
         "output": str(args.output),
-        "verified": "offline grid fields and snapshot"
-        if create
-        else "offline reread only",
+        "verified": (
+            "offline grid fields and snapshot" if create else "offline reread only"
+        ),
         "thumbnail": bool(thumbnail),
         "pcu": meta.get("PCU"),
         "note": "Experimental local payload. Game acceptance untested.",
