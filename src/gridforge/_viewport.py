@@ -101,7 +101,7 @@ def _font(size, bold=False):
         return ImageFont.load_default(size=size)
 
 
-def toolbar(width, scale, finish, perspective, index, total, status):
+def toolbar(width, scale, finish, perspective, menu, total, status):
     """Two thin UI strips in one texture. The model stays on the GPU."""
     bar = round(54 * scale)
     foot = round(32 * scale)
@@ -132,7 +132,15 @@ def toolbar(width, scale, finish, perspective, index, total, status):
         buttons.append((box, action))
         x = end + 4 * scale
 
-    if width >= 1060 * scale:
+    button(f"      Models   {total}", "models", menu)
+    for y in (22, 27, 32):
+        d.line(
+            (27 * scale, y * scale, 41 * scale, y * scale),
+            fill="#092529" if menu else ink,
+            width=round(2 * scale),
+        )
+    x += 16 * scale
+    if width >= 1080 * scale:
         # Three faces of the GridForge mark.
         for points, color in [
             ([(0, 7), (13, 0), (26, 7), (13, 14)], "#ffd179"),
@@ -158,19 +166,6 @@ def toolbar(width, scale, finish, perspective, index, total, status):
     button("Perspective" if perspective else "Ortho", "projection", perspective)
     button("Fit", "fit")
     button("Reload", "reload")
-    if total > 1:
-        x = width - 152 * scale
-        button("<", "previous")
-        d.text(
-            (width - 84 * scale, bar / 2),
-            f"{index + 1} / {total}",
-            font=small,
-            anchor="mm",
-            fill=ink,
-        )
-        x = width - 52 * scale
-        button(">", "next")
-
     hint = "Drag  Orbit       Right drag  Pan       Wheel  Zoom       Double-click  Focus       F  Fit       P  Projection       R  Reload       Drop files to add models"
     d.line((0, bar, width, bar), fill="#24384b")
     d.text(
@@ -183,6 +178,177 @@ def toolbar(width, scale, finish, perspective, index, total, status):
     return image, buttons, bar, foot
 
 
+class Models:
+    """A scrollable dock. Coordinates are local to the space below the toolbar."""
+
+    def __init__(self, paths):
+        self.paths = paths
+        self.open = False
+        self.offset = 0
+        self.hover = None
+        self.loading = None
+        self.previews = {}
+        self.failed = set()
+        self.texture = None
+
+    def layout(self, scale, height):
+        self.scale = scale
+        self.height = height
+        self.width = round(280 * scale) if self.open else 0
+        self.gap = round(12 * scale)
+        self.pitch = round(198 * scale)
+        self.limit = max(0, len(self.paths) * self.pitch + self.gap - height)
+        self.scroll(0)
+
+    def visible(self):
+        return range(
+            self.offset // self.pitch,
+            min(len(self.paths), (self.offset + self.height - 1) // self.pitch + 1),
+        )
+
+    def scroll(self, delta):
+        self.offset = min(self.limit, max(0, round(self.offset + delta)))
+        self.hover = None
+        self.texture = None
+
+    def reveal(self, index):
+        if not self.open:
+            return
+        start = index * self.pitch
+        stop = start + self.pitch + self.gap
+        self.scroll(min(start - self.offset, max(0, stop - self.height - self.offset)))
+
+    def hit(self, x, y):
+        if not (self.gap <= x < self.width - self.gap and 0 <= y < self.height):
+            return None
+        index, within = divmod(int(y) + self.offset, self.pitch)
+        if within >= self.gap and index < len(self.paths):
+            return index
+        return None
+
+    def thumb(self):
+        height = max(
+            round(24 * self.scale), self.height**2 // (self.limit + self.height)
+        )
+        travel = self.height - height
+        return round(self.offset * travel / max(1, self.limit)), height
+
+    def image(self, selected):
+        scale = self.scale
+        gap = self.gap
+        right = self.width - gap
+        image = Image.new("RGB", (self.width, self.height), "#0a131e")
+        d = ImageDraw.Draw(image)
+        font = _font(round(15 * scale), True)
+        small = _font(round(12 * scale))
+        d.line((self.width - 1, 0, self.width - 1, self.height), fill="#24384b")
+        for index in self.visible():
+            path = self.paths[index]
+            y = index * self.pitch + gap - self.offset
+            bottom = y + self.pitch - gap
+            edge = (
+                "#70efce"
+                if index == selected
+                else "#6995ae"
+                if index == self.hover
+                else "#263a4d"
+            )
+            d.rounded_rectangle(
+                (gap, y, right, bottom),
+                radius=round(9 * scale),
+                fill="#0f141c",
+                outline=edge,
+                width=2,
+            )
+            centre = self.width // 2, (y + bottom) // 2 - round(23 * scale)
+            preview = self.previews.get(index)
+            if preview:
+                thumb = preview.resize(
+                    (right - gap - 8, bottom - y - round(53 * scale)),
+                    Image.Resampling.LANCZOS,
+                )
+                image.paste(
+                    thumb, (centre[0] - thumb.width // 2, centre[1] - thumb.height // 2)
+                )
+            else:
+                message = (
+                    "Preview unavailable"
+                    if index in self.previews or index in self.failed
+                    else "Loading preview..."
+                )
+                d.text(centre, message, font=small, anchor="mm", fill="#a0b7cb")
+            d.rounded_rectangle(
+                (gap + 2, bottom - round(48 * scale), right - 2, bottom - 2),
+                radius=round(7 * scale),
+                fill="#153538" if index == selected else "#182738",
+            )
+            name = (
+                path.parent.name if path.name.lower() == "blueprint.json" else path.stem
+            )
+            name = name or path.name
+            while len(name) > 1 and d.textlength(name, font) > right - 3 * gap - round(
+                22 * scale
+            ):
+                name = name[:-2] + "…"
+            d.text(
+                (gap * 2, bottom - 32 * scale),
+                name,
+                anchor="lm",
+                fill="#e1eff8",
+                font=font,
+            )
+            label = (
+                "Blueprint"
+                if path.suffix.lower() != ".json"
+                or path.name.lower() == "blueprint.json"
+                else "Plan"
+            )
+            if index == self.loading:
+                label = "Opening..."
+            elif index in self.failed:
+                label = "Could not open"
+            d.text(
+                (gap * 2, bottom - 15 * scale),
+                f"{index + 1:02}   /   {label}",
+                anchor="lm",
+                fill="#ffd179"
+                if index in self.failed or index == self.loading
+                else "#a0b7cb",
+                font=small,
+            )
+            if index == selected:
+                cx, cy = right - 20 * scale, bottom - 25 * scale
+                d.line(
+                    [
+                        (cx - 6 * scale, cy),
+                        (cx - 2 * scale, cy + 4 * scale),
+                        (cx + 6 * scale, cy - 5 * scale),
+                    ],
+                    fill=edge,
+                    width=round(2 * scale),
+                )
+        if self.limit:
+            top, height = self.thumb()
+            d.rounded_rectangle(
+                (self.width - 8, top, self.width - 4, top + height),
+                radius=2,
+                fill="#55768d",
+            )
+        return image
+
+    def draw(self, ctx, blit, foot, selected):
+        if self.texture is None:
+            image = self.image(selected)
+            self.texture = ctx.texture(
+                image.size,
+                3,
+                image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes(),
+            )
+        ctx.viewport = (0, foot, self.width, self.height)
+        self.texture.use(0)
+        blit.render(vertices=3)
+
+
 BLIT = """
 #version 330
 uniform sampler2D source;
@@ -193,11 +359,11 @@ void main() { color = texture(source, uv); }
 
 
 class Viewport:
-    def __init__(self, ctx, finish, total):
+    def __init__(self, ctx, finish, paths):
         self.ctx = ctx
         self.camera = Camera()
         self.finish = finish
-        self.total = total
+        self.models = Models(paths)
         self.index = 0
         self.status = ""
         self.frame = None
@@ -208,12 +374,14 @@ class Viewport:
 
     def resize(self, width, height, dpi):
         # Keep the controls accessible on narrow windows and high DPI displays.
-        scale = min(max(1, dpi), width / (990 if self.total > 1 else 832), height / 300)
+        scale = min(max(1, dpi), width / 940, height / 300)
         self.size = width, height
         self.scale = scale
+        self.dpi = dpi
         self.update_controls()
-        self.area = width, height - self.bar - self.foot
-        self.aspect = width / self.area[1]
+        self.models.layout(scale, height - self.bar - self.foot)
+        self.area = width - self.models.width, self.models.height
+        self.aspect = self.area[0] / self.area[1]
         if self.frame is None or self.frame.frame.size != self.area:
             self.frame = _Frame(self.ctx, self.area)
 
@@ -223,8 +391,8 @@ class Viewport:
             self.scale,
             self.finish,
             self.camera.perspective,
-            self.index,
-            self.total,
+            self.models.open,
+            len(self.models.paths),
             self.status,
         )
         self.controls = self.ctx.texture(
@@ -238,6 +406,19 @@ class Viewport:
         return None
 
     def action(self, action):
+        if action == "models":
+            self.models.open = not self.models.open
+            # Preserve the user's zoom relative to Fit without moving the orbit point.
+            fit = Camera()
+            fit.yaw, fit.pitch = self.camera.yaw, self.camera.pitch
+            fit.perspective = self.camera.perspective
+            fit.fit(self.scene.points, self.aspect)
+            zoom = self.camera.height / fit.height
+            self.resize(*self.size, self.dpi)
+            self.models.reveal(self.index)
+            fit.fit(self.scene.points, self.aspect)
+            self.camera.height = fit.height * zoom
+            return
         if action in FINISHES:
             self.finish = action
         elif action == "projection":
@@ -261,7 +442,9 @@ class Viewport:
         for y in (0, height - self.bar - self.foot):
             self.ctx.viewport = (0, y, width, self.bar + self.foot)
             self.blit.render(vertices=3)
-        self.ctx.viewport = (0, self.foot, *self.area)
+        if self.models.open:
+            self.models.draw(self.ctx, self.blit, self.foot, self.index)
+        self.ctx.viewport = (self.models.width, self.foot, *self.area)
         result.color_attachments[0].use(0)
         self.blit.render(vertices=3)
         self.ctx.viewport = (0, 0, width, height)

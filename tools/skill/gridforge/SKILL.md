@@ -24,7 +24,7 @@ For installation into a project or changes to an SE2 mod repository, **add** `--
 
 ## Open an existing design
 
-For interactive inspection run `& $session.command view <plan.json-or-blueprint.json> --detach`. For a trusted native folder add `--game $session.game`. Pass multiple paths for arrow-key comparison. Tell the user they can drag, scroll, switch finishes with 1–3 and reload with R. Skip custom galleries and design passes for viewing-only requests.
+For interactive inspection run `& $session.command view <plan.json-or-blueprint.json> --detach`. For a trusted native folder add `--game $session.game`. Pass multiple paths to browse them in the Models sidebar. Tell the user they can drag, scroll, switch finishes with 1–3 and reload with R. Skip custom galleries and design passes for viewing-only requests.
 
 ## Discover subscribed mods for blueprints
 

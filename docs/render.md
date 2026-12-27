@@ -43,8 +43,13 @@ The first command returns a short JSON result with the window process ID once th
 | F / Home | Fit at this angle / return to the initial three-quarter view |
 | Iso / Front / Side / Top | Fit at a preset angle |
 | R | Reload the current file at the same viewpoint. Use Fit if the model moved |
-| Left / right arrow | Previous / next file. Drop more files onto the window to add them |
-| Esc | Close |
+| ☰ Models / M | Show or hide the model browser |
+| Left / right arrow | Previous / next file |
+| Esc | Hide the browser, then close the window on the next press |
+
+**Browse designs.** Pass several paths together or drop files onto the window. Click a thumbnail to open that design. The check mark identifies the current model. Scroll over the sidebar or drag its scrollbar to browse longer lists. Scroll over the 3D view to zoom.
+
+Opening the sidebar generates previews for visible cards in memory. The current model uses its loaded meshes. Other cards use a background Studio render or the saved icon of a native folder. An icon can predate an edit. A missing preview still allows selection. Reload refreshes the current design and its preview.
 
 A plan shows its roots together. Imported blueprints preserve native colours and subgrid transforms. To view a **trusted** native blueprint folder directly, supply `--game` or `GRIDFORGE_GAME`. This runs the [offline importer](blueprints.md#import-and-inspect) in temporary storage and requires the matching game and .NET SDK. Use an existing `blueprint.json` for faster reopening. Keep inputs private.
 

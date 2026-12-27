@@ -4,7 +4,9 @@
 
 On Windows with a local OpenGL 3.3 core context, the [viewer](render.md#explore-in-3d) drew a 114-block plan and imported four-grid and seven-grid blueprints from retail 4.1.1.97. Visual inspection covered textured and clay frames. The existing offline bridge also read a trusted native folder with 122 blocks across four grids into temporary storage. A detached launch returned after the first frame and the window remained responsive. These checks used private inputs.
 
-The checkout and an isolated wheel each passed 230 tests with GPU and headless browser checks enabled. Synthetic tests cover shared uploads across finishes, glass depth picking, resize, camera transforms, model switching, failed reloads and staging cleanup. Window events were driven programmatically. Physical input, desktop scaling across monitors, other GPUs and independent visual review remain unverified. No game session was launched.
+The Models sidebar displayed four thumbnails from a plan, two imported blueprints and a native folder. A direct click on the third card switched to the seven-grid assembly. Both the original and selected views were visually inspected. Tests also cover long lists, scrolling independently of zoom and recovery from an unavailable preview.
+
+The checkout and an isolated wheel each passed 232 tests with GPU and headless browser checks enabled. Synthetic tests cover shared uploads across finishes, glass depth picking, resize, camera transforms, model switching, failed reloads and staging cleanup. Window events were driven programmatically. Physical input, desktop scaling across monitors, other GPUs and independent visual review remain unverified. No game session was launched.
 
 ## Installed mod profiles
 

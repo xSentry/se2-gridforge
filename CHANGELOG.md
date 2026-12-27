@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The 3D viewer now has a collapsible **Models** sidebar with previews and direct selection.
+
 - Added [`gridforge view`](docs/render.md#explore-in-3d) for interactive Studio, Clay and Silhouette inspection of plans and blueprints. Use `--detach` to leave the window open after the first frame.
 
 - Added [installed mod profiles](docs/mods.md), schema 2 plans, offline packaged-model rendering and dependency manifests for native blueprint and C# exports. Existing vanilla plans and catalogues continue to work.

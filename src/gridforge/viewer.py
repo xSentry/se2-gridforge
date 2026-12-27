@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -89,8 +90,10 @@ def _open(args, ready=None):
         glfw.swap_interval(1)
         ctx = moderngl.create_context()
         ctx.gc_mode = "auto"
-        port = Viewport(ctx, args.finish, 1 + len(args.more))
-        return _run(glfw, window, port, args, ready)
+        paths = [Path(p) for p in (args.file, *args.more)]
+        port = Viewport(ctx, args.finish, paths)
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            return _run(glfw, window, port, args, ready, worker)
     except (
         moderngl.Error,
         RuntimeError,
@@ -170,16 +173,51 @@ def _load(ctx, args, path):
     return scene, {"name": name, "parts": count, "roots": len(plans)}
 
 
-def _run(glfw, window, port, args, ready):
+def _thumbnail(ctx, scene):
+    from PIL import Image
+
+    from .render import _camera, _Frame
+
+    size = 320, 170
+    matrix, eye = _camera(scene.points, 35, 22, size[0] / size[1])
+    frame = _Frame(ctx, size)
+    result = frame.draw(scene, matrix, eye, False, "studio")
+    return Image.frombytes("RGB", size, result.read(alignment=1)).transpose(
+        Image.Transpose.FLIP_TOP_BOTTOM
+    )
+
+
+def _preview(args, path):
+    """The worker owns its GL context. Only an RGB image crosses threads."""
+    import moderngl
+    from PIL import Image, ImageOps
+
+    if path.is_dir() and (path / "icon.png").is_file():
+        with Image.open(path / "icon.png") as icon:
+            return ImageOps.pad(icon.convert("RGB"), (320, 170), color="#0f141c")
+    ctx = moderngl.create_standalone_context()
+    try:
+        options = SimpleNamespace(**{**vars(args), "texture": 256})
+        scene, _ = _load(ctx, options, path)
+        return _thumbnail(ctx, scene)
+    finally:
+        ctx.release()
+
+
+def _run(glfw, window, port, args, ready, worker):
     import moderngl
 
     from ._viewport import FINISHES, focus
 
-    paths = [Path(p) for p in (args.file, *args.more)]
+    models = port.models
+    paths = models.paths
+    preview = None
+    preview_index = None
     keys = {
         glfw.KEY_1: FINISHES[0],
         glfw.KEY_2: FINISHES[1],
         glfw.KEY_3: FINISHES[2],
+        glfw.KEY_M: "models",
         glfw.KEY_F: "fit",
         glfw.KEY_HOME: "Iso",
         glfw.KEY_P: "projection",
@@ -190,7 +228,7 @@ def _run(glfw, window, port, args, ready):
     pending = 0
     position = 0
     previous = None
-    drag = click = None
+    drag = click = scrollbar = None
     dirty = True
     shown = False
     report = None
@@ -202,7 +240,10 @@ def _run(glfw, window, port, args, ready):
 
     def act(action):
         nonlocal pending, dirty
-        if action == "reload":
+        if isinstance(action, int):
+            if action != port.index:
+                pending = action
+        elif action == "reload":
             pending = port.index
         elif action in ("previous", "next"):
             if len(paths) == 1:
@@ -215,13 +256,16 @@ def _run(glfw, window, port, args, ready):
     def key(_, code, scan, state, mods):
         if state == glfw.PRESS:
             if code == glfw.KEY_ESCAPE:
-                glfw.set_window_should_close(window, True)
+                if models.open:
+                    act("models")
+                else:
+                    glfw.set_window_should_close(window, True)
             elif code in keys:
                 act(keys[code])
 
     def mouse(_, button, state, mods):
-        nonlocal drag, click, dirty
-        drag = None
+        nonlocal drag, click, scrollbar, dirty
+        drag = scrollbar = None
         if state != glfw.PRESS:
             return
         x, y = cursor()
@@ -229,6 +273,19 @@ def _run(glfw, window, port, args, ready):
             act(action)
             return
         if not port.bar <= y < port.size[1] - port.foot:
+            return
+        if x < models.width:
+            if x >= models.width - models.gap and models.limit:
+                top, height = models.thumb()
+                scrollbar = y - port.bar - top
+                if not 0 <= scrollbar <= height:
+                    scrollbar = height / 2
+                    move()
+                return
+            index = models.hit(x, y - port.bar)
+            if index is not None:
+                act(index)
+            click = None
             return
         pan = button != glfw.MOUSE_BUTTON_LEFT or mods & glfw.MOD_SHIFT
         now = glfw.get_time()
@@ -238,7 +295,9 @@ def _run(glfw, window, port, args, ready):
             and now - click[0] < 0.35
             and abs(x - click[1]) + abs(y - click[2]) < 6
         ):
-            point = focus(port.frame.resolved, port.matrix, x, y - port.bar)
+            point = focus(
+                port.frame.resolved, port.matrix, x - models.width, y - port.bar
+            )
             if point is not None:
                 port.camera.target = point
                 dirty = True
@@ -249,9 +308,18 @@ def _run(glfw, window, port, args, ready):
 
     def move(*_):
         nonlocal drag, dirty
-        if drag:
+        x, y = cursor()
+        if scrollbar is not None and models.open:
+            _, height = models.thumb()
+            offset = (
+                (y - port.bar - scrollbar)
+                * models.limit
+                / max(1, models.height - height)
+            )
+            models.scroll(offset - models.offset)
+            dirty = True
+        elif drag:
             pan, last_x, last_y = drag
-            x, y = cursor()
             if pan:
                 port.camera.pan(x - last_x, y - last_y, port.area[1])
             else:
@@ -259,12 +327,27 @@ def _run(glfw, window, port, args, ready):
             drag = pan, x, y
             dirty = True
 
+        elif models.open:
+            hover = models.hit(x, y - port.bar)
+            if hover != models.hover:
+                models.hover = hover
+                models.texture = None
+                dirty = True
+
     def scroll(_, horizontal, steps):
         nonlocal dirty
         x, y = cursor()
         width, height = port.area
         if port.bar <= y < height + port.bar:
-            port.camera.zoom(steps, x - width / 2, y - port.bar - height / 2, height)
+            if x < models.width:
+                models.scroll(-steps * models.pitch / 3)
+            else:
+                port.camera.zoom(
+                    steps,
+                    x - models.width - width / 2,
+                    y - port.bar - height / 2,
+                    height,
+                )
             dirty = True
 
     def drop(_, files):
@@ -272,7 +355,6 @@ def _run(glfw, window, port, args, ready):
         if files:
             pending = len(paths)
             paths.extend(Path(p) for p in files)
-            port.total = len(paths)
             port.resize(*port.size, glfw.get_window_content_scale(window)[0])
             dirty = True
 
@@ -290,6 +372,18 @@ def _run(glfw, window, port, args, ready):
 
     while not glfw.window_should_close(window):
         width, height = glfw.get_framebuffer_size(window)
+        if preview is not None and preview.done():
+            # A user selection or reload may already have supplied a newer image.
+            if (
+                preview_index not in models.previews
+                and preview_index not in models.failed
+            ):
+                models.previews[preview_index] = (
+                    None if preview.exception() else preview.result()
+                )
+                models.texture = None
+                dirty = models.open or dirty
+            preview = None
         if dirty and width > 0 and height > 0:
             if report is None or port.size != (width, height):
                 port.resize(width, height, glfw.get_window_content_scale(window)[0])
@@ -304,6 +398,11 @@ def _run(glfw, window, port, args, ready):
                         _, scene, new_report = previous
                     else:
                         previous = None
+                        if models.open:
+                            models.loading = pending
+                            models.reveal(pending)
+                            port.draw(port.ctx.screen)
+                            glfw.swap_buffers(window)
                         scene, new_report = _load(port.ctx, args, path)
                 except (
                     moderngl.Error,
@@ -317,6 +416,8 @@ def _run(glfw, window, port, args, ready):
                 ) as error:
                     if report is None:
                         raise
+                    models.failed.add(pending)
+                    models.texture = None
                     port.status = f"Still showing {paths[port.index].name}. Could not load {path.name}  |  {error}"
                 else:
                     if report is not None and pending != port.index:
@@ -325,12 +426,27 @@ def _run(glfw, window, port, args, ready):
                     port.status = ""
                     if report is None or pending != port.index:
                         port.camera.fit(scene.points, port.aspect)
+                    models.failed.discard(pending)
+                    if pending == port.index or not models.previews.get(pending):
+                        models.previews.pop(pending, None)
+                    models.reveal(pending)
                     report = new_report
                     port.index = pending
                     title = f"GridForge  |  {path.name}  /  {report['name']}  /  {report['parts']:,} blocks"
+                models.loading = None
                 port.update_controls()
                 pending = None
                 glfw.set_window_title(window, title)
+            if models.open:
+                if port.index not in models.previews:
+                    models.previews[port.index] = _thumbnail(port.ctx, port.scene)
+                    models.texture = None
+                if preview is None:
+                    for index in models.visible():
+                        if index not in models.previews and index not in models.failed:
+                            preview_index = index
+                            preview = worker.submit(_preview, args, paths[index])
+                            break
             port.draw(port.ctx.screen)
             glfw.swap_buffers(window)
             dirty = False
@@ -341,5 +457,8 @@ def _run(glfw, window, port, args, ready):
                 dirty = True
                 if ready:
                     ready(dict(report, pid=os.getpid(), models=len(paths)))
-        glfw.wait_events()
+        if preview is not None:
+            glfw.wait_events_timeout(0.06)
+        else:
+            glfw.wait_events()
     return dict(report, models=len(paths), closed=True)
