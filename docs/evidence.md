@@ -6,6 +6,10 @@ Retail 4.1.1.97 offline indexing found 14 Workshop mod projects and 70 block can
 
 A seven-block serialization fixture passed native field and snapshot readback, reimported without unknowns and was visually inspected. A replacement edit passed offline verification and generated a thumbnail. The fixture lacks a cargo network. A second fixture joined a Standard Airlock and rotated Hose150 to opposite faces of a vanilla cargo container. Its mount and conveyor screens passed. The native reread retained all three identities, two orientations and one group without conversion issues. Both rendered sides were inspected. The mixed C# export compiled and an isolated wheel validated the plan outside the checkout.
 
+A first mod probe failed during Steam project lookup before the world loaded. The revised runner staged compiled Content under local project references without the mods' scripts. In a disposable retail 4.1.1.97 session at f714fb4 the native probe matched all 368 catalogue entries. All seven modded minima, sizes and mount cell maps matched the offline extraction exactly. Cleanup checks found neither owned world nor either staged mod content tree. Exact run identifiers and logs stay in the private evidence directories.
+
+With the captured profile, both mixed-fixture contacts were geometrically confirmed. The conveyor screen and script compilation passed. The native grid and snapshot were byte-identical to the offline profile output. A second edit replaced Hose150 with HoseHeavy. Offline reimport confirmed the replacement, rotation and group without conversion issues. These results cover definitions and serialization. The live session did not spawn or paste the test fixture.
+
 Synthetic checks cover dependencies, world list selection, overrides, conflicts, profile invalidation, weapon supply, production inputs and power demand. World list selection used a simulated decoded record. No custom gameplay scripts were simulated. Blueprint pasting, scripted transfer, docking, walking, power switching and independent review remain unverified.
 
 ## Offline checks

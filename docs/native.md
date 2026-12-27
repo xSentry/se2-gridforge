@@ -18,7 +18,7 @@ $env:GRIDFORGE_CATALOG = (Resolve-Path local/next.json).Path
 gridforge query DeckPanel250
 ```
 
-`$game` is the installed SE2 root and `$log` an authorized local recording from that build. Use a fresh output filename. The build is caller-declared. The SHA-256 digest covers canonical block data and detects drift, without authenticating the source. Extraction processes Armors and Blocks only. Inspect missing and added entries even when the count agrees. Runtime cell enumeration has compiled but its native coordinate convention remains unconfirmed. Direction-only entries map to possible contact. A confirmed contact means opposing declared cells coincide geometrically. Damage, build-dependent mounting and engine retention still require native evidence.
+`$game` is the installed SE2 root and `$log` an authorized local recording from that build. Use a fresh output filename. The build is caller-declared. The SHA-256 digest covers canonical block data and detects drift, without authenticating the source. Extraction processes Armors and Blocks only. Inspect missing and added entries even when the count agrees. The [mod probe comparison](evidence.md#installed-mod-profiles) matched generated surfel coordinates on seven variants. Other blocks need their own checks. Direction-only entries map to possible contact. A confirmed contact means opposing declared cells coincide geometrically. Damage, build-dependent mounting and engine retention still require native evidence.
 
 ## Compile offline
 
