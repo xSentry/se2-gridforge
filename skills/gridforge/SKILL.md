@@ -5,7 +5,7 @@ description: Use GridForge for Space Engineers 2 (SE2) ships, rovers, bases, sta
 
 ## Find the project tools
 
-For a concept-only request, skip setup and file creation. Start at “Start with the player's route”. Describe the distinct footprints, chosen layout and player-visible details in words. Label estimates and proposed checks.
+For a concept-only request, skip setup and file creation. Start at “Start with the player's route”. Describe how the layout fits the brief and what the player will notice. Label estimates and proposed checks.
 
 Work from the consuming mod root. Read its project instructions and identify existing layout scripts, catalogue choices and host integration. On Windows prefer `.\.gridforge\gridforge.cmd` for every `gridforge` command below. It selects this project’s environment and local catalogue in each new shell. For example, check `.\.gridforge\gridforge.cmd inspect --help` and `.\.gridforge\gridforge.cmd query SlidingDoor`.
 
@@ -29,7 +29,7 @@ For a clickable chat button run `gridforge view <design-folder> --link` and use 
 
 Identify approach direction, gate, work position, maintenance side and exit. Reserve turning and wheel sweep where needed. Separate moving roots from foundations. Describe what should fail after losing the battery, closing a door or removing a support. Work in a new local project file and preserve the original.
 
-For new builds and layout changes, read **Plan a working shift** and **Give each build its own footprint** in `docs/design.md` (under `.gridforge/` in managed projects) before choosing the shell. Infer crew, shifts, nights aboard, visitors, environment, payload and time between resupply from the brief. Choose and record plausible defaults without waiting for a room list. Respect limited refits, props and deliberately damaged designs.
+For new builds and layout changes, read **Plan a working shift** and **Choose a footprint that fits the brief** in `docs/design.md` (under `.gridforge/` in managed projects) before choosing the shell. Infer crew, shifts, nights aboard, visitors, environment, payload and time between resupply from the brief. Choose and record plausible defaults without waiting for a room list. Respect limited refits, props and deliberately damaged designs.
 
 Use the identity the user gives you. Otherwise infer it from the site, occupants, mission, history and references. State any assumptions. Decide how a player will recognise this particular build from its outline, its construction and a decorative detail up close. Invent motifs from the brief and carry them through the exterior and interior. Never use a guide example as a default design.
 
@@ -81,9 +81,11 @@ For docking, design a real visitor and a host. Check the empty lane, contact and
 
 Read `.gridforge/docs/design.md` and `.gridforge/docs/render.md` in a managed project or `docs/design.md` and `docs/render.md` in the checkout. For a new design, translate the brief and references into an identifiable unpainted silhouette, a structural rule, the largest deliberate gap and the first place the player should look. Name the worst viewing angle. Keep the payload, clearances and player task fixed.
 
-**Give every new build a distinct footprint.** Build three different arrangements of the main volumes and routes. Run `gridforge compare local/a.json local/b.json local/c.json --output local/choices.png` and **open the PNG**. Compare unpainted top and side views with each other, sibling designs and the closest available prior work in the project. Reject a recycled layout even if mirrored, rotated, resized, reseeded or dressed differently. Rework the major spaces and the gaps between them until each stands apart. For a focused edit compare the original and revision. Preserve requested shapes, shared modules and locked features.
+**Choose the footprint deliberately.** Start from the current site, task and identity. Similar or identical footprints are fine when they serve the brief. If you keep reaching for the same arrangement out of habit, try a different relationship between the main spaces and routes before settling on it. Keep whichever works best.
 
-Say what wins and what each alternative sacrifices. Revise the weakest view with a structural change. Follow **Finish the details** in the design guide before delivery. Build the decoration into the plan and inspect it from the approach, at player height and on the least visible side. Rework generic, copied or unfinished areas and repeat the affected access and equipment checks.
+For an open brief, explore three arrangements. Run `gridforge compare local/a.json local/b.json local/c.json --output local/choices.png` and **open the PNG**. Read the unpainted top and side views. Nearby project examples can help reveal habitual choices. For a standard design or focused edit, preserve fixed features and compare only the choices open to change.
+
+Explain the trade-offs and improve the weakest view within scope. Follow **Finish the details** in the design guide before delivery. Build the decoration into the plan and inspect it from the approach, at player height and on the least visible side. Rework generic or unfinished areas and repeat the affected access and equipment checks.
 
 For each reference, describe one visible relationship you can test in two views. For example, the roof of a truck projects beyond its glass, but stops before the wheel arch. Adapt that relationship to the new payload. Reserve the actual cockpit, machinery, power, exhaust or suspension space **before** choosing the silhouette. Make a short test assembly for an unfamiliar slope family or a glazed corner. Check both hands on the mesh before repeating it.
 
@@ -102,7 +104,7 @@ For large and small builds, follow “Design the skin around the machinery” in
 ### Review the result
 
 1. **Read the shape before the explanation.** At thumbnail size identify the working end, what carries the load and the main gap. Compare the weakest elevation to the reference relationship. If an independent reviewer is available, show the unlabeled views first. Record the visible miss, the change to test and the feature to protect.
-2. **Check the finish at full size.** Trace each distinct kind of junction through its corners and ends. Follow a highlight across each bevel into its end cap. Inspect the opposite side and underside for steps, slits and sawteeth. Check where repeated sections start, change purpose and stop. Show what distinguishes the footprint from its closest comparison and point out the details that reveal who uses the build. State which comparisons or views were unavailable.
+2. **Check the finish at full size.** Trace each distinct kind of junction through its corners and ends. Follow a highlight across each bevel into its end cap. Inspect the opposite side and underside for steps, slits and sawteeth. Check where repeated sections start, change purpose and stop. Show how the layout supports the task and point out the details that reveal who uses the build. State which views were unavailable.
 3. **Test it in use.** Match the cameras, lighting and payload across edits. Check a second sun angle and `--lamps-off`. Compare a door at `--door-open 0` and `1` from the same standing point. Check through glass from inside and out. Review wheels at both steering extremes under compression and read `wheel_contacts`. Undo a change that only looks better from one flattering camera or costs access. Keep the last passing version. Repeat until observed defects are fixed or a concrete limitation is documented.
 
 ### Budget the complete mission

@@ -9,7 +9,7 @@ For an update request without design work, run `python -I -B "$env:LOCALAPPDATA\
 
 ## Start a design
 
-For a concept-only brief, read “Plan a working shift”, “Give each build its own footprint” and “Finish the details” in `$env:LOCALAPPDATA\GridForge\source\docs\design.md`. Describe distinct layout options and the details that express the chosen identity. Describe checks as proposed and mark assumed dimensions and capacities. Skip setup, project registration and file generation. For a build, edit or inspection, start the session as follows.
+For a concept-only brief, read “Plan a working shift”, “Choose a footprint that fits the brief” and “Finish the details” in `$env:LOCALAPPDATA\GridForge\source\docs\design.md`. Describe how the layout serves the task and which details express the chosen identity. Describe checks as proposed and mark assumed dimensions and capacities. Skip setup, project registration and file generation. For a build, edit or inspection, start the session as follows.
 
 Read the active project's instructions. Use the user installation even when a mod also has legacy tooling. Run this once per request in PowerShell, including after installation. The startup checks main for updates and refreshes the local block catalogue when needed. A missing cache can launch SE2 once in a disposable world. Respect any launch restrictions by passing `--offline`. Stop on failure, report what blocked setup and never retry a native run automatically.
 
@@ -36,7 +36,7 @@ Use `$game = $session.game` and `$sdk = $session.sdk`. For requested Workshop bl
 
 ## Design and deliver
 
-For new builds and layout changes, apply “Plan a working shift” and “Give each build its own footprint” in `$source\docs\design.md` before settling on a hull or footprint. Derive furnished spaces, supply routes and power needs from the mission and crew even when the prompt only names the build. Give every new design a distinct layout. Use the stated or inferred identity to shape the structure and decoration. Follow “Finish the details” and check the finished interior and systems together.
+For new builds and layout changes, apply “Plan a working shift” and “Choose a footprint that fits the brief” in `$source\docs\design.md` before settling on a hull or footprint. Derive furnished spaces, supply routes and power needs from the mission and crew even when the prompt only names the build. Question habitual design choices. Reuse a footprint when it suits the brief. Use the stated or inferred identity to shape the structure and decoration. Follow “Finish the details” and check the finished interior and systems together.
 
 Read the updated `$source\skills\gridforge\SKILL.md` starting at “Start with the player's route”. Resolve its docs under `$source\docs`. Substitute `& $session.command` for every gridforge command. Retain the absolute command path for fresh shells. It always starts in the returned workspace. Use a unique subfolder for each design and revision. For custom generators use the returned Python and set GRIDFORGE_GAME and GRIDFORGE_SDK from the session and GRIDFORGE_CATALOG from the selected profile or vanilla session. Without an SDK, report missing mesh and engineering evidence.
 
