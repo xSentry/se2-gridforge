@@ -1,13 +1,15 @@
 ---
 name: gridforge
-description: Update GridForge or create, revise, render and inspect Space Engineers 2 (SE2) grid assets such as ships, rovers, stations and blueprints using vanilla or subscribed Steam Workshop blocks. Use for standalone designs and for delivering finished layouts into mods.
+description: Update GridForge or create, revise, render and inspect Space Engineers 2 (SE2) ships, rovers, bases, stations and blueprints using vanilla or subscribed Steam Workshop blocks. Includes crew interiors, conveyors, production, storage and power for standalone designs and mod layouts.
 ---
 
 ## Update GridForge
 
 For an update request without design work, run `python -I -B "$env:LOCALAPPDATA\GridForge\source\tools\standalone.py" --update-only` in PowerShell. Report the returned update status and revision. A failed fetch leaves the latest version unknown. Stop here for update-only requests.
 
-## Start every design request
+## Start a design
+
+For a concept-only brief, read “Plan a working shift” in `$env:LOCALAPPDATA\GridForge\source\docs\design.md`. Describe checks as proposed and mark assumed dimensions and capacities. Skip setup, project registration and file generation. For a build, edit or inspection, start the session as follows.
 
 Read the active project's instructions. Use the user installation even when a mod also has legacy tooling. Run this once per request in PowerShell, including after installation. The startup checks main for updates and refreshes the local block catalogue when needed. A missing cache can launch SE2 once in a disposable world. Respect any launch restrictions by passing `--offline`. Stop on failure, report what blocked setup and never retry a native run automatically.
 
@@ -33,6 +35,8 @@ For a clickable chat button run `& $session.command view <design-folder> --link`
 Use `$game = $session.game` and `$sdk = $session.sdk`. For requested Workshop blocks, existing modded blueprints or a named world's mods, read “Use subscribed blocks in blueprints” in `$source\skills\gridforge\SKILL.md` and `$source\docs\mods.md` before planning. Start with `& $session.command mods list` and `& $session.command mods search <term>`. Inspect matching IDs, select only the intended mods and dependencies, then follow the profile, schema 2 and reimport steps there. Use `& $session.command --catalog $modSet.catalog` as the command prefix for the selected profile. Keep the session's vanilla catalogue for unmodded designs. Preserve `gridforge-mods.json` with the blueprint and report the required mods. A standalone blueprint using subscribed blocks needs no `--project`.
 
 ## Design and deliver
+
+For new builds and layout changes, apply “Plan a working shift” in `$source\docs\design.md` before settling on a hull or footprint. Derive furnished spaces, supply routes and power needs from the mission and crew even when the prompt only names the build. Check the finished interior and systems together.
 
 Read the updated `$source\skills\gridforge\SKILL.md` starting at “Start with the player's route”. Resolve its docs under `$source\docs`. Substitute `& $session.command` for every gridforge command. Retain the absolute command path for fresh shells. It always starts in the returned workspace. Use a unique subfolder for each design and revision. For custom generators use the returned Python and set GRIDFORGE_GAME and GRIDFORGE_SDK from the session and GRIDFORGE_CATALOG from the selected profile or vanilla session. Without an SDK, report missing mesh and engineering evidence.
 
