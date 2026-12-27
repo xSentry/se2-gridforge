@@ -1,10 +1,38 @@
 import shutil
 import subprocess
 import unittest
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 
 class NativeGuards(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pwsh"), "Requires PowerShell 7")
+    def test_content_only_staging(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Content").mkdir()
+            (root / "Content/fixture.def").write_text("test")
+            (root / "Scripts").mkdir()
+            (root / "Scripts/foreign.cs").write_text("test")
+            (root / "stage").mkdir()
+            import os
+
+            subprocess.run(
+                [
+                    "pwsh",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-Command",
+                    "$ErrorActionPreference='Stop'; . ./tools/NativeGuard.ps1; Copy-ProbeContent $env:GF_TEMP (Join-Path $env:GF_TEMP 'stage/Content')",
+                ],
+                env={**os.environ, "GF_TEMP": tmp},
+                cwd=Path(__file__).resolve().parents[1],
+                timeout=6,
+                check=True,
+            )
+            self.assertTrue((root / "stage/Content/fixture.def").is_file())
+            self.assertFalse((root / "stage/Scripts").exists())
+
     @unittest.skipUnless(shutil.which("pwsh"), "Requires PowerShell 7")
     def test_refusal_and_cleanup_boundaries(self):
         # No process enumeration, actual saves, launches or deletions.

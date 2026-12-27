@@ -69,7 +69,7 @@ With the matching installation selected, use `./tools/Verify-Native.ps1 -GameDir
 
 ## Mod catalogue capture
 
-The offline profile builder can use a separate opt-in catalogue run for trusted projects. This runs the selected mods' scripts in SE2. Finish the offline checks first. Follow all session, ownership and cleanup rules above. Supply each exact local project file, dependencies first. The following example assumes the two project paths and installation have been resolved locally.
+The offline profile builder can use a separate opt-in catalogue run for trusted projects. The runner stages only compiled Content under local project IDs. It leaves out Workshop service references and third-party scripts. Finish the offline checks first. Follow all session, ownership and cleanup rules above. Supply each exact local project file, dependencies first. The following example assumes the two project paths and installation have been resolved locally.
 
 ```powershell
 $stage = $null

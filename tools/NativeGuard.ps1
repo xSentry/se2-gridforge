@@ -1,3 +1,14 @@
+# Only copy built content into a fresh, owned staging directory.
+function Copy-ProbeContent([string]$SourceRoot, [string]$Destination) {
+    $source = Get-Item -LiteralPath (Join-Path $SourceRoot 'Content') -Force -ErrorAction Stop
+    if (!$source.PSIsContainer -or $source.LinkType -or
+        (Get-ChildItem -LiteralPath $source.FullName -Force -Recurse | Where-Object LinkType)) {
+        throw 'Expected regular compiled content'
+    }
+    if (Test-Path -LiteralPath $Destination) { throw 'Expected a fresh content folder' }
+    Copy-Item -LiteralPath $source.FullName -Destination $Destination -Recurse -ErrorAction Stop
+}
+
 # Pure decisions used by the live operator and offline counterexamples.
 function Assert-ProbeStart([bool]$Occupied, [bool]$SteamReady, [string[]]$Worlds) {
     if ($Occupied) { throw 'Another SE2 session is open' }

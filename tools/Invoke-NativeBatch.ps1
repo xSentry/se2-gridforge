@@ -16,6 +16,7 @@ $stage = Join-Path $root "local/$token"
 $version = (Get-Item "$bin/Game2.Simulation.dll").VersionInfo.FileVersion
 $vanilla = Get-Content "$game/GameData/Vanilla/Vanilla.vrgproj" -Raw | ConvertFrom-Json
 $projects = @()
+$modSources = @()
 $dependencies = @($vanilla.'$Value'.ProjectID)
 if ($ModProject.Count -and ($CatalogOutput -or $IntegrationScripts)) {
     throw 'Mod extraction requires a separate private log'
@@ -30,7 +31,7 @@ foreach ($item in $ModProject) {
     foreach ($required in $mod.ProjectDependencies) {
         if ($required.Guid -notin $dependencies.Guid) { throw 'List all project dependencies first' }
     }
-    $projects += $file.FullName
+    $modSources += [pscustomobject]@{ Folder=$file.DirectoryName; Id=([guid]$mod.ProjectID.Guid).ToString() }
     $dependencies += $mod.ProjectID
 }
 if ($IntegrationScripts) {
@@ -52,7 +53,7 @@ function Assert-Idle([switch]$CheckWorlds) {
         [bool](Get-Process steam -ErrorAction Ignore)) $prior
 }
 
-function New-ProbeProject([string]$Name) {
+function New-ProbeProject([string]$Name, [string]$ProjectGuid = [guid]::NewGuid().ToString()) {
     $project = "$stage/$Name/$Name.vrgproj"
     New-Item -ItemType Directory -Path "$stage/$Name/Scripts/Simulation" | Out-Null
     $bundles = $vanilla.'$Bundles'
@@ -63,7 +64,7 @@ function New-ProbeProject([string]$Name) {
         '$Type' = $vanilla.'$Type'
         '$Value' = [ordered]@{
             Name=$Name; Version='0.1.0.0'; Type='Mod'
-            ProjectID=[ordered]@{ Guid=[guid]::NewGuid().ToString(); ModId=$null; ServiceId='' }
+            ProjectID=[ordered]@{ Guid=$ProjectGuid; ModId=$null; ServiceId='' }
             ModSetup=$null
             ProjectDependencies=$dependencies
             ProjectDirectories=@(); UsedBuildStream=''
@@ -105,7 +106,7 @@ function Invoke-Probe([string]$Phase, [string]$Project, [string]$Until, [string]
     try {
         Get-ChildItem -LiteralPath $Source -Force | Where-Object Name -ne 'modlist.vrb' |
             Copy-Item -Destination $world -Recurse
-        $projectPaths = (@($Project) + $projects) -join '";"'
+        $projectPaths = ($projects + @($Project)) -join '";"'
         $options = @('-startupTag:HUB','-loadScripts',('-projectPaths:"'+$projectPaths+'"'),
             ('-globalProjectDirs:"'+$game+'\GameData";"'+$game+'\VRage\GameData"'),
             "-start:$id",'-nosplash','-forceDisableCrashReporting')
@@ -187,7 +188,7 @@ try {
     $env:PYTHONPATH = "$root/src"
     python -m unittest discover -s "$root/tests"
     foreach ($case in 'build','catalog','threshold','spawn','reload') {
-        if ($case -in 'threshold','spawn','reload' -and ($CatalogOutput -or $projects.Count -or !$previous)) { continue }
+        if ($case -in 'threshold','spawn','reload' -and ($CatalogOutput -or $modSources.Count -or !$previous)) { continue }
         python "$PSScriptRoot/check_native.py" $game --case $case
     }
     $empty = "$game/GameData/Vanilla/Worlds/EmptyWorld"
@@ -214,9 +215,35 @@ try {
         }
         return
     }
-    $catalog = New-ProbeProject GridForgeCatalog
-    Copy-Item "$PSScriptRoot/probes/Catalog.cs" GridForgeCatalog/Scripts/Simulation
-    Invoke-Probe Catalog $catalog done $empty
+    # Resolve each explicitly selected project locally. Workshop references can
+    # trigger Steam lookup before UGC initialization during HUB startup.
+    $dependencies = @($vanilla.'$Value'.ProjectID)
+    $copies = @()
+    try {
+        foreach ($source in $modSources) {
+            $name = 'GridForgeContent' + $projects.Count
+            $projects += New-ProbeProject $name $source.Id
+            $dependencies += [ordered]@{ Guid=$source.Id; ModId=$null; ServiceId='' }
+            $destination = Join-Path $stage "$name/Content"
+            $copies += $destination
+            Copy-ProbeContent $source.Folder $destination
+        }
+        $catalog = New-ProbeProject GridForgeCatalog
+        Copy-Item "$PSScriptRoot/probes/Catalog.cs" GridForgeCatalog/Scripts/Simulation
+        Invoke-Probe Catalog $catalog done $empty
+    } finally {
+        foreach ($path in $copies) {
+            if (!(Test-Path -LiteralPath $path)) { continue }
+            $dir = Get-Item -LiteralPath $path -Force
+            if ($dir.LinkType -or $dir.Name -cne 'Content' -or
+                $dir.Parent.Name -cnotmatch '^GridForgeContent[0-9]+$' -or
+                $dir.Parent.LinkType -or $dir.Parent.Parent.FullName -ne (Resolve-Path -LiteralPath $stage).Path) {
+                throw 'Staged content ownership mismatch'
+            }
+            Remove-Item -LiteralPath $dir.FullName -Recurse -Force
+            if (Test-Path -LiteralPath $path) { throw 'Staged content cleanup failed' }
+        }
+    }
     if ($projects.Count) {
         Write-Host "Private mod capture $stage/Catalog.log. Use mods build --log to verify the selected blocks."
         return
