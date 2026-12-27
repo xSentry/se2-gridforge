@@ -81,7 +81,9 @@ def check(data, label, rows):
     if events != [
         f"empty {label}",
         f"loaded {label} {count}",
-        f"placed {label} {count}",
+        # Zero drag volume places one copy of the bundle. Count individual
+        # blocks from the server sample below, independently of this result.
+        f"placed {label} 1",
         f"paste sampled {label}",
     ]:
         raise ValueError("Missing or repeated load, placement or server sample")

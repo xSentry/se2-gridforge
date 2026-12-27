@@ -25,7 +25,7 @@ class PasteEvidence(unittest.TestCase):
         self.rows = [
             "empty lab",
             "loaded lab 2",
-            "placed lab 2",
+            "placed lab 1",
             "block test -1 0 7 Forward Up",
             "block test 2 -3 5 Backward Up",
             "paste sampled lab",
@@ -48,6 +48,13 @@ class PasteEvidence(unittest.TestCase):
                 check(self.data, "lab", self.rows[:i] + self.rows[i + 1 :])
             with self.subTest(duplicate=i), self.assertRaises(ValueError):
                 check(self.data, "lab", self.rows[: i + 1] + self.rows[i:])
+
+    def test_reject_wrong_copy_count_even_if_block_records_match(self):
+        for copies in (0, 2):
+            rows = self.rows.copy()
+            rows[2] = f"placed lab {copies}"
+            with self.assertRaises(ValueError):
+                check(self.data, "lab", rows)
 
     def test_reject_bad_inputs(self):
         for key, value in [
