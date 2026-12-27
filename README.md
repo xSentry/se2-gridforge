@@ -70,6 +70,30 @@ Use [blueprint motion](docs/blueprints.md#simulate-mechanical-motion) on an impo
 
 Edits go to a new folder. Keep the original import and its private `native/` files together. After a native grid change, GridForge verifies the archive offline and renders a new 200 × 200 thumbnail with the render extra. Use `--no-thumbnail` to retain the original icon. GridForge does not install the result. In-game loading remains unverified.
 
+## Build from a reference photo
+
+Attach a photo to your prompt. Tell GridForge which details to keep and what the vehicle should do in game.
+
+```text
+Use $gridforge to build the armored 4×4 in this photo with vanilla SE2
+blocks. Keep the wide stance, split windshield, tan armor and raised
+fenders. Give it a driver’s seat, a passenger seat and cargo space.
+Fit a rotating turret I can aim and fire from the driver’s seat. Keep
+the mount low, connect the turret to cargo and make sure it clears the
+antennas. Save a playable blueprint and render it from the photo’s angle.
+```
+
+<table>
+  <tr>
+    <th width="50%">Reference photo</th>
+    <th width="50%">GridForge render</th>
+  </tr>
+  <tr>
+    <td><img src="docs/media/sandcat-reference.png" alt="Tan armored 4×4 with a shielded roof gun"></td>
+    <td><img src="docs/media/sandcat-blueprint.png" alt="Sandcat blueprint with a split windshield, raised fenders and a rotating roof turret"></td>
+  </tr>
+</table>
+
 ## Built with GridForge
 
 GridForge rendered these 16 designs offline with the Space Engineers 2 Mod SDK. Each model is shown at its own scale.
