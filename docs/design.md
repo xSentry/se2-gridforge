@@ -32,14 +32,15 @@ Record the job, candidate keys, rejected alternative and reason, required empty 
 
 Choose fittings that serve this particular owner. A fleet may share controls and brow geometry while the work changes between trucks. A recovered machine might carry a replacement plate, a repair brace and a mismatched case. Keep stripes at genuine pinch points. Allow an uninterrupted field beside the key control. Cut unrelated ornaments and avoid repeating tiny blocks across quiet surfaces. Review the distinct families actually used against the shortlist. A high count of armour variants can conceal an empty design.
 
-### Corrections worth carrying forward
+### Diagnose weak details
 
-| Earlier symptom | First-pass decision | Evidence to collect |
+| Symptom | Design change | What to verify |
 | --- | --- | --- |
-| Flea’s square roof and undersized running gear overwhelmed the driver | Start with the seat, visible parcel, hoop, lower sight channel and tyre envelope. Keep air around the driver. | In one study the first visible ground improved from about 9.9 m to 5.8 m. Measure again for the new cab. |
-| Bulldog had a plain face and small-looking rims despite meeting its block checks | Build a wheel and shoulder section alongside the grille, lamps and cab. Use trusses, vent and pipe inserts, handrails, extinguisher, cable fittings and service controls where they have work to do. | Its revisions went from 13 to 22 distinct stock types. Inspect what those extra parts accomplish. A weapon requires the actual device, support, supply, controls and clear arc. |
-| Firefly’s lamp looked like a box on a stick and the case masked the hatch | Size the light around its emitters and foot. Set the case below the worker’s reach line. | A one-cell change recovered two lost hatch sightlines. Repeat both hits and misses against the actual meshes. |
-| Cricket’s uninterrupted chin suggested pushing. The heavy cab unloaded the rear axle. | Expose the grille, separate the steps and put a real tool case in the first approach view. Place the axle and batteries before committing to the body. | Check the role at thumbnail size, the hands at the case and the axle reactions with the tray empty as well as loaded. |
+| The silhouette looks like a toy | Compare the operator, glazing, grip size and structural thickness. Reduce oversized trim. Set stance, wheel size and arch together from the actual load. | Inspect the unpainted profile beside a known-scale part. Check compressed and steered clearances and the nearest visible ground. |
+| A broad panel still looks empty after painting | Break it at a real service joint. Recess functional equipment, support its edges and terminate a rail or utility run there. Leave room for hands and a clear patch beside controls. | Inspect from the working position. Remove a fitting in a copy. If its absence changes neither the job, construction nor identity, reconsider it. |
+| The shape suggests the wrong job | Find the feature causing that reading. Change the outline and bring the most distinctive working equipment into the first normal approach view. | Hide titles, paint and context. Compare the nearest lookalike from both approach and departure. |
+| The render shows a useful fitting but the player cannot use it | Move the mounting face or clear the obstruction. Check both ends of a working connection and provide a safe operating position. | Try the intended target and an adjacent miss. Retest the supporting structure, access and equipment with the load in place. |
+| A mechanism passes in isolation but fails when installed | Revisit mass distribution, operating clearance and supply before enclosing the machinery. | Inspect real mounts. Exercise empty, loaded and failed supply scenarios and identify the remaining native checks. |
 
 For a level two-axle vehicle, let L be the wheelbase, x the centre of mass distance aft of the front contact and h its height above the road. At deceleration a the simple rigid-body rear load fraction is `(x - h * a / g) / L`. Use a consistent axis and metres. For a tandem group, state the assumed support centre and test both limiting contact positions. If the rear unloads, revisit the layout before quoting an ideal stop distance. A positive estimate leaves suspension, slopes, wheel forces and handling to native checks.
 

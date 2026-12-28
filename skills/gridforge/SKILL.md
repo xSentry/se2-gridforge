@@ -45,12 +45,12 @@ For new assets and redesigns, **survey the entire active block catalogue before 
 
 Inspect the nose, both flanks, cab, work end and underside at suit height. Look for an armour placeholder where a protected lamp, truss, vent insert, handrail, tread, terminal, breaker, extinguisher, case, cable bend or pipe assembly could explain how this machine works. Fit the appropriate parts, trace each to its mount or destination, and finish the surrounding edges. Use varied hardware, structural shapes and small trim together. Keep quiet panels beside controls. A number of distinct block types alone cannot establish quality.
 
-**Lessons from the vehicle builds**
+**Diagnose the first pass**
 
-- **Flea** looked top-heavy on small wheels. A lower centre channel, exposed driver, swept hoop and coherent wheel stance gave the courier its scale. Preserve useful gaps.
-- **Bulldog** gained weight and identity through broad wheel guards, a recessed truss grille, protected lights, vents, grips and reachable service hardware. The real turret needed support, finite ammunition and a feed path. Choose wheel, rim and arch together for the load.
-- **Firefly** needed a small braced lamp and a lower case so the hatch behind it remained usable. Check the fitting from the working side and deliberately miss the target once.
-- **Cricket** read as a tug until the deep nose opened up, the visor thinned and a mechanic’s case became visible between the wheels. Moving the front axle forward and batteries aft also fixed a predicted braking problem. Test loaded and empty.
+- When a build feels toy-like, check the scale of the glazing, supports, edge thickness and repeated shapes against a suited person. Reduce oversized trim. Preserve useful gaps and vary the depth of neighbouring surfaces. Check stance, wheel travel and how the load reaches the ground.
+- When a face looks unfinished, decide what needs to admit air, light or material, what must resist impact and what a worker needs to reach. Use the appropriate stock fittings. Recess exposed hardware, support it and end its trim at a joint. Check the same standard on the hidden side and underside.
+- When the role is ambiguous, make the working equipment visible on the normal approach. Change a misleading outline before adding stripes or labels. Express ownership through construction, protection and maintenance choices as well as paint.
+- When a detail masks a control, move the obstruction or change the approach. Try a direct hit and a near miss with a neighbouring fitting present. Recheck the driver’s view, clearance and the supply path after each change.
 
 Use reference art for character, stance and job. Correct distorted proportions using a suited operator, real machinery, payload and travel. Never turn image ratios into acceptance targets. Compare raw front, rear, both sides, top and underside, then clay, silhouette, driver and worker views. If the role is unclear at distance or the model looks like a toy, fix the shape and hardware before enhancing the render. Apply [the first build inspection](../../docs/design.md#first-build-inspection) and the host’s review rules.
 
