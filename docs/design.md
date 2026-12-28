@@ -2,6 +2,54 @@
 
 Start with what the player does. Write down where they arrive, what they must recognise, where they work, what needs servicing and how they leave. Give each of those places a physical space before adding a shell. Save the original, the alternatives and the revised winner.
 
+## First build inspection
+
+Build a convincing working section before repeating an armour pattern. The best time to discover a recessed lamp needs two cells of depth is while the frame is still open.
+
+### Survey the palette
+
+Use the active vanilla or requested mod profile. This PowerShell example produces a compact list instead of printing thousands of mount cells. Keep the unfiltered result for the whole design.
+
+```powershell
+$blocks = & $session.command query | ConvertFrom-Json -AsHashtable
+if ($LASTEXITCODE -or !$blocks) { throw 'Catalogue query failed' }
+$blocks.Keys | Sort-Object | ForEach-Object {
+    [PSCustomObject]@{ Kind = $_; Cells = $blocks[$_].size -join 'x' }
+} | Format-Table -AutoSize
+```
+
+For a profile, insert `--catalog $modSet.catalog` before `query`. For the project CLI use `gridforge query`. Inspect the complete list by family, including blocks usually found inside buildings. Look beyond familiar armour, wedges and coloured cubes. Check each shortlisted candidate in the installed definitions and a small assembly. A vent insert can have a deep body. A compact lamp may mount on only one face. A rail can cross a sightline even when its bounding box fits. Check apparent scale against the grip, tyre, suited head or access hatch beside it.
+
+Record the job, candidate keys, rejected alternative and reason, required empty space and likely failure at each important station. Build the first pass with the actual working devices, hardware, local lighting and structure. Reserve smooth transitions and trim as you go. Do not postpone all small fittings to the last pass.
+
+| Inspect | What should be there on the first pass | Try to break it |
+| --- | --- | --- |
+| Approach and nose | Distinctive section, protected lenses with a real beam path, grille or intake where the machinery warrants one, a bumper carried by the frame | Cover paint and lamps. Can a worker tell a parts cart from a plough or a patrol truck? |
+| Cab and threshold | Glass with visible framing, a sill, grip and foothold where a suit approaches, a thin supported shade, instruments visible from the seat | Aim from the ground and from a step on each side. Move one cell. Test the rail, helmet, wheel and guard against the sightline. |
+| Flanks and frame | Arches following the swept tyre, structural rails, actual panels, breakers, tools, vents and covers near the equipment they serve | Follow one seam from nose to tail. Check both ends of cables. Inspect the hidden side and the panel with its neighbour installed. |
+| Work end | Job-specific hardware visible on approach, a marked latch, protected coupling, clear load path, local work light and distinct tail signature | Carry a load to it. Try an oblique approach, low aim, lights off, damaged support and blocked primary route. |
+| Underbody and roof | Continuous paths from payload to chassis, crossmembers, accessible packs, solid feet under masts and adequate travel | Inspect from below and above. Check confirmed mounts separately from possible contacts. Remove the critical support in a copy. |
+
+Choose fittings that serve this particular owner. A fleet may share controls and brow geometry while the work changes between trucks. A recovered machine might carry a replacement plate, a repair brace and a mismatched case. Keep stripes at genuine pinch points. Allow an uninterrupted field beside the key control. Cut unrelated ornaments and avoid repeating tiny blocks across quiet surfaces. Review the distinct families actually used against the shortlist. A high count of armour variants can conceal an empty design.
+
+### Corrections worth carrying forward
+
+| Earlier symptom | First-pass decision | Evidence to collect |
+| --- | --- | --- |
+| Flea’s square roof and undersized running gear overwhelmed the driver | Start with the seat, visible parcel, hoop, lower sight channel and tyre envelope. Keep air around the driver. | In one study the first visible ground improved from about 9.9 m to 5.8 m. Measure again for the new cab. |
+| Bulldog had a plain face and small-looking rims despite meeting its block checks | Build a wheel and shoulder section alongside the grille, lamps and cab. Use trusses, vent and pipe inserts, handrails, extinguisher, cable fittings and service controls where they have work to do. | Its revisions went from 13 to 22 distinct stock types. Inspect what those extra parts accomplish. A weapon requires the actual device, support, supply, controls and clear arc. |
+| Firefly’s lamp looked like a box on a stick and the case masked the hatch | Size the light around its emitters and foot. Set the case below the worker’s reach line. | A one-cell change recovered two lost hatch sightlines. Repeat both hits and misses against the actual meshes. |
+| Cricket’s uninterrupted chin suggested pushing. The heavy cab unloaded the rear axle. | Expose the grille, separate the steps and put a real tool case in the first approach view. Place the axle and batteries before committing to the body. | Check the role at thumbnail size, the hands at the case and the axle reactions with the tray empty as well as loaded. |
+
+For a level two-axle vehicle, let L be the wheelbase, x the centre of mass distance aft of the front contact and h its height above the road. At deceleration a the simple rigid-body rear load fraction is `(x - h * a / g) / L`. Use a consistent axis and metres. For a tandem group, state the assumed support centre and test both limiting contact positions. If the rear unloads, revisit the layout before quoting an ideal stop distance. A positive estimate leaves suspension, slopes, wheel forces and handling to native checks.
+
+### Before showing the first model
+
+1. Hide the title. At road distance name the job, direction and likely owner from shape, construction and carried equipment. Check the closest lookalike. An accidental tug, toy face or generic box needs a geometry change.
+2. Place the six unwarped views beside the design reference. Explain where operator height, rims, clearances or payload justify departures. Avoid pixel matching. Test the weakest view in raw SDK materials, clay and silhouette. A studio image may illustrate the result after this check.
+3. At suit height find the first grip, control and work target. Trace a credible visit and return. Look for surface detail on the rear, top and underside as carefully as on the front. Repeat with lights off and inspect the driver’s blind areas at both corners.
+4. For a blueprint, reimport and compare the actual kinds, positions, poses, paint, inventories, groups and actions. Break a required path in a private copy and verify the check notices. Distinguish a cosmetic fitting, an authored device, a successful offline check and an observed game action. Honour project-specific independent reviews and preserve their first impressions.
+
 ## Plan a working shift
 
 Start with the busiest ordinary day. Who arrives while another crew is asleep? What comes in full and leaves empty? Where does a mechanic stand while the line runs? Infer a practical answer from the mission, site, duration and size. Record assumptions beside the plan. For an abandoned site, work out its former routine first, then interrupt it where the story requires.

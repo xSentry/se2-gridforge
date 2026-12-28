@@ -39,6 +39,21 @@ Build and furnish the chosen layout. Keep the sketch beside the editable source.
 
 Run `gridforge poses` and `gridforge schema`. Use `gridforge query <substring> --face Up` for exact keys, including trailing spaces. Compare versions with `gridforge diff old.json new.json`. Check the active environment and tool version if commands are missing.
 
+## Build the detail into the first model
+
+For new assets and redesigns, **survey the entire active block catalogue before drawing the shell**. Run `gridforge query` without a filter and scan all names and sizes, including decorative, utility and interior families. In a user session use `& $session.command query`. Follow up on exact keys, mounts, poses, occupied space and SDK meshes. For each visible area, shortlist the real equipment, its supports, a useful fitting and the clearance to operate it. Try unfamiliar parts together at full scale. Reserve their depth before plating. If the first model is mostly armour around a seat, wheels and batteries, revisit the catalogue before presenting it.
+
+Inspect the nose, both flanks, cab, work end and underside at suit height. Look for an armour placeholder where a protected lamp, truss, vent insert, handrail, tread, terminal, breaker, extinguisher, case, cable bend or pipe assembly could explain how this machine works. Fit the appropriate parts, trace each to its mount or destination, and finish the surrounding edges. Use varied hardware, structural shapes and small trim together. Keep quiet panels beside controls. A number of distinct block types alone cannot establish quality.
+
+**Lessons from the vehicle builds**
+
+- **Flea** looked top-heavy on small wheels. A lower centre channel, exposed driver, swept hoop and coherent wheel stance gave the courier its scale. Preserve useful gaps.
+- **Bulldog** gained weight and identity through broad wheel guards, a recessed truss grille, protected lights, vents, grips and reachable service hardware. The real turret needed support, finite ammunition and a feed path. Choose wheel, rim and arch together for the load.
+- **Firefly** needed a small braced lamp and a lower case so the hatch behind it remained usable. Check the fitting from the working side and deliberately miss the target once.
+- **Cricket** read as a tug until the deep nose opened up, the visor thinned and a mechanic’s case became visible between the wheels. Moving the front axle forward and batteries aft also fixed a predicted braking problem. Test loaded and empty.
+
+Use reference art for character, stance and job. Correct distorted proportions using a suited operator, real machinery, payload and travel. Never turn image ratios into acceptance targets. Compare raw front, rear, both sides, top and underside, then clay, silhouette, driver and worker views. If the role is unclear at distance or the model looks like a toy, fix the shape and hardware before enhancing the render. Apply [the first build inspection](../../docs/design.md#first-build-inspection) and the host’s review rules.
+
 ## Use subscribed blocks in blueprints
 
 When a user names a Workshop mod, asks for subscribed blocks, supplies a modded plan or targets a modded world, resolve the block set **before** choosing geometry. Read `docs/mods.md` for the worked example. Keep vanilla-only designs on schema 1. Adding Workshop blocks to a standalone blueprint does not require registering a project.
