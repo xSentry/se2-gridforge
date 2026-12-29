@@ -1,6 +1,23 @@
-# ![GridForge for Space Engineers 2](docs/media/gridforge.svg)
+![GridForge for Space Engineers 2](docs/media/gridforge.svg)
 
-Describe a ship, rover or station to your AI coding agent. GridForge lets it build with real SE2 blocks, show you the design from any angle and generate code to spawn it in a mod.
+# GridForge — AI blueprint generator for Space Engineers 2
+
+Describe a ship, rover, station or base to your AI coding agent, or give it a reference image. GridForge uses real Space Engineers 2 (SE2) blocks to turn your design into a native blueprint you can paste in game.
+
+[Edit an existing blueprint](#create-or-edit-an-se2-blueprint), [explore it in the 3D viewer](#explore-a-design-in-3d) or check conveyor connections and moving parts before you build. Mod authors can also generate C# code to spawn designs in SE2 mods.
+
+**Free to use** · [Install GridForge](#install-once) · [Try the photo example](#build-from-a-reference-photo) · [Browse the gallery](#built-with-gridforge)
+
+<table>
+  <tr>
+    <th width="50%">Reference photo</th>
+    <th width="50%">GridForge render</th>
+  </tr>
+  <tr>
+    <td><img src="docs/media/sandcat-reference.png" alt="Tan armored 4×4 with a shielded roof gun"></td>
+    <td><img src="docs/media/sandcat-blueprint.png" alt="Sandcat blueprint with a split windshield, raised fenders and a rotating roof turret"></td>
+  </tr>
+</table>
 
 ## Install once
 
@@ -78,17 +95,6 @@ Fit a rotating turret I can aim and fire from the driver’s seat. Keep
 the mount low, connect the turret to cargo and make sure it clears the
 antennas. Save a playable blueprint and render it from the photo’s angle.
 ```
-
-<table>
-  <tr>
-    <th width="50%">Reference photo</th>
-    <th width="50%">GridForge render</th>
-  </tr>
-  <tr>
-    <td><img src="docs/media/sandcat-reference.png" alt="Tan armored 4×4 with a shielded roof gun"></td>
-    <td><img src="docs/media/sandcat-blueprint.png" alt="Sandcat blueprint with a split windshield, raised fenders and a rotating roof turret"></td>
-  </tr>
-</table>
 
 ## Built with GridForge
 
