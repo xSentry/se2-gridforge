@@ -1,0 +1,17 @@
+---
+layout: guide
+order: 6
+title: C# tools for Space Engineers 2 mods
+short: Export C# for mods
+category: Development
+summary: Generate grid builders for your simulation scripts.
+description: Use GridForge to generate C# builders for ships, stations and vehicles. Your SE2 mod controls when they spawn and how they persist.
+doc: integration
+---
+<h2>Install in your mod folder</h2>
+<blockquote><p>Install GridForge (https://github.com/xSentry/se2-gridforge) and use it in my project.</p></blockquote>
+<p>Project setup adds guidance to AGENTS.md. Keep the catalogue, tooling and previews outside the mod. Use the <a href="../install/">setup checklist</a> before extraction.</p>
+<h2>Define an encounter</h2>
+<blockquote><p>Use $gridforge to design a stranded depot with a parked rover. Show me the approach and route to the breaker. Generate C# builders in the project namespace. Preserve the existing spawn and save logic.</p></blockquote>
+<h2>Verify integration</h2>
+<p>Keep the generated builder and runtime in the same namespace. Compile against the target installation and test a save and reload for duplicate spawns. Players only need the mod and its game dependencies. Review <a href="{{ site.repo }}/blob/main/docs/distribution.md">distribution guidance</a> before release.</p>

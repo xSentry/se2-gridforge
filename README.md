@@ -6,7 +6,7 @@ Describe a ship, rover, station or base to your AI coding agent, or give it a re
 
 [Edit an existing blueprint](#create-or-edit-an-se2-blueprint), [explore it in the 3D viewer](#explore-a-design-in-3d) or check conveyor connections and moving parts before you build. Mod authors can also generate C# code to spawn designs in SE2 mods.
 
-**Free to use** · [Install GridForge](#install-once) · [Try the photo example](#build-from-a-reference-photo) · [Browse the gallery](#built-with-gridforge)
+**Free to use** · [Website and guides](https://xsentry.github.io/se2-gridforge/) · [Install GridForge](#install-once) · [Try the photo example](#build-from-a-reference-photo) · [Browse the gallery](#built-with-gridforge)
 
 <table>
   <tr>

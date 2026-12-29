@@ -1,0 +1,17 @@
+---
+layout: guide
+order: 1
+title: AI blueprint generator for Space Engineers 2
+short: Create a blueprint
+category: Design
+summary: Turn a description into a ship, rover or station using native SE2 blocks.
+description: Start with a job for your ship and a route for the player. This example builds a small cargo shuttle for short trips in space.
+doc: design
+---
+<h2>1. Describe the trip</h2>
+<p>After <a href="../install/">setup</a>, open a fresh coding agent session. Specify the environment, load and controls. A shuttle built for vacuum may have too little thrust for a planet.</p>
+<blockquote><p>Use $gridforge to design a one-seat cargo shuttle for zero gravity. Carry 5,000 kg between stations. Keep the rear connector visible from a camera and connect it to storage. Show me the boarding route, cockpit view and docking approach before saving a blueprint.</p></blockquote>
+<h2>2. Review the first pass</h2>
+<p>Ask for a <a href="../3d-viewer/">3D preview</a> and a loaded braking estimate. If the connector is recessed behind armor, ask the agent to bring it forward and repeat the clearance check.</p>
+<h2>3. Save and test</h2>
+<p>Ask the agent to save a native blueprint under a new name and add it to your local SE2 library. Paste it into a test world. Try boarding, braking and docking before carrying valuable cargo.</p>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title | escape }} | GridForge</title>
+<meta name="description" content="{{ page.description | escape }}">
+<link rel="canonical" href="{{ site.url }}{{ site.baseurl }}{{ page.url }}">
+<meta property="og:url" content="{{ site.url }}{{ site.baseurl }}{{ page.url }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ page.title | escape }} | GridForge">
+<meta property="og:description" content="{{ page.description | escape }}">
+<meta property="og:image" content="{{ site.url }}{{ site.baseurl }}/media/sandcat-blueprint.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{ site.baseurl }}/mark.svg">
+<link rel="stylesheet" href="{{ site.baseurl }}/site.css">
+<script defer src="{{ site.baseurl }}/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav>
+<a class="brand" href="{{ site.baseurl }}/"><img src="{{ site.baseurl }}/mark.svg" width="28" height="33" alt="">GridForge</a>
+<a href="{{ site.baseurl }}/#guides">Guides</a>
+<a href="{{ site.baseurl }}/gallery/">Gallery</a>
+<a href="{{ site.repo }}" class="github">GitHub ↗</a>
+<a class="button" href="{{ site.baseurl }}/install/">Get started</a>
+</nav></header>
+<main id="main">
+{{ content }}
+</main>
+<footer><div>GridForge · Independent community tool for Space Engineers 2 by Keen Software House.</div>
+<a href="{{ site.repo }}/blob/main/LICENSE">License</a>
+<a href="{{ site.repo }}/blob/main/docs/evidence.md">Verification</a>
+<a href="{{ site.repo }}/issues">Issues ↗</a></footer>
+</body></html>

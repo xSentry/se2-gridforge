@@ -1,0 +1,16 @@
+---
+layout: guide
+order: 3
+title: Create an SE2 blueprint from a reference image
+short: Build from a photo
+category: Reference
+summary: Translate a vehicle’s silhouette and working details into blocks.
+description: Give your AI coding agent a reference photo and tell it which features matter. The Sandcat example pairs a real vehicle with a GridForge render.
+doc: blueprints
+---
+<div class="pair"><img src="../media/sandcat-reference.png" fetchpriority="high" alt="Photo of a tan armored 4×4" width="750" height="600"><img src="../media/sandcat-blueprint.png" fetchpriority="high" alt="SE2 rover with matching fenders and roof gun" width="750" height="600"></div>
+<h2>Attach your image</h2>
+<p>Choose a three-quarter view that shows the wheelbase and cab. Give one known dimension if scale matters. Tell the agent what to assume about hidden parts.</p>
+<blockquote><p>Use $gridforge to build the armored 4×4 in this photo with vanilla SE2 blocks. Match the wide stance, split windshield and raised fenders. Fit two seats and a rotating roof turret. Check its sweep against the antennas. Render it from the photo’s angle.</p></blockquote>
+<h2>Compare the silhouette</h2>
+<p>Check roof height and axle spacing first. Ask for a second view showing driver access before refining paint. Save the <a href="../blueprint-generator/">native blueprint</a> and test steering and turret movement in game.</p>

@@ -1,0 +1,12 @@
+---
+layout: site
+---
+<article>
+<a class="label" href="{{ site.baseurl }}/#guides">← All guides</a>
+<h1>{{ page.title | escape }}</h1>
+<p class="intro">{{ page.description }}</p>
+{{ content }}
+<hr>
+<a class="button" href="{{ site.repo }}/blob/main/docs/{{ page.doc }}.md{{ page.anchor }}">Read the technical guide ↗</a>
+{% unless page.doc == 'integration' %}<a class="secondary" href="{{ site.baseurl }}/install/">Install GridForge →</a>{% endunless %}
+</article>

@@ -1,0 +1,74 @@
+* {box-sizing:border-box}
+:root {color-scheme:dark;--ink:#f4f6fa;--muted:#aebccd;--line:#303c4b;--gold:#ffb546}
+body {margin:0;background:#0f141c;color:var(--ink);font:1rem/1.6 "Segoe UI",Arial,sans-serif}
+nav,main,footer {width:min(90%,1250px);margin:auto}
+header {border-bottom:1px solid var(--line)}
+nav,footer,.brand,figcaption {display:flex;align-items:center;gap:2rem}
+nav {min-height:84px;font-weight:600}
+.brand {margin-right:auto;gap:.65rem;font-size:1.55rem;letter-spacing:-.05em}
+a {color:var(--gold);text-underline-offset:.24em}
+nav a,.button,.secondary,.guides a,.label {text-decoration:none;color:inherit}
+a:hover {color:white;text-decoration:underline}
+.skip {position:absolute;top:-100px;background:#111;padding:1rem}
+.skip:focus {top:0;z-index:2}
+button,.button,.secondary {font:600 1rem/1.4 "Segoe UI",Arial,sans-serif;cursor:pointer;border-radius:6px;border:1px solid #495568;background:transparent;color:var(--ink);padding:.8rem 1.3rem}
+.button,.secondary {display:inline-block;margin:.4rem .6rem .4rem 0}
+.button {background:var(--gold);color:#161511;border-color:transparent}
+.button:hover {background:#ffd085;color:#111;text-decoration:none}
+button:hover,.secondary:hover {border-color:var(--gold);text-decoration:none}
+nav .button {margin:0;padding:.58rem 1rem}
+.hero,.example {display:grid;grid-template-columns:1.06fr 1fr;align-items:center;gap:3%;padding:clamp(3rem,6vw,6rem) 0}
+.label,b,figcaption {font:600 .78rem/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.11em;color:var(--gold)}
+i {display:inline-block;width:25px;height:2px;vertical-align:middle;background:currentColor;margin-right:.45rem}
+h1,h2,h3 {letter-spacing:-.045em;line-height:1.08;margin:.42em 0}
+h1 {font-size:clamp(2rem,4.35vw + .22rem,4.65rem)}
+em {font-style:normal;color:var(--gold)}
+h2 {font-size:clamp(1.8rem,2.4vw + .5rem,2.8rem);margin-bottom:.8em}
+h3 {font-size:1.4rem;letter-spacing:-.025em;color:var(--ink);margin:.7em 0 .45em}
+p,li,small,footer {color:var(--muted)}
+.hero p,.intro {font-size:clamp(1.08rem,1vw + .45rem,1.3rem);max-width:49ch;margin:1.3rem 0 1.6rem}
+small {display:block;margin-top:1rem}
+figure {margin:0;min-width:0}
+.stage {position:relative;background:linear-gradient(#25303f 1px,transparent 1px),linear-gradient(90deg,#25303f 1px,transparent 1px);background-size:10% 12.5%;isolation:isolate}
+.stage:before,.stage:after {content:"+";position:absolute;top:-.8em;font:1.2rem monospace;color:#8495aa;text-shadow:0 0 0 #8495aa}
+.stage:after {right:0;top:auto;bottom:-.7em}
+.model {aspect-ratio:3/2;overflow:hidden;mix-blend-mode:lighten}
+.model img {display:block;width:200%;height:auto}
+figcaption {gap:.6rem;color:var(--muted);margin:1rem 0 0}
+figcaption span {margin-right:auto}
+figcaption button {padding:.28rem .7rem;font-size:1.2rem}
+#guides,.example,footer,hr {border:0;border-top:1px solid var(--line)}
+#guides {padding:4rem 0}
+.guides {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:1rem}
+.guides a {padding:1.6rem;background:#151d28;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+.guides a:hover {border-color:var(--gold);text-decoration:none}
+h3 span {float:right;color:var(--gold)}
+.example {grid-template-columns:1.1fr 1fr 1fr}
+.example img,article img,.gallery img {width:100%;height:auto}
+article {max-width:770px;margin:4rem auto;font-size:1.14rem;overflow-wrap:anywhere}
+article h1 {font-size:clamp(2rem,4vw + .5rem,3.8rem)}
+article h2 {font-size:1.7rem;margin:2em 0 .5em}
+article p,li {color:#ced8e2}
+blockquote {margin:1.5rem 0;padding:1.3rem 1.6rem;border-left:3px solid var(--gold);background:#192230}
+blockquote p {margin:0;color:white}
+blockquote button {padding:.45rem .8rem;font-size:.9rem;margin-top:1rem}
+hr {margin:2.5rem 0 1.5rem}
+.gallery,.pair {display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+footer {padding:2rem 0;flex-wrap:wrap;font-size:.9rem;gap:1rem}
+footer div {margin-right:auto}
+@media(max-width:850px){
+.hero,.example,.gallery {grid-template-columns:1fr;gap:2rem}
+.hero h1 {font-size:clamp(2rem,8vw + .25rem,4.5rem)}
+figure {width:min(100%,550px);margin:auto}
+nav {gap:1rem;flex-wrap:wrap;padding:1rem 0}
+.github {display:none}
+}
+@media(max-width:550px){
+nav {font-size:.92rem;gap:.65rem}
+.brand {font-size:1.2rem;gap:.3rem}
+.brand img {width:21px}
+nav .button {padding:.45rem;font-size:.85rem}
+.button,.secondary {padding:.7rem .85rem}
+figcaption {font-size:.69rem}
+}
+@media(max-width:390px){nav .button {display:none}}

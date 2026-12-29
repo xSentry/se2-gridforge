@@ -1,0 +1,45 @@
+---
+layout: site
+title: AI blueprint generator for Space Engineers 2
+description: Design ships, rovers and bases with an AI coding agent. Create and edit native SE2 blueprints, preview them in 3D and export C# for mods with GridForge.
+---
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GridForge","url":"{{ site.url }}{{ site.baseurl }}/","operatingSystem":"Windows","applicationCategory":"DesignApplication","description":"{{ page.description }}","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<section class="hero">
+<div>
+<div class="label"><i></i> GridForge &nbsp;/&nbsp; SE2 toolkit</div>
+<h1>AI blueprints for<br><em>Space Engineers 2</em></h1>
+<p>Describe a ship, rover or base to your AI coding agent. Preview the design in 3D, refine it and save a native blueprint you can paste in game.</p>
+<a class="button" href="{{ site.baseurl }}/install/">Get started →</a>
+<a class="secondary" href="{{ site.baseurl }}/gallery/">Explore gallery</a>
+<small>Free to use · Windows · Requires Space Engineers 2</small>
+</div>
+<figure>
+<div class="stage">
+<div class="model"><img fetchpriority="high" src="media/vehicles-selection.png" width="1920" height="2560" alt="White spacecraft with red wing tips"></div>
+</div>
+<figcaption><span aria-live="polite">01 / 04　 Spacecraft</span>
+<button hidden aria-label="Previous design">←</button><button hidden aria-label="Next design">→</button></figcaption>
+</figure>
+</section>
+<section id="guides">
+<div class="label"><i></i> Field guides</div>
+<h2>What do you want to build?</h2>
+<div class="guides">
+{% assign guides = site.pages | where: 'layout', 'guide' | sort: 'order' %}
+{% for guide in guides limit:6 %}
+<a href="{{ site.baseurl }}{{ guide.url }}"><b>0{{ guide.order }} &nbsp; / &nbsp; {{ guide.category }}</b>
+<h3>{{ guide.short }} <span>↗</span></h3>{{ guide.summary }}</a>
+{% endfor %}
+</div>
+<p>New to GridForge? <a href="{{ site.baseurl }}/install/">Check requirements and install →</a></p>
+</section>
+<section class="example">
+<div><div class="label"><i></i> Reference build</div>
+<h2>From photo to rover</h2>
+<p>See how the Sandcat’s raised fenders, split windshield and roof turret translate into SE2 blocks.</p>
+<a href="{{ site.baseurl }}/image-to-blueprint/">Try the photo workflow →</a></div>
+<img loading="lazy" src="media/sandcat-reference.png" alt="Sandcat reference photograph" width="750" height="600">
+<img loading="lazy" src="media/sandcat-blueprint.png" alt="GridForge render of the tan armored rover" width="750" height="600">
+</section>

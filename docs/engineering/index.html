@@ -1,0 +1,16 @@
+---
+layout: guide
+order: 5
+title: Space Engineers 2 conveyor and clearance checks
+short: Check a design
+category: Engineering
+summary: Trace cargo paths and inspect moving parts before a test flight.
+description: Find gaps in conveyor routes and screen moving parts for collisions. Use offline estimates to decide what to test in Space Engineers 2.
+doc: engineering
+---
+<h2>Trace one cargo route</h2>
+<p>Start with named endpoints. A connected hull can still have a broken cargo path when a conveyor port faces the wrong side.</p>
+<blockquote><p>Use $gridforge to trace each drill to the rear container. Identify the first missing or misaligned port. Show me the smallest repair and check the route again before saving a copy.</p></blockquote>
+<h2>Check motion under stated assumptions</h2>
+<p>For a folding mast, ask the agent to sweep the hinge across its intended limits and identify the closest obstruction. Include estimated load and timing. Review <a href="{{ site.repo }}/blob/main/docs/blueprints.md#simulate-mechanical-motion">motion assumptions</a> before changing limits.</p>
+<p>After the <a href="../blueprint-editor/">refit</a>, test transfer with actual cargo and operate the mast under power. A clear offline sweep cannot establish how the joint behaves under live load.</p>

@@ -1,0 +1,7 @@
+url: https://xsentry.github.io
+baseurl: /se2-gridforge
+repo: https://github.com/xSentry/se2-gridforge
+exclude:
+  - "*.md"
+plugins:
+  - jekyll-sitemap
