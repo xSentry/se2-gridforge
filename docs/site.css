@@ -71,4 +71,7 @@ nav .button {padding:.45rem;font-size:.85rem}
 .button,.secondary {padding:.7rem .85rem}
 figcaption {font-size:.69rem}
 }
-@media(max-width:390px){nav .button {display:none}}
+@media(max-width:390px){
+nav .brand {width:100%}
+nav .button {margin-left:auto}
+}
