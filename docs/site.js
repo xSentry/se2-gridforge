@@ -1,36 +1,63 @@
-const stage = document.querySelector('.stage')
-if (stage) {
-  const designs = [
-    ['Spacecraft', 'White spacecraft with red wing tips', 0, 0],
-    ['Heavy rover', 'Eight-wheel black rover with red trim', 0, 2],
-    ['Twin pods', 'White spacecraft with twin red and white pods', 0, 1],
-    ['Utility vehicle', 'Yellow utility vehicle with large tires', 1, 3]
-  ]
-  let current = 0
-  document.querySelectorAll('figcaption button').forEach((button, index) => {
-    button.hidden = false
-    button.onclick = () => {
-      current = (current + (index ? 1 : -1) + designs.length) % designs.length
-      const [name, alt, col, row] = designs[current]
-      const img = stage.querySelector('img')
-      img.alt = alt
-      img.style.transform = `translate(${-50 * col}%, ${-25 * row}%)`
-      document.querySelector('figcaption span').textContent = `0${current + 1} / 04　 ${name}`
-    }
+const picker = document.querySelector('.picker')
+if (picker) {
+  const image = document.querySelector('.model img')
+  const caption = document.querySelector('figcaption span')
+  picker.hidden = false
+  picker.querySelectorAll('button').forEach(button => {
+    button.addEventListener('click', () => {
+      picker.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false')
+      button.setAttribute('aria-pressed', 'true')
+      const cell = Number(button.dataset.select)
+      image.style.transform = `translate(${-50 * (cell % 2)}%, ${-25 * Math.floor(cell / 2)}%)`
+      image.alt = caption.textContent = button.getAttribute('aria-label')
+    })
   })
 }
+
+const viewer = document.querySelector('dialog')
+if (viewer?.showModal) {
+  const links = Array.from(document.querySelectorAll('.models a'))
+  let current = 0
+  function select(index) {
+    current = (index + links.length) % links.length
+    const link = links[current]
+    viewer.querySelector('.preview').replaceChildren(link.querySelector('.tile').cloneNode())
+    viewer.querySelector('h2').textContent = link.textContent.trim()
+  }
+  links.forEach((link, index) => {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      select(index)
+      viewer.showModal()
+    })
+  })
+  viewer.querySelector('#prev').onclick = () => select(current - 1)
+  viewer.querySelector('#next').onclick = () => select(current + 1)
+  viewer.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') select(current - 1)
+    if (event.key === 'ArrowRight') select(current + 1)
+  })
+  viewer.querySelector('h2').setAttribute('aria-live', 'polite')
+}
+
 if (navigator.clipboard) {
   document.querySelectorAll('blockquote').forEach(box => {
     const button = document.createElement('button')
     button.textContent = 'Copy prompt'
+    const status = document.createElement('span')
+    status.setAttribute('role', 'status')
+    let timer
     button.onclick = async () => {
+      clearTimeout(timer)
       try {
         await navigator.clipboard.writeText(box.querySelector('p').textContent)
-        button.textContent = 'Copied ✓'
+        status.textContent = 'Copied'
       } catch {
-        button.textContent = 'Select text to copy'
+        status.textContent = 'Select the prompt and copy it manually.'
       }
+      timer = setTimeout(() => { status.textContent = '' }, 3500)
     }
-    box.append(button)
+    box.append(button, status)
   })
 }

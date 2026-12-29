@@ -13,8 +13,8 @@
 <meta property="og:image" content="{{ site.url }}{{ site.baseurl }}/media/sandcat-blueprint.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{{ site.baseurl }}/mark.svg">
-<link rel="stylesheet" href="{{ site.baseurl }}/site.css">
-<script defer src="{{ site.baseurl }}/site.js"></script>
+<link rel="stylesheet" href="{{ site.baseurl }}/site.css?v={{ site.github.build_revision }}">
+<script defer src="{{ site.baseurl }}/site.js?v={{ site.github.build_revision }}"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -22,15 +22,15 @@
 <a class="brand" href="{{ site.baseurl }}/"><img src="{{ site.baseurl }}/mark.svg" width="28" height="33" alt="">GridForge</a>
 <a href="{{ site.baseurl }}/#guides">Guides</a>
 <a href="{{ site.baseurl }}/gallery/">Gallery</a>
-<a href="{{ site.repo }}" class="github">GitHub ↗</a>
-<a class="button" href="{{ site.baseurl }}/install/">Get started</a>
+<a href="{{ site.repo }}" class="github">GitHub</a>
+<a class="secondary" href="{{ site.baseurl }}/install/">Install</a>
 </nav></header>
 <main id="main">
 {{ content }}
 </main>
-<footer><div>GridForge · Independent community tool for Space Engineers 2 by Keen Software House.</div>
+<footer><div>GridForge is an independent tool for Space Engineers 2, a game by Keen Software House.</div>
 <a href="{{ site.repo }}/blob/main/LICENSE">License</a>
 <a href="{{ site.repo }}/blob/main/docs/evidence.md">Verification</a>
 <a href="{{ site.baseurl }}/sitemap.xml">Sitemap</a>
-<a href="{{ site.repo }}/issues">Issues ↗</a></footer>
+<a href="{{ site.repo }}/issues">GitHub issues</a></footer>
 </body></html>

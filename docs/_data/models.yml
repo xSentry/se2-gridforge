@@ -1,0 +1,22 @@
+- title: Ships and rovers
+  sheet: vehicles
+  names:
+    - Delta-wing shuttle
+    - Red interceptor
+    - Twin-pod carrier
+    - Violet shuttle
+    - Armored rover
+    - Scout rover
+    - Utility truck
+    - Heavy hauler
+- title: Bases and stations
+  sheet: structures
+  names:
+    - Landing station
+    - Orbital platform
+    - Red freight depot
+    - Glazed workshop
+    - Relay station
+    - Cargo hangar
+    - Glass-roof outpost
+    - Industrial yard
