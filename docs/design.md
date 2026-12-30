@@ -4,7 +4,15 @@ Start with what the player does. Write down where they arrive, what they must re
 
 ## First build inspection
 
-Build a convincing working section before repeating an armour pattern. The best time to discover a recessed lamp needs two cells of depth is while the frame is still open.
+Apply this inspection to every new design, redesign and detail pass, from a single seat to a multi-deck station. Keep the scope of a refit. For concepts use available local data without setup, give the reasoning in chat and label unbuilt tests as proposed.
+
+### Find relevant Workshop builds
+
+Before sketching the shell, search the public **Space Engineers 2** Workshop automatically. Use generic terms for the job and scale. Keep private project names, files and prompts out of searches.
+
+1. Replace `rover` in both searches with a URL-encoded role. Check [Total Unique Subscribers](https://steamcommunity.com/workshop/browse/?appid=1133870&searchtext=rover&browsesort=totaluniquesubscribers) for reach and [Top Rated All Time](https://steamcommunity.com/workshop/browse/?appid=1133870&searchtext=rover&browsesort=toprated) for community ratings. Report the actual sort. Neither measures downloads or proves the build works.
+2. Work down each list to the highest relevant blueprints. Open item pages, verify the game and inspect public images. Skip unrelated mods, collections and mismatched roles. If matches are sparse, try a synonym or search for the key task separately. Aim for two distinct builds from different creators. Record title, creator, item link, sort and what you could actually see. Respect offline or no-web requests. If access, images or matches are missing, say so and continue from the brief. The [older studies](#workshop-observations-and-original-exercises) are examples only.
+3. Extract a general idea from each, such as keeping the coupling visible from the seat or interrupting a long hull at a service bay. Close the references. Lay out your own sections from payload, crew, access and equipment. Never subscribe, download or import for inspiration. Never reproduce a distinctive outline, arrangement, livery or block sequence. Compare the result against the references before delivery. If it reads as a repaint or scaled copy, change the massing and interfaces and inspect again.
 
 ### Survey the palette
 
@@ -13,14 +21,28 @@ Use the active vanilla or requested mod profile. This PowerShell example produce
 ```powershell
 $blocks = & $session.command query | ConvertFrom-Json -AsHashtable
 if ($LASTEXITCODE -or !$blocks) { throw 'Catalogue query failed' }
-$blocks.Keys | Sort-Object | ForEach-Object {
-    [PSCustomObject]@{ Kind = $_; Cells = $blocks[$_].size -join 'x' }
-} | Format-Table -AutoSize
+$keys = @($blocks.Keys | Sort-Object -CaseSensitive)
+function Show-GridForgePalettePage([int]$start = 0) {
+    $end = [Math]::Min($start + 50, $keys.Count)
+    for ($i = $start; $i -lt $end; $i++) {
+        $key = $keys[$i]
+        '{0}/{1} "{2}" {3}' -f ($i+1), $keys.Count, $key, ($blocks[$key].size -join 'x')
+    }
+}
+Show-GridForgePalettePage 0
 ```
 
 For a profile, insert `--catalog $modSet.catalog` before `query`. For the project CLI use `gridforge query`. Inspect the complete list by family, including blocks usually found inside buildings. Look beyond familiar armour, wedges and coloured cubes. Check each shortlisted candidate in the installed definitions and a small assembly. A vent insert can have a deep body. A compact lamp may mount on only one face. A rail can cross a sightline even when its bounding box fits. Check apparent scale against the grip, tyre, suited head or access hatch beside it.
 
-Record the job, candidate keys, rejected alternative and reason, required empty space and likely failure at each important station. Build the first pass with the actual working devices, hardware, local lighting and structure. Reserve smooth transitions and trim as you go. Do not postpone all small fittings to the last pass.
+Call `Show-GridForgePalettePage 50`, then 100 and so on in the same shell until the last row reaches the total. In a fresh shell reload the query and function. Recover any truncated rows. A filtered search, sample or count alone leaves the survey incomplete. Record the profile and total reviewed. Repeat when the catalogue changes. If unavailable, state the gap and leave exact choices unverified.
+
+### Test the shape and armour together
+
+For each distinct area record the job, candidate keys, chosen key and pose, rejected alternative, required clear space and likely failure. Include working equipment, a support and a useful fitting in the first section. Give trim room to turn and end.
+
+- **Shape.** Build two versions of the hardest join around the same equipment. Compare a short slope with a longer or half slope. Try a corner and its inverse where the plane turns. Check both hands, the return underneath, actual mount faces and the mesh in grazing light. A smoother brow loses if it hides the hitch from the driver.
+- **Armour.** Compare available light and heavy variants by zone. Try light fairings where acceleration or range matters and local heavy protection around exposed machinery or a threatened approach. Use actual prefab keys and check mass from available definitions. Keep a single grade when justified. Record any unverified protection assumptions. Recheck loaded handling, braking, lift or support as applicable. Paint cannot change the grade.
+- **Scale.** On a compact tug, fit the coupling, guard and recessed work light together. Check the beam, sightline and removal path with the guard installed. On a carrier, test each distinct deck and bay type, then inspect the first, middle and last repeats and every transition. Look for an inaccessible service face at a bulkhead or a bevel cut short at the hangar. Reuse a proven section only where the job and clearance still match.
 
 | Inspect | What should be there on the first pass | Try to break it |
 | --- | --- | --- |
@@ -231,5 +253,7 @@ Hide the title and inspect the weakest exterior and interior views at player hei
 Compare the full vehicle, `--network` and [player cameras](render.md). Replacing a real conveyor with a cosmetic pipe should leave a recognisable truck and fail the logistics check.
 
 ## What to return
+
+Compare placed keys against the shortlist in every distinct area. Revisit any placeholder or unexplained repetition. Save the area notes with the sketch. Summarise the Workshop links and original departures, catalogue coverage, a shape or fitting decision and the armour trade-off. Identify checks still pending.
 
 Show the alternatives, the chosen revision and the weakest view before and after. Give one visual reason for each decision, the operating cost of the change and any remaining risk. Include the editable plan, engineering report, exact cameras and SDK fallback notes. Keep the final native checklist short and specific to the design.

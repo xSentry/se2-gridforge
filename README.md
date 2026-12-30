@@ -31,7 +31,7 @@ For standalone work, say “Install GridForge (https://github.com/xSentry/se2-gr
 
 ## Make something
 
-For a new design, [inspect the full block palette and build one working section](docs/design.md#first-build-inspection) before closing the body. The guide shows how a useful fitting can change the first impression, make a control reachable or expose a fault in the layout.
+For designs of any size, the skill [checks relevant SE2 Workshop builds and surveys the full active block catalogue](docs/design.md#first-build-inspection). It uses public images for inspiration without copying designs, then compares working sections, slope transitions and light or heavy armour choices against your brief. Offline requests skip the Workshop search.
 
 **Standalone**
 

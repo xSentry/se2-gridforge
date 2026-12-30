@@ -27,6 +27,8 @@ For a clickable chat button run `gridforge view <design-folder> --link` and use 
 
 ## Start with the player's route
 
+For design work, define the player's route, then complete the Workshop search and full catalogue survey in “Build the detail into the first model” before sketching alternatives. Do this once per brief and active profile.
+
 Identify approach direction, gate, work position, maintenance side and exit. Reserve turning and wheel sweep where needed. Separate moving roots from foundations. Describe what should fail after losing the battery, closing a door or removing a support. Work in a new local project file and preserve the original.
 
 For new builds and layout changes, read **Plan a working shift** and **Choose a footprint that fits the brief** in `docs/design.md` (under `.gridforge/` in managed projects) before choosing the shell. Infer crew, shifts, nights aboard, visitors, environment, payload and time between resupply from the brief. Choose and record plausible defaults without waiting for a room list. Respect limited refits, props and deliberately damaged designs.
@@ -41,7 +43,12 @@ Run `gridforge poses` and `gridforge schema`. Use `gridforge query <substring> -
 
 ## Build the detail into the first model
 
-For new assets and redesigns, **survey the entire active block catalogue before drawing the shell**. Run `gridforge query` without a filter and scan all names and sizes, including decorative, utility and interior families. In a user session use `& $session.command query`. Follow up on exact keys, mounts, poses, occupied space and SDK meshes. For each visible area, shortlist the real equipment, its supports, a useful fitting and the clearance to operate it. Try unfamiliar parts together at full scale. Reserve their depth before plating. If the first model is mostly armour around a seat, wheels and batteries, revisit the catalogue before presenting it.
+For **every design at every scale**, including concepts, redesigns, layout changes and detailing passes, follow “First build inspection” in `docs/design.md` (under `.gridforge/` in managed projects) before choosing geometry. Keep a limited refit within scope. Skip design research for viewing, diagnosis or mechanical edits alone. For concepts use an existing matching catalogue without setup and give the decisions in chat. Report any missing evidence.
+
+1. Automatically search the public [SE2 Steam Workshop](https://steamcommunity.com/app/1133870/workshop/) by role and scale. Check **Total Unique Subscribers** and **Top Rated All Time**. Inspect relevant blueprint images, link the sources and extract general principles. Design independently from the player's task. Never copy a design, trace a silhouette or import a reference. Respect offline and no-web requests. Disclose unavailable searches or images.
+2. Run unfiltered `gridforge query` (`& $session.command query` in a user session) for the active vanilla or selected mod profile. Review **every key and size** in batches through the final entry. Record profile and count. Recheck after profile changes. Shortlist equipment, supports, fittings and trim for each distinct area. Check exact keys, poses, mounts, clearance and SDK meshes before repeating a section.
+3. Compare slope lengths, half blocks, corners and inverses at real joins. Choose light or heavy armour by exposure, protection needs and mass budget. Test a competing section with the fittings installed. Check the smallest interface as carefully as a whole deck. Inspect repeat boundaries, ends and undersides.
+4. Before delivery compare the actual placements with the shortlist. Fix generic or unfinished areas and repeat affected checks. Show which reference principle you adapted, how the design differs, and one concrete block choice that beat an alternative. Keep the area decisions with the sketch.
 
 Inspect the nose, both flanks, cab, work end and underside at suit height. Look for an armour placeholder where a protected lamp, truss, vent insert, handrail, tread, terminal, breaker, extinguisher, case, cable bend or pipe assembly could explain how this machine works. Fit the appropriate parts, trace each to its mount or destination, and finish the surrounding edges. Use varied hardware, structural shapes and small trim together. Keep quiet panels beside controls. A number of distinct block types alone cannot establish quality.
 
