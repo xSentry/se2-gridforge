@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- GridForge now searches the web for real-world design references and relevant examples from other games alongside both SE2 Workshop searches.
+
 - `gridforge view` discovers plans and blueprints recursively in a folder. Drop another folder into the window or reload to find new models. The optional `--link` flag provides a local chat link to launch the viewer.
 
 - The 3D viewer now has a collapsible **Models** sidebar on the right with previews and direct selection.

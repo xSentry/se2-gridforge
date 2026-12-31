@@ -2,7 +2,7 @@
 
 Start with the impression the player should get and the action they came to perform. Sketch both the outside and the space the action needs. If the two disagree, try a different arrangement while change is cheap. Preserve the user's constraints and existing work.
 
-Use the [Workshop and block catalogue](#first-build-inspection) for design work. After the full skill reading, use the links below to revisit the decision at hand. The examples illustrate possibilities. They do not prescribe equipment, rooms, proportions or a sequence of deliverables.
+Use the [design references and block catalogue](#first-build-inspection) for design work. After the full skill reading, use the links below to revisit the decision at hand. The examples illustrate possibilities. They do not prescribe equipment, rooms, proportions or a sequence of deliverables.
 
 - For an open brief or similar-looking alternatives, [develop a design idea](form.md) and [compare the shapes](#compare-shapes-that-fit-the-work).
 - For weak connections or an unfinished surface, study [construction at different scales](construction.md). If a change of state matters, [compare solutions](#compare-fixed-and-moving-prototypes).
@@ -77,14 +77,27 @@ After each failed trial name the cause, change the design and rerun the failing 
 
 Apply this inspection to every new design, redesign and detail pass, from a single seat to a multi-deck station. Keep the scope of a refit. For concepts use available local data without setup, give the reasoning in chat and label unbuilt tests as proposed.
 
+Before sketching the shell, research the job and scale across the sources below. Use generic search terms. Keep private project names, files and prompts out of every search. Honour source restrictions. For offline or no-web requests skip all online searches and use the brief and permitted local references. If a source is inaccessible or lacks relevant views, disclose the gap and continue with the others.
+
 ### Find relevant Workshop builds
 
-Before sketching the shell, search the public **Space Engineers 2** Workshop automatically. Use generic terms for the job and scale. Keep private project names, files and prompts out of searches.
+Search the public **Space Engineers 2** Workshop automatically.
 
 1. Replace `rover` in both searches with a URL-encoded role. Check [Total Unique Subscribers](https://steamcommunity.com/workshop/browse/?appid=1133870&searchtext=rover&browsesort=totaluniquesubscribers) for reach and [Top Rated All Time](https://steamcommunity.com/workshop/browse/?appid=1133870&searchtext=rover&browsesort=toprated) for community ratings. Report the actual sort. Neither measures downloads or proves the build works.
-2. Work down each list to the highest relevant blueprints. Open item pages, verify the game and inspect public images. Skip unrelated mods, collections and mismatched roles. If matches are sparse, try a synonym or search for the key task separately. Aim for two distinct builds from different creators. Record title, creator, item link, sort and what you could actually see. Respect offline or no-web requests. If access, images or matches are missing, say so and continue from the brief. The [older studies](#workshop-observations-and-original-exercises) are examples only.
-3. Keep the strongest views alongside the blockout. Borrow specific design solutions. Estimate proportions from visible landmarks, follow the silhouette through each section and study how the reference joins parts. Distinguish visible features from guesses about the interior. Combine useful ideas from different builds around your own payload, framing and identity. Link the sources. Avoid duplicating a complete design or importing its blueprint for inspiration.
-4. Compare a similar view of your actual model against each chosen reference. Point to the changed geometry. “Both have wings” tells the player little. “The wing root starts below the canopy, rises over the cargo shoulders and ends in a recessed fan housing” identifies something they can inspect. If the effect disappears without stripes or paint, revise the underlying form. Look again after fitting equipment.
+2. Work down each list to the highest relevant blueprints. Open item pages, verify the game and inspect public images. Skip unrelated mods, collections and mismatched roles. If matches are sparse, try a synonym or search for the key task separately. Aim for two distinct builds from different creators. Record title, creator, item link, sort and what you could actually see. The [older studies](#workshop-observations-and-original-exercises) are examples only.
+
+### Search the web for real-world examples and other games
+
+Search for the requested structure or vehicle in use. For fictional builds, find a real place or machine that handles the same constraint. Inspect photos, plans or sections from architects, operators or manufacturers. For a lunar rover garage, try `heavy vehicle maintenance bay floor plan`. Trace the vehicle path, where technicians walk and how the roof spans the doors.
+
+When another game offers a comparable task, search for that building or activity with the game title and terms such as `gameplay` or `walkthrough`. Inspect in-game views or developer demonstrations. Follow the player from approach through use to exit. What tells a driver which bay is open? A still can show a signal above a door. To claim it changes when the bay fills, look for the transition in footage or documentation.
+
+Link the original pages, credit the creators and identify the game where applicable. Distinguish observation from inference. Check whether a useful idea survives SE2 scale, block limits and player controls. For example, try separating the foot entrance from the vehicle lane and check whether the driver can still see the bay signal from the cab.
+
+### Compare the references with the blockout
+
+1. Keep the strongest views alongside the blockout. Borrow specific design solutions. Estimate proportions from visible landmarks, follow the silhouette through each section and study how the reference joins parts. Distinguish visible features from guesses about the interior. Combine useful ideas from different builds around your own payload, framing and identity. Link the sources. Avoid duplicating a complete design or importing its blueprint for inspiration.
+2. Compare a similar view of your actual model against each chosen reference. Point to the changed geometry. “Both have wings” tells the player little. “The wing root starts below the canopy, rises over the cargo shoulders and ends in a recessed fan housing” identifies something they can inspect. If the effect disappears without stripes or paint, revise the underlying form. Look again after fitting equipment.
 
 ### Vehicle design
 

@@ -19,7 +19,7 @@ Start with the approach, task and exit. What should the player notice, understan
 
 Develop form and function together. Balance visual weight and relative scale in blockout. Integrate supports and moving parts. Let construction and use vary the surface detail. Inspect the weakest face in clay. Keep narrow edits within scope.
 
-For design work at any scale follow “First build inspection” in `docs/design.md` before selecting blocks. Search the SE2 Workshop by total subscribers and all-time ratings unless offline or asked to skip. Survey the full active catalogue with unfiltered `gridforge query`. Link influences and disclose missing evidence. Adapt a visible relationship from a reference and compare it with your geometry from a similar angle.
+For design work at any scale follow “First build inspection” in `docs/design.md` before selecting blocks. Search the SE2 Workshop by total subscribers and all-time ratings. Also search the web for real-world examples and, when the task has a useful parallel, how other games implement it. Respect source restrictions and skip all online research when offline. Survey the full active catalogue with unfiltered `gridforge query`. Link influences and disclose missing evidence. Adapt a visible relationship from a reference and compare it with your geometry from a similar angle.
 
 On open briefs change a major spatial relationship between alternatives. Let use and identity drive the structure and palette. In working notes pair a design idea with the edit it led to and a view or test that could show it failed. Use the actual result to revise. A reading list or block count cannot demonstrate application.
 

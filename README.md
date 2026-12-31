@@ -31,7 +31,7 @@ For standalone work, say “Install GridForge (https://github.com/xSentry/se2-gr
 
 ## Make something
 
-For designs of any size, the skill [checks relevant SE2 Workshop builds and surveys the full active block catalogue](docs/design.md#first-build-inspection). It adapts visible proportions, transitions and details from public images into an original design, then compares working sections, slope transitions and light or heavy armour choices against your brief. Offline requests skip the Workshop search.
+For designs of any size, the skill [searches the SE2 Workshop and the web](docs/design.md#first-build-inspection) for comparable builds and real-world examples. When another game tackles the same task, it also looks at how players use that space. For a freight depot, a real loading dock might inform the layout and a game walkthrough might suggest how to guide drivers to the right bay. The skill surveys the full active block catalogue before choosing blocks. Offline requests skip online research.
 
 The [design guide](docs/design.md) connects [form and reference study](docs/form.md), [construction and detail](docs/construction.md) and [spatial design](docs/space.md) to decisions in the editor. Use the [command recipes](docs/workflows.md) for individual operations.
 

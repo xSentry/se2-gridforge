@@ -140,7 +140,7 @@ Keep the oblique cutouts for depth. For vehicles expand **A2.2** into six named 
 
 | Item | Evidence to inspect | What prevents a 10 |
 |---|---|---|
-| A3.1 [Reference selection](design.md#find-relevant-workshop-builds) | Check role and scale, both Workshop sorts, links, authors and what was visible. Honour offline constraints and use permitted alternatives. | Accessible references were skipped, popularity substitutes for design judgment or hidden features are presented as observed. |
+| A3.1 [Reference selection](design.md#first-build-inspection) | Check role and scale, both Workshop sorts, real-world examples and relevant comparisons with other games. Verify links, authors and what was visible. Honour offline constraints and use permitted alternatives. | Accessible references were skipped, popularity substitutes for design judgment or hidden features are presented as observed. |
 | A3.2 [Translation](form.md#learn-a-relationship-from-the-reference) | Map an observed proportion, gap, overlap or join to a specific edit and matched view. Explain how the brief changed the solution. | Name-dropping, superficial resemblance or wholesale copying. |
 | A3.3 [Final benchmark](design.md#turn-a-reference-into-an-edit) | Compare the current weakest view directly with a strong comparable reference at similar scale and angle. Identify where the build leads or trails in composition, integration and finish. | The only benchmark is an earlier revision, a visible quality gap remains unexplained or the comparison is claimed without evidence. |
 

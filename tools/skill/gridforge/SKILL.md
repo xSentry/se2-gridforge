@@ -29,7 +29,7 @@ Set-Location -LiteralPath $session.workspace
 
 For installation into a project or changes to an SE2 mod repository, **add** `--project "absolute path to the mod repository root"` to the Python command before the pipe. This registers the skill once in AGENTS.md. Omit it for standalone requests, unrelated folders, read-only reviews or when project edits are prohibited. Never register the toolkit itself. For a read-only project review copy the inputs into a private work folder first.
 
-After the full reading, use “Show a design to the user” in `$source\docs\workflows.md` for viewing alone. For design follow the shared Workshop and full catalogue guidance. Use `& $session.command` for `gridforge` and keep the absolute command for fresh shells. Each invocation starts in the session workspace.
+After the full reading, use “Show a design to the user” in `$source\docs\workflows.md` for viewing alone. For design follow “First build inspection” in `$source\docs\design.md` for Workshop builds, real-world examples, relevant comparisons with other games and the full catalogue. Use `& $session.command` for `gridforge` and keep the absolute command for fresh shells. Each invocation starts in the session workspace.
 
 Use the returned Python, game, SDK and selected catalogue for custom generators. Set `GRIDFORGE_GAME`, `GRIDFORGE_SDK` and `GRIDFORGE_CATALOG` accordingly. Use a unique subfolder for each revision. Report missing mesh and engineering evidence if the SDK is unavailable.
 
