@@ -118,6 +118,7 @@ def prepare(directory, catalog, sdk=None, *, live=False):
             "docs/quickstart.md",
             "docs/render.md",
             "docs/space.md",
+            "docs/stations.md",
             "docs/workflows.md",
         ):
             target = directory / asset

@@ -7,7 +7,7 @@ description: Use GridForge for Space Engineers 2 (SE2) ships, rovers, bases, sta
 
 Before any GridForge work, every agent must read this skill, the active project instructions, `README.md`, `ARCHITECTURE.md` and **every Markdown guide under `docs/` in full**. This includes concepts, small builds, refits and reviews. Use the toolkit root in this checkout, `.gridforge/` in a managed project or `$source` in a standalone session.
 
-The current guides are `blueprints.md`, `components.md`, `construction.md`, `contract.md`, `design.md`, `distribution.md`, `engineering.md`, `evidence.md`, `form.md`, `integration.md`, `mobility.md`, `mods.md`, `native.md`, `npc.md`, `operations.md`, `preview.md`, `quickstart.md`, `render.md`, `space.md`, `workflows.md`. Include any additions. If a guide is missing, locate the matching toolkit copy or stop and report exactly what is missing. Do not start design work with incomplete coverage.
+The current guides are `blueprints.md`, `components.md`, `construction.md`, `contract.md`, `design.md`, `distribution.md`, `engineering.md`, `evidence.md`, `form.md`, `integration.md`, `mobility.md`, `mods.md`, `native.md`, `npc.md`, `operations.md`, `preview.md`, `quickstart.md`, `render.md`, `space.md`, `stations.md`, `workflows.md`. Include any additions. If a guide is missing, locate the matching toolkit copy or stop and report exactly what is missing. Do not start design work with incomplete coverage.
 
 Read one file at a time in bounded ranges. Track the last continuous line received and the file's line count. Recover any omitted middle or tail in smaller ranges before starting work. Headings, excerpts, summaries, file counts and commands whose output was truncated do not count as complete reading. Keep a compact coverage record in working notes. Reading all guidance does not mean performing every example, running unrelated operations or expanding the request.
 
@@ -29,6 +29,8 @@ For new layouts infer crew, nights aboard, visitors, environment, payload and re
 
 For staffed bases and outposts follow “Staffed bases and outposts” and “Follow one shipment and one power cycle” in `docs/design.md`. Automatically size and fit living and office space, stores, maintenance, complete conveyor chains and site-appropriate generation for repeat operation. Verify replenishment before approval.
 
+**For space stations** apply the base rules, “Space habitation and recovery” in `docs/design.md` and `docs/stations.md`. Plan the role, busiest traffic, support craft and next expansion before choosing a shape. Review the seven station scenarios at blockout and final. Rings are allowed. Fixed stations have no vehicle proportion, landing gear or flight requirements.
+
 **Treat large ships as mobile bases and vehicles.** Follow “Large ships” in `docs/design.md` before fixing the hull. Apply all staffed base and vehicle rules together. Review a deck section, voyage loads, replenishment and independent escape routes during planning. At blockout and final review check loss of a compartment, primary exit and largest power source, including refuge or evacuation for everyone aboard. Keep the vehicle scoring and round limit.
 
 **Never expose batteries or other critical internals on combat vehicles.** Protect them behind armour and demonstrate safe recovery after losing the largest power source or bank. For walk-in access accept individual rises up to **50 cm inclusive** as an offline assumption. Verify footing, clearance and actual movement separately.
@@ -45,7 +47,7 @@ Follow “Prove the complete task” through the real boundaries and recovery. C
 
 At blockout launch a fresh pair in the same roles with `fork_turns="none"`. Every agent reads all guidance. Each build reviewer applies only their own checklist in “Independent design review” in `docs/workflows.md`. Keep first impressions blind. For final review replace Art once with a fresh reviewer and retain Engineering. Reviewers never delegate. If nesting fails, ask the parent to arrange reviews.
 
-Require both approvals on the same revision before detailing and before delivery. Each director tests the strongest objection to approval. Revise and retest. Vehicles require **10/10 on every applicable subscore**. Stop vehicle reviews after **eight paired rounds total** from the first scored blockout through final review. Replanning never resets the count. Incomplete or below-target work stays provisional.
+Require both approvals on the same revision before detailing and before delivery. Each director tests the strongest objection to approval. Revise and retest. Vehicles and space stations require **10/10 on every applicable subscore**. For either, stop reviews after **eight paired rounds total** from the first scored blockout through final review. Replanning never resets the count. Incomplete or below-target work stays provisional.
 
 ## Use the tools
 
