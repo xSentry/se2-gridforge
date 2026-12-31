@@ -48,6 +48,51 @@ The visitor starts 52 cells out along the host normal and moves straight to the 
 
 As a negative test, shift every visitor block one cell sideways in a copy. Expect `alignment`. Try a bollard inside the swept lane and expect `approach`. Turn the receiver to a face with a smaller port and expect `bore`. Run `inspect` separately on every state. Check access to the receiving hatch with the visitor in place. A successful screen establishes neither locking nor inventory flow.
 
+## Check the boundary as well as the destination
+
+Use the [complete task](design.md#prove-the-complete-task) as the acceptance test. A route from inside a room to a panel can pass when nobody can enter. In this small vanilla example, the approach deck is a test fixture. The second run moves it away by one cell while leaving the kiosk unchanged. Run with the matching catalogue configured.
+
+```python
+from gridforge import Plan
+from gridforge.engineering import analyze
+
+def station(gap=0):
+    approach = Plan("Approach")
+    approach.put("DeckPanel250", 0, -1, -10 - gap)
+    kiosk = Plan("Kiosk")
+    kiosk.put("DeckPanel250", 0, -1, 0)
+    for y in (0, 2, 4):
+        kiosk.put("ArmorCubeLight50", 4, y, 7)
+    kiosk.put("ControlPanel25", 4, 5, 6)
+    return [approach, kiosk]
+
+outside, threshold, operator = [3, 0, -7], [3, 0, -1], [3, 0, 3]
+body = [3, 8, 3]
+checks = {
+    "routes": [dict(name="Visit", size=body,
+                    points=[outside, threshold, operator, threshold, outside])],
+    "clearance": [dict(name="UsePanel", lower=operator, size=body,
+                       eye=[4, 6, 4], target=[4, 5, 6], reach=4)],
+}
+normal = analyze(station(), checks)
+broken = analyze(station(gap=1), checks)
+assert normal["ok"], normal["issues"]
+assert not broken["ok"] and broken["issues"][0]["code"] == "support"
+print(normal["routes"][0]["path"], broken["issues"][0])
+```
+
+The route crosses the seam in both directions. Its working position is also the lower corner of the panel check. The gap must fail on floor support even though the sightline and interior floor remain clear. Inspect the panel face from the same eye. A clear ray to an occupied cell does not establish a working prompt or a device response.
+
+**Steps and slopes need special care.** The route solver requires level support under every footprint cell at each visited position. A deep footprint straddling a riser can fail even with a nonzero `step`. Retain that result. Inspect the actual surface and check the full body envelope separately. A short foot slice can diagnose the transition, but cannot prove traversal. For a jetpack or suspended load, check the swept volume, launch, arrival and recovery instead of claiming a walking route. For moving grids use the [assembled poses and motion report](blueprints.md#design-a-moving-assembly).
+
+### Check simultaneous occupancy
+
+Routes, clearance volumes and sweeps are tested separately against the scene. The operator does not automatically remain in the scene during another check. For a service lift, the technician may be standing exactly where the component must move.
+
+1. In a copy, split the part being removed into its own dynamic root at its installed position. Remove its original placement and update dependent checks. Use that root in the sweep from the actual starting pose. Include the whole component and its path back.
+2. Represent the technician's occupied volume at the control as a separate solid fixture. Run the sweep. If it hits the technician, keep the failure and add an explicit retreat before lifting. Check how the technician starts or stops the lift from there.
+3. Verify the path to the waiting position, repeat the lift with the fixture there, then check the return and replacement sequence. Include any other occupants, open panels and vehicles present at that point. Document any missing handler, control or moving geometry.
+
 ## Model the task
 
 All six check lists are optional. Supply the positive case and at least one failure that ought to be caught. A successful empty check list says nothing about accessibility.

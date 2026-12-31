@@ -2,7 +2,13 @@
 
 Use the matching catalogue and Mod SDK. Start with the maximum carried load, where the grid works, what must run together and how it gets home. Keep the assumptions beside the editable design. For a base, include the production shift and the longest interval without usable sun or wind. For a ship, include lift, thinning air, vacuum, recovery and a diversion reserve. A short full-power test alone says little about endurance.
 
+A dynamic child such as a motorised tray cannot use `station` mode. Keep its dynamic flag and model travel with [joint motion](blueprints.md#simulate-mechanical-motion). Charge the supplying grid for the missing load through `auxiliary` without counting the same device twice. If a separate supply cannot be modelled by a supported profile, report that gap and show the separate estimate. Do not select a vehicle mode just to satisfy the profile check.
+
 ## Check your plan
+
+For a native delivery, reimport with `--equipment` and reconcile the profile with the **saved** state. Check battery cell fill ratios, fuel, ammunition distribution, enabled devices and control targets. Run the full declared duty cycle at those starting conditions with the original reserve. If it fails, keep the failure and test the required recharge or resupply separately. State the minimum tested preparation before departure. A shorter mission or a fully stocked profile cannot validate the original as delivered.
+
+First separate independently powered grids, dependent equipment and purely passive structures. A station profile with no supply can report `battery` even with a zero deficit. For a passive sign, bracket or test floor, record why no powered service is required and run the [complete task checks](design.md#prove-the-complete-task) without inventing a battery. For dependent equipment, include the load in the supplying grid's budget and verify transfer separately. A zero recognised load alone cannot establish that a device is passive.
 
 From the checkout with `GRIDFORGE_CATALOG` and `GRIDFORGE_SDK` configured, use a fresh destination.
 
@@ -32,7 +38,7 @@ Put one or more objects like the following in the project's `checks.operations` 
 }
 ```
 
-Embedded scenarios run during CLI validation, analysis, inspection and export. `operate` requires at least one scenario. Check `unassessed_roots` in the analysis. Use `--require-operations` with `validate`, `analyze` or `export` to reject any omissions. Ordinary geometry drafts can still omit scenarios. In a Python host, call `gridforge.engineering.analyze(plans, checks, sdk=...)` and enforce both `ok` and empty `unassessed_roots` before emission. Low-level exporters receive placements alone. Neither a profile nor an export fills inventories, applies charge settings or configures AI. The host must arrange those conditions.
+Embedded scenarios run during CLI validation, analysis, inspection and export. `operate` requires at least one scenario. Use `--require-operations` with `validate`, `analyze` or `export` when every root needs a profile. For mixed projects check `unassessed_roots` against the exact names of the documented exceptions. Ordinary geometry drafts can still omit scenarios. In a Python host, call `gridforge.engineering.analyze(plans, checks, sdk=...)` and require `ok` and no unexplained omissions before emission. Low-level exporters receive placements alone. Neither a profile nor an export fills inventories, applies charge settings or configures AI. The host must arrange those conditions.
 
 | Input | Meaning |
 | --- | --- |

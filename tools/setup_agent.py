@@ -78,7 +78,8 @@ def inventory(directory, *, live=False):
 def prepare(directory, catalog, sdk=None, *, live=False):
     env = directory / "venv"
     venv.EnvBuilder(with_pip=False, symlinks=False).create(env)
-    shutil.copyfile(ROOT / "LICENSE", directory / "LICENSE")
+    for name in ("LICENSE", "README.md", "ARCHITECTURE.md"):
+        shutil.copyfile(ROOT / name, directory / name)
     if live:
         _junction(ROOT / "docs", directory / "docs")
         # A fresh interpreter reads the shared Python sources and C# runtime.
@@ -98,16 +99,26 @@ def prepare(directory, catalog, sdk=None, *, live=False):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         for asset in (
-            "docs/npc.md",
-            "docs/mods.md",
             "docs/blueprints.md",
-            "docs/preview.md",
-            "docs/design.md",
-            "docs/render.md",
-            "docs/engineering.md",
-            "docs/mobility.md",
-            "docs/operations.md",
             "docs/components.md",
+            "docs/construction.md",
+            "docs/contract.md",
+            "docs/design.md",
+            "docs/distribution.md",
+            "docs/engineering.md",
+            "docs/evidence.md",
+            "docs/form.md",
+            "docs/integration.md",
+            "docs/mobility.md",
+            "docs/mods.md",
+            "docs/native.md",
+            "docs/npc.md",
+            "docs/operations.md",
+            "docs/preview.md",
+            "docs/quickstart.md",
+            "docs/render.md",
+            "docs/space.md",
+            "docs/workflows.md",
         ):
             target = directory / asset
             target.parent.mkdir(parents=True, exist_ok=True)

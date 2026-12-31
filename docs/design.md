@@ -1,6 +1,77 @@
-# Design a grid from the inside out
+# Design a grid for play
 
-Start with what the player does. Write down where they arrive, what they must recognise, where they work, what needs servicing and how they leave. Give each of those places a physical space before adding a shell. Save the original, the alternatives and the revised winner.
+Start with the impression the player should get and the action they came to perform. Sketch both the outside and the space the action needs. If the two disagree, try a different arrangement while change is cheap. Preserve the user's constraints and existing work.
+
+Use the [Workshop and block catalogue](#first-build-inspection) for design work. After the full skill reading, use the links below to revisit the decision at hand. The examples illustrate possibilities. They do not prescribe equipment, rooms, proportions or a sequence of deliverables.
+
+- For an open brief or similar-looking alternatives, [develop a design idea](form.md) and [compare the shapes](#compare-shapes-that-fit-the-work).
+- For weak connections or an unfinished surface, study [construction at different scales](construction.md). If a change of state matters, [compare solutions](#compare-fixed-and-moving-prototypes).
+- For a place people move through, [shape the experience](space.md), [vary repeated sections](space.md#build-rhythm-into-the-grid) and [fit the activity](#plan-a-working-shift).
+- If forms merge or attention goes to the wrong place, compare [color and material](construction.md#compose-color-and-material) under [different lighting](space.md#light-the-activity).
+- For a working model, [prove the complete task](#prove-the-complete-task) and use the relevant [command recipes](workflows.md).
+
+### Use the guides during design
+
+When revisiting a section, include its subsections through the next heading of equal or higher level. In a long file, locate the heading and take that range in manageable chunks. Keep catalogue dumps and long reports in separate calls so they cannot displace the design guidance. Save evidence of consequential decisions alongside the plan. A single comparison can demonstrate several principles.
+
+For example, the reference's opening reads clearly because the structure sets it back in shadow. The first model loses the opening when approached from the side. Pulling back the infill exposes a lit return, but also costs reach. Compare the same oblique view and the hand position after the change. Keep the improvement only if the task still works. This is stronger evidence than recording that a guide was read.
+
+## Critique without the explanation
+
+Look before reading the rationale. What catches the eye first? What seems possible here? Compare that impression with the brief and a useful reference at a similar angle. Locate the first distance or moment where the idea breaks down.
+
+If the forms merge at a distance, try shifting weight or opening a gap. If the outline works but parts look pasted on, redesign a junction. If the structure holds up close but the action is hard to discover, move the viewpoint back to where the player makes the decision. An extra lamp cannot reveal a destination hidden behind a wall.
+
+Change the cause and repeat that view with the same scale, light and load. Did the intended improvement survive a turn around the object or a walk back through the space? Keep what works. Reopen the layout when the problem goes deeper than its finish.
+
+## Prove the complete task
+
+Start with what the player expects to do, what needs to connect, and what the build should look like in use. Sketch the external shape and working spaces together. Validate the complete task at the first usable section and again after detailing. Keep the notes proportional to the build. For concepts give proposed checks.
+
+### Keep the gameplay promise
+
+Describe success without naming hardware. Identify who acts, what changes, who or what receives the result and how the player can tell it worked. Derive necessary capabilities from the brief, expected workload and environment. Separate requirements from preferences and assumptions. A role name, guide example or popular reference cannot dictate a parts list.
+
+Follow the work across every boundary. Check compatibility, scale, access, effort, protection and recovery where relevant. Look at how other builders handle the same constraint and compare viable methods in the active catalogue. Test the chosen method at the intended pace and volume with both sides present. A possible interaction may still be impractical if it requires repeated trips, special positioning or outside assistance. If the choice hinges on an unknown, test the plausible alternatives or ask about the missing constraint.
+
+Ask once whether changing shape would materially improve the job. A shift in deck height, a better position or a stock door often suffices. Use the [prototype comparison](#compare-fixed-and-moving-prototypes) for a real conflict that remains. Revisit the choice if new evidence changes it.
+
+### Follow the task across boundaries
+
+Resolve missing details from the intended use. Compare a plausible harder case when a convenient assumption removes an interface. For example, an empty bay hides traffic conflicts, a fully charged battery can hide a shortfall at the saved starting charge, and a jetpack can bypass ground access. Check the original or saved conditions first. When a different mission really is appropriate, state why and name the excluded use. Do not add a ground requirement to an explicitly space-only brief.
+
+Trace the actual start, each handoff, the observable outcome and a safe exit or reset. Keep the original conditions and record the result at each transition. A short note can cover a simple interaction. For complex journeys, a table can reveal where separate tests assume incompatible states.
+
+Build only the surroundings needed for the test in a private copy. Place the operator, other equipment and load together at the actual boundary. Use [engineering checks](engineering.md#model-the-task) and player-height views. Can the operator act from that position? Carry the resulting state into the next test. If someone must step aside, include the retreat, their waiting position during the sweep and the return.
+
+Break a critical transition in a copy. Check that the test catches it, then try recovery from where the fault leaves everyone. Detecting a jam does not get anyone out. A narrower proxy, missing crossing or untested interaction leaves that part open.
+
+### When the evidence disagrees
+
+Separate a design failure from a limitation of the test. A known obstruction calls for a geometry change. If the solver assumes level support across every foot cell, inspect the actual tread profile, height, headroom and contact from both sides. Test the same body against a changed section. An interior-only route, a single-cell slice or an assumed activation can isolate the problem but cannot resolve the original crossing.
+
+Reopen the decision when solving one task sacrifices another. Try a different arrangement that removes the cause, then compare motion if a real conflict remains. Hold the original environment, protection needs and operator effort constant. An exposed opening may improve egress at the cost of cover. A projecting part may improve reach at the cost of ground clearance. A fixed device that looks steerable may require moving the entire host to aim. Compare those consequences in the intended use before accepting a trade.
+
+If a feasible revision remains, make it and repeat the original test. If the remaining question needs a missing capability, inaccessible evidence or a live run outside scope, identify the precise limit and classify the result as provisional. Do not present an unresolved core function as complete.
+
+### Follow one passenger through a lift cycle
+
+Start with the car at rest and the passenger on the pad. Check the crossing onto the lower car. Keep the crew member at the reachable control and the passenger on the car. Trace the command from the saved setting to the drive. If the saved speed is zero and no start command is verified, mark activation unknown. Continue the geometric checks under an explicit motion assumption.
+
+Move the passenger with the car through the stroke while the crew member stays on the deck. Check headroom, deck edges and the waiting position throughout. At the upper stop, start the exit route from the passenger's transformed foot position. Verify disembarkation before resetting the empty car. Repeat for the return trip. Cut power halfway through a loaded stroke in a test copy. A blocked crossing confirms detection. Recovery still needs a way to reach safety from that height.
+
+### Record the result
+
+Keep enough evidence to locate the first unsupported claim. These examples illustrate different levels of proof.
+
+| Question | Evidence to keep | Decision or open issue |
+| --- | --- | --- |
+| Does a moving assembly earn its place? | When proposed, compare the simple option with the integrated assembly under the same conditions | Show what improves, what becomes harder and how it looks in both states. |
+| Did the operator reach the task? | Path across the exterior boundary, working stance and unobstructed aim from that stance | Geometric access can pass while the interaction prompt remains untested. |
+| Did the task succeed? | Input and resulting state at the target, including the receiving side of a transfer | A connected port or stored toolbar reference alone leaves the action open. |
+| Can the user leave and restore service? | Return path in the changed state, disabled case and a deliberate obstruction | A safe exit with the machine stuck does not demonstrate a restart. |
+
+After each failed trial name the cause, change the design and rerun the failing case plus earlier passing cases affected by the change. Stop when the agreed checks pass or the remaining uncertainty needs unavailable evidence. Preserve the last passing revision and identify exactly what could not be verified.
 
 ## First build inspection
 
@@ -12,7 +83,52 @@ Before sketching the shell, search the public **Space Engineers 2** Workshop aut
 
 1. Replace `rover` in both searches with a URL-encoded role. Check [Total Unique Subscribers](https://steamcommunity.com/workshop/browse/?appid=1133870&searchtext=rover&browsesort=totaluniquesubscribers) for reach and [Top Rated All Time](https://steamcommunity.com/workshop/browse/?appid=1133870&searchtext=rover&browsesort=toprated) for community ratings. Report the actual sort. Neither measures downloads or proves the build works.
 2. Work down each list to the highest relevant blueprints. Open item pages, verify the game and inspect public images. Skip unrelated mods, collections and mismatched roles. If matches are sparse, try a synonym or search for the key task separately. Aim for two distinct builds from different creators. Record title, creator, item link, sort and what you could actually see. Respect offline or no-web requests. If access, images or matches are missing, say so and continue from the brief. The [older studies](#workshop-observations-and-original-exercises) are examples only.
-3. Extract a general idea from each, such as keeping the coupling visible from the seat or interrupting a long hull at a service bay. Close the references. Lay out your own sections from payload, crew, access and equipment. Never subscribe, download or import for inspiration. Never reproduce a distinctive outline, arrangement, livery or block sequence. Compare the result against the references before delivery. If it reads as a repaint or scaled copy, change the massing and interfaces and inspect again.
+3. Keep the strongest views alongside the blockout. Borrow specific design solutions. Estimate proportions from visible landmarks, follow the silhouette through each section and study how the reference joins parts. Distinguish visible features from guesses about the interior. Combine useful ideas from different builds around your own payload, framing and identity. Link the sources. Avoid duplicating a complete design or importing its blueprint for inspiration.
+4. Compare a similar view of your actual model against each chosen reference. Point to the changed geometry. “Both have wings” tells the player little. “The wing root starts below the canopy, rises over the cargo shoulders and ends in a recessed fan housing” identifies something they can inspect. If the effect disappears without stripes or paint, revise the underlying form. Look again after fitting equipment.
+
+### Vehicle design
+
+Apply these rules to vehicles of every size, including ships and ground craft. Derive the purpose from what the vehicle must actually do. Carry these decisions into [both directors’ reviews](workflows.md#independent-design-review).
+
+**Reject square, circular or ball-like vehicle forms, including near-squares, cubes, discs and faceted approximations of a sphere, unless the user specifically asks for that geometry or the task requires it.** Avoid broad, unrefined rectangles even when the aspect ratio is far from square. Apply this to each of the six [axis views](render.md#six-sided-vehicle-study) at blockout and final review. A strong profile cannot compensate for a rectangular or circular plan, a ball-like main body or an undeveloped belly.
+
+**Judge the main body independently.** Inspect every vehicle twice from all six directions, first complete and then with its main body isolated. Trace the actual cabin, load bay, cockpit, continuous armour and structural transitions. Hide external attachments such as wheels, tracks, turrets, pods, aerials and projecting weapons. Keep the actual chassis, wheel arches and load-bearing structure. On flying vehicles also exclude wings and fins. For blended wings or multiple hulls follow the occupied and load-bearing sections. Show where the wing ends and body begins, and check each primary hull. Never manufacture a rectangular body by cropping an arbitrary strip.
+
+Trace the dominant volume from nose through the widest section to the tail. Compare widths from above and below, depths in both profiles and corner transitions at both ends. Look for long parallel runs, blunt cross-sections, unbroken slabs and abrupt terminations. Judge real contour changes at thumbnail size. A square bounding box around a swept shape is harmless. Clipped corners, one small notch, lamps or a pointed nose on an otherwise rectangular hull do not resolve the underlying shape.
+
+**Rounding a box is not a redesign.** Inspect the dominant mass with trim hidden. Does the contour bulge uniformly around one centre, with interchangeable ends and nearly the same curvature in every direction? A clipped octagon with a small nose can still read as a ball. Give the approach, working volume and departure end distinct sections. Locate the widest and deepest points where the payload or machinery needs them, then vary how the shoulders, roof and keel lead into and out of those sections. Keep useful curves, round intakes, wheels and local cylindrical sections. A circular component or a round cross-section of a long, directional hull does not by itself make the whole vehicle spherical.
+
+**Flying proportions.** Require **structural body length / full deployed span ≥ 1.25** at blockout and final review. Use [common-scale measurements](render.md#six-sided-vehicle-study). If the body is too short, redistribute working volume along its length or pull the lifting surfaces and propulsion closer in. Keep both ends purposeful. Repeat balance, clearance and mobility checks after changing proportions. If explicit dimensions conflict with the minimum, flag the conflict and keep the result provisional unless the user overrides it.
+
+Change the working section first. Try pulling the flanks inward beyond the widest load, varying shoulder depth, narrowing the tail around the exit, stepping the keel or blending a fairing into the central hull. Preserve useful local rectangles such as a flat docking face or straight aisle. For a boxy or round main volume, cite the explicit request or identify the exact constraint and show which requirement a shaped alternative fails. A rectangular payload alone is insufficient. Refine exposed planes and junctions in clay even where the outline must stay straight. Repeat the six views and affected functional checks after changes.
+
+**Shape armour in section on every vehicle.** Start with the space needed inside. Compare a section through the widest occupied or working volume with one where it narrows. Let the plates follow that change. For example, carry a shallow shoulder over the widest bay, tighten its slope as the bay ends and turn its lower edge back into the chassis. Follow the line across the roof, flanks and underside in unpainted oblique views. A bevel around a constant box leaves the same box underneath. Keep useful flat mounting faces and resolve how their edges meet the shell.
+
+At the weakest transition, compare two actual block arrangements. A long slope can spread a change of depth, a half block can seat a plate behind a lip and a handed corner can return that lip into the next face. Check both ends and the reverse side. Inspect the mesh and confirmed mounts, then recheck clearance and coverage where a taper removes material. Apply this to light skins too. Shape alone proves no damage resistance.
+
+**Choose armour by role and exposure.** Start with the requested class, likely attack directions and the capabilities that must survive. Mark crew, controls, power, propulsion, ammunition, load paths and escape routes on sections through the vulnerable faces. Follow each likely hit through gaps, joints and exposed devices. Place heavy armour where it intercepts a consequential hit. Use light armour where mobility matters more than added protection.
+
+- A tank intended to take sustained fire should use heavy armour throughout its armoured shell. Check roof, flanks, underside and rear as well as the glacis. Preserve suspension travel and access.
+- An attack ship can concentrate heavy armour on the forward arc and around vulnerable thruster roots. Leave lower-risk fairings light. Check what is exposed on withdrawal and keep intakes, exhausts and firing arcs clear.
+- On a **light fighter**, reserve heavy armour for vital locations. Protect the pilot or a critical power or control path where the threat warrants it. Keep the rest light and preserve the requested agility.
+
+Treat these as role examples. A changed mission can change the coverage. For combat designs compare the proposed protection with a plausible alternative under the same payload and operating conditions. Record actual catalogue grades, protected zones, remaining exposure, mass difference and the limiting performance change. Budget at blockout and repeat with the finished configuration. Recheck acceleration, delayed stops, lift or axle loads, steering, power and endurance as applicable. Revise the layout if protection and mobility conflict. Neither a block count nor a heavy-armour percentage proves survivability.
+
+**Consider a hinged landing hatch** when the closed panel could double as a landing surface, bridge a height change or shield people during deployment. Where it would resolve a real conflict, [compare working alternatives](#compare-fixed-and-moving-prototypes). Integrate the pivot, bearings and supports into the surrounding structure. Check the closed seam, intermediate sweep, deployed slope and ground contact, suited passage both ways, stowage, controls and recovery after power loss. Keep a simpler door when it already serves the task and the hinge adds no useful capability.
+
+### Landing gear and boarding height
+
+**Fit stock or purpose-built custom landing gear to every ship.** Include it at blockout, from small atmospheric craft to large spacecraft. For stock gear use the active catalogue and verify the actual block dimensions, mounting faces, orientation and contact surfaces.
+
+**Magnetic plates count as landing contacts only on a custom gear assembly.** A custom leg, skid or foot must carry the load from its contact surface through a distinct support into the frame and keep the hull clear. It can be fixed or retractable. Identify the support and trace the load path with the magnetic pad hidden. A plate stuck directly to the hull, a cosmetic surround, a connector or a flat belly never qualifies, even if it can lock to the pad.
+
+Build a stance around the loaded centre of mass and the expected landing surface. Integrate the legs or feet with structural supports, armour and fairings. Recess the mounting structure where a low floor matters, leaving the feet clear to make first contact. Check the nose, tail, belly, weapons, exhausts and open hatches against the pad. Compare fixed and retracting assemblies if clearance in flight conflicts with the landing stance. Keep the simplest arrangement that works.
+
+Measure the entry rise **from the actual ground with the gear supporting the ship**. Include foot projection, sill, door travel and any intermediate step. Repeat loaded, empty and during boarding. A single 25 cm rise is a plausible walk-in threshold. A continuous-level solver can reject it without demonstrating an obstruction. Inspect tread, headroom and the full suited footprint both ways. Record an assumed step separately from verified walking. Do not prescribe a ramp solely because that solver failed. If the deployed gear creates a real access problem, change the section or [compare a hinged hatch](#compare-fixed-and-moving-prototypes).
+
+### Work from the silhouette into the joints
+
+Use [form development](form.md) to turn observations into alternatives. Use [construction](construction.md) to decide where the structure needs a secondary form and where a quiet surface is enough.
 
 ### Survey the palette
 
@@ -38,19 +154,11 @@ Call `Show-GridForgePalettePage 50`, then 100 and so on in the same shell until 
 
 ### Test the shape and armour together
 
-For each distinct area record the job, candidate keys, chosen key and pose, rejected alternative, required clear space and likely failure. Include working equipment, a support and a useful fitting in the first section. Give trim room to turn and end.
+Try a representative junction at its actual scale before repeating it. Look for useful differences between candidate blocks in context.
 
-- **Shape.** Build two versions of the hardest join around the same equipment. Compare a short slope with a longer or half slope. Try a corner and its inverse where the plane turns. Check both hands, the return underneath, actual mount faces and the mesh in grazing light. A smoother brow loses if it hides the hitch from the driver.
-- **Armour.** Compare available light and heavy variants by zone. Try light fairings where acceleration or range matters and local heavy protection around exposed machinery or a threatened approach. Use actual prefab keys and check mass from available definitions. Keep a single grade when justified. Record any unverified protection assumptions. Recheck loaded handling, braking, lift or support as applicable. Paint cannot change the grade.
-- **Scale.** On a compact tug, fit the coupling, guard and recessed work light together. Check the beam, sightline and removal path with the guard installed. On a carrier, test each distinct deck and bay type, then inspect the first, middle and last repeats and every transition. Look for an inaccessible service face at a bulkhead or a bevel cut short at the hangar. Reuse a proven section only where the job and clearance still match.
-
-| Inspect | What should be there on the first pass | Try to break it |
-| --- | --- | --- |
-| Approach and nose | Distinctive section, protected lenses with a real beam path, grille or intake where the machinery warrants one, a bumper carried by the frame | Cover paint and lamps. Can a worker tell a parts cart from a plough or a patrol truck? |
-| Cab and threshold | Glass with visible framing, a sill, grip and foothold where a suit approaches, a thin supported shade, instruments visible from the seat | Aim from the ground and from a step on each side. Move one cell. Test the rail, helmet, wheel and guard against the sightline. |
-| Flanks and frame | Arches following the swept tyre, structural rails, actual panels, breakers, tools, vents and covers near the equipment they serve | Follow one seam from nose to tail. Check both ends of cables. Inspect the hidden side and the panel with its neighbour installed. |
-| Work end | Job-specific hardware visible on approach, a marked latch, protected coupling, clear load path, local work light and distinct tail signature | Carry a load to it. Try an oblique approach, low aim, lights off, damaged support and blocked primary route. |
-| Underbody and roof | Continuous paths from payload to chassis, crossmembers, accessible packs, solid feet under masts and adequate travel | Inspect from below and above. Check confirmed mounts separately from possible contacts. Remove the critical support in a copy. |
+- **Shape.** Build two versions of the hardest join around the same equipment. Compare a short slope with a longer or half slope. Try a corner and its inverse where the plane turns. Check both hands, the return underneath, actual mount faces and the mesh in grazing light. A smoother brow loses if it fouls the hitch at full articulation.
+- **Armour.** Follow [Vehicle design](#vehicle-design) for vehicles. Elsewhere choose grades by the loads, hazards and exposure of each zone. Use actual prefab keys and mass evidence. A single grade can be appropriate. Record unverified protection assumptions and retest the affected supports and systems. Paint cannot change the grade.
+- **Scale.** On a compact tug, fit the coupling, guard and recessed work light together. Check the beam, clearance and removal path with the guard installed. On a carrier, test each distinct deck and bay type, then inspect the first, middle and last repeats and every transition. Look for an inaccessible service face at a bulkhead or a bevel cut short at the hangar. Reuse a proven section only where the job and clearance still match.
 
 Choose fittings that serve this particular owner. A fleet may share controls and brow geometry while the work changes between trucks. A recovered machine might carry a replacement plate, a repair brace and a mismatched case. Keep stripes at genuine pinch points. Allow an uninterrupted field beside the key control. Cut unrelated ornaments and avoid repeating tiny blocks across quiet surfaces. Review the distinct families actually used against the shortlist. A high count of armour variants can conceal an empty design.
 
@@ -65,14 +173,9 @@ Choose fittings that serve this particular owner. A fleet may share controls and
 | A clear sightline starts where a suited operator cannot stand | Widen the foothold, move the grip or lower the target. Leave a visible route from the ground to the controls. | Support both boots and clear the torso and helmet. Aim from that same stance and check hand reach. Test the next stance beside it. Keep native interaction and exit checks open. |
 | A mechanism passes in isolation but fails when installed | Revisit mass distribution, operating clearance and supply before enclosing the machinery. | Inspect real mounts. Exercise empty, loaded and failed supply scenarios and identify the remaining native checks. |
 
-For a level two-axle vehicle, let L be the wheelbase, x the centre of mass distance aft of the front contact and h its height above the road. At deceleration a the simple rigid-body rear load fraction is `(x - h * a / g) / L`. Use a consistent axis and metres. For a tandem group, state the assumed support centre and test both limiting contact positions. If the rear unloads, revisit the layout before quoting an ideal stop distance. A positive estimate leaves suspension, slopes, wheel forces and handling to native checks.
-
 ### Before showing the first model
 
-1. Hide the title. At road distance name the job, direction and likely owner from shape, construction and carried equipment. Check the closest lookalike. An accidental tug, toy face or generic box needs a geometry change.
-2. Place the six unwarped views beside the design reference. Explain where operator height, rims, clearances or payload justify departures. Avoid pixel matching. Test the weakest view in raw SDK materials, clay and silhouette. A studio image may illustrate the result after this check.
-3. At suit height find the first grip, control and work target. Trace a credible visit and return. Look for surface detail on the rear, top and underside as carefully as on the front. Repeat with lights off and inspect the driver’s blind areas at both corners.
-4. For a blueprint, reimport and compare the actual kinds, positions, poses, paint, inventories, groups and actions. Break a required path in a private copy and verify the check notices. Distinguish a cosmetic fitting, an authored device, a successful offline check and an observed game action. Honour project-specific independent reviews and preserve their first impressions.
+Use the [critique](#critique-without-the-explanation) on the unembellished geometry. Test the most doubtful interaction from the player's actual approach. Choose additional angles to expose what the first image hides.
 
 ## Plan a working shift
 
@@ -80,43 +183,19 @@ Start with the busiest ordinary day. Who arrives while another crew is asleep? W
 
 ### Fit people and work to the available space
 
-Keep a small table or sketch per deck. Give each space a location, peak occupancy, neighbours, actual contents and clear floor area in cells. Include wall thickness, floor depth, headroom and the space behind equipment. Count people at shift change, visitors waiting and equipment being serviced. Size the room by placing its largest object, the operator, the open door and a passing route together. Test one furnished bay before repeating it.
-
-| Brief | How the layout changes |
-| --- | --- |
-| Short sortie, rover or unattended relay | Concentrate detail at the seat or service hatch. Give the operator a step, handhold, sightline, reachable controls, secured tools, light and access to charge or refuel. Put the cargo face on the unloading side. Leave overnight facilities at home. |
-| Small liveaboard or remote post | Combine mess, briefing and off-duty space around a folding or shared work surface. Screen the bunk from the entrance and work lights. Put personal kit, washing and provisions within a few steps. Keep dirty repairs out of food prep. |
-| Permanent base, long-haul ship or staffed station | Allocate quiet quarters, hygiene, catering, common space, watch stations, administration, medical support, stores and engineering by crew and duty. Give visitors a route to their destination without entering quarters or machinery rooms. Add specialist rooms for the work actually done. |
-| Large, busy or multi-deck facility | Group cabins around local washrooms and a shared lounge. Distribute tool stores, aid points and controls near remote work areas. Align landings, shafts and service risers across decks. Provide a second way out of vulnerable occupied wings where possible. Scale large unmanned holds by handling and inspection needs even with a tiny crew. |
-
-Draw the crew journey, freight journey and repair journey over the same plan. Mark crossings, door queues, turning space and the narrowest return path. Move a doorway or turn a machine before widening the whole building. In a tight craft, schedule loading and boarding separately if they share a ramp. In a busy depot, give them separate lanes. Keep clear space for staging, manoeuvring, future expansion or a view when it serves a purpose.
+Place the largest object with its user, nearby activity and whatever needs to open beside it. Include real wall thickness, floor depth, headroom and equipment backs. If the fit is tight, try turning the work or separating conflicting activities in time. Where the job requires concurrent use, keep that overlap in the test. Try one furnished section before repeating it.
 
 For example, the default [route](engineering.md#model-the-task) body occupies 3 × 8 × 3 cells. Two people passing abreast need at least six clear cells across even before allowing elbow room. A four-cell doorway can pass one at a time. Try a wider landing outside it and recess the locker that snagged the queue. Use the actual suit and load envelopes when known. A single successful path leaves simultaneous traffic untested. For competing shifts on a level deck, [rehearse the crossing](npc.md) with both actors.
 
 ### Furnish the action at player height
 
-Use the rows that fit the brief. Place the objects in the build. A room name on a plan does little for the player standing inside. Use actual catalogue blocks and inspect their posed meshes. Where a fixture is unavailable, suggest its shape with supported pieces, preserve the use space and identify scenic substitutes. Never count them toward working capacity.
-
-| Space | What the player should find |
-| --- | --- |
-| Arrival and suit change | A sheltered threshold, controls reachable from both sides, somewhere to wait clear of the door, suit storage, bench and resupply on the way back out. Separate dirty gear from the clean route. Where pressure matters, fit the suited party between both closed doors and provide a way to recover from either side. |
-| Sleeping chambers and hygiene | A berth and personal storage per resident unless sharing is justified, a clear way to get up, reading light, privacy and a ledge for small belongings. Screen toilets and washing from the corridor. Put linen, laundry and waste nearby. Buffer sleepers from engines, queues and galley light. |
-| Galley, mess and recreation | Follow provisions from pantry to prep counter, serving edge, seats, tray return and cleanup. Seat the largest meal group and leave a path behind occupied chairs. Give a long-stay crew a different place to relax, with a view, shared activity or quiet corner. |
-| Office, dispatch and bridge | Face the relevant work or approach. Provide the operator's seat, console, work surface, local storage and a place for a handover. Let a visitor reach the counter without walking behind the operator. Separate private meetings, planning and communications when simultaneous duties compete. |
-| Clinic and emergency response | Keep the route from the busiest hazard or berth short. Allow corners for a casualty and helper, treatment access along the bed, supplies, a wash point and screening. On a day craft put the aid kit close to the exit. |
-| Cargo, hangar and workshop | Mark receiving, inspection, stock, outgoing orders and returns. Face container access toward picking aisles and ports toward services. Leave a set-down area for the largest load, tool rail, parts bins, lit bench and room to pull a failed component out to the bay. Protect the pedestrian edge. |
-| Engineering and utilities | Group noisy equipment along a service passage. Face gauges, controls and inspection panels toward the mechanic. Give tanks protected supports, batteries an accessible rack and a large reactor its own room with fuel access, shutdown controls and a removal route. Keep escape routes clear of the work area. |
+Choose furnishings from the action. What arrives in someone's hands? Where can they set it down, see the result and leave safely? Locate tools, supplies and controls at the point of use. An unused room label or an empty floor with enough square metres proves little. Show the difference between shared and personal spaces through what stays there between visits.
 
 Carry the same visual language between rooms. Put a landmark at each decision point, deck identification at landings and a distinct shape or light at the next control. Check from both directions without relying on colour alone. Detail the floor edge, ceiling services and back of the door as well as the focal wall. Vary repeated bays with evidence of a particular user or task, such as a half-cleared repair bench, a spare filter beside its housing or a night watch desk facing the berth. Keep worktops usable. Match wear, repairs and personal effects to age, ownership and upkeep.
 
 ### Follow one shipment and one power cycle
 
-1. **Size the cargo room.** List incoming lots, consumables, spares, work in progress, finished stock, returns and waste. Find the largest simultaneous inventory between collections, including a delayed pickup where plausible. Check container mass, volume, stack and item limits where known. Leave room to unload the next batch. Carry the loaded mass into vehicle checks. Keep fast-moving stock near the handoff and secure hazardous stores away from living traffic. For whole craft, pallets and oversized parts, trace the physical handling route through the smallest opening and around the tightest turn. Only count compatible inventory items as conveyor freight.
-2. **Choose the work done here.** A transfer depot may only need storage and dispatch. For manufacturing, choose a real product and work backwards through installed recipes to raw inputs. Compare required batches per shift with machine rates and processing time. Size parallel machines and buffers around the slowest step. Place the operator, queue controls, input staging, output collection and reject bins along that sequence. State any assumed rates or off-site steps.
-3. **Route real ports.** Start with the hardest turn from the loading face. Use matching opposing ports directly for a compact pair. For multiple bays, run a full-size conveyor along a service wall or under a removable deck with accessible junctions. Reserve vertical runs before stairs and doors. Branch to stores, tools, machines, reactors, refill points, weapons and other supported consumers as fitted. Only conveyors, cargo and supported connector interiors relay paths. A narrow branch cannot pass full-size goods. Check [supply paths](engineering.md#trace-supplies-before-adding-the-shell) even for a small craft. A connected graph alone leaves rates, filters and live transfer open.
-4. **Separate gas needs.** Trace ice delivery to the O2/H2 generator and compatible branches to oxygen and hydrogen tanks, suit or medical refill points and hydrogen propulsion as required. Budget starting fill, consumption over time, peak flow, conversion power and return reserve for each gas. Locate external refill access clear of hot exhaust and traffic. Record any manual supply and unmodelled crew demand. Never assume a docked visitor supplies a missing network.
-5. **Choose supply for the site.** Compare simultaneous peak demand with available generation plus battery discharge. Compare the energy deficit over the longest shortfall with usable stored energy above the restart reserve. A short-range tug can return to charge if the turnaround works. Check solar orientation, shading by parked craft and eclipse. Allow wind only on stationary roots with air, exposure and clearance. For sustained loads that justify a reactor, budget compatible fuel and its delivery. Check how long it takes to recharge before the next shift using [operating profiles](operations.md). The estimate credits only renewable surplus for battery charging.
-6. **Give the operator control.** Decide what runs during normal duty, peak work, standby and recovery. Group lights by area and separate essential services from loads that can wait. Put a local stop by the machine and status where the decision happens. Use meaningful equipment names, terminal groups and supported toolbar actions when configuring a blueprint. Check the saved targets. Distinguish a proposed shutdown sequence from controls the player can actually use.
+Where a process depends on supplies or energy, trace a representative input, its transformation and its receiver through the actual ports. Follow peak demand, downtime and replenishment over the same period. Decide how much work happens here and what happens elsewhere. See [engineering](engineering.md) and [operating profiles](operations.md).
 
 ### Connect the building to its surroundings
 
@@ -127,11 +206,51 @@ Carry the same visual language between rooms. Put a landmark at each decision po
 
 ### Try the plan against a real day
 
-For **a one-seat yard tug**, start at the coupler and work back to the pilot's eye. Keep an alignment mark visible over the load. Fit a small store against compatible ports, protect the battery behind a service cover and light the handoff. Give the pilot a grip and a place to secure the inspection kit. Test the loaded stop, the empty return and a missed charging slot. If a trim piece blocks the only way to reach the coupler, reshape it.
+For **a one-seat yard tug**, start at the coupler and trace the loaded approach. Fit a small store against compatible ports, protect the battery behind a service cover and light the handoff. Give the pilot a grip and a place to secure the inspection kit. Test the loaded stop, the empty return and a missed charging slot. If a trim piece blocks the only way to reach the coupler, reshape it.
 
 For **six resident miners in two crews of three**, allow six berths and lockers. Three mess seats work with staggered meals. A shared briefing over breakfast needs six places. Let the returning crew shed gear by the rover bay while the next crew collects tools. Put dispatch overlooking the apron, a washroom between changing and quarters, and the galley beside the mess. Take ore directly from the unloading face to bulk storage along the workshop wall. If the base exports ore, use the saved refinery space for staging and repairs. If it makes parts, fit the processing chain, reserve outgoing capacity and rerun the power cycle with both crews present.
 
 For **a large orbital repair station**, follow a visitor to reception, a damaged module to inspection and a technician from spares to the far side of the occupied berth. Give dispatch sight of both traffic and the transfer floor. If the shortest repair route crosses the waiting area, move the parts store or add a service connection. Try the same job with the main lift unavailable. Review each landing separately when the route model cannot represent the transition. A second lift behind the same blocked door leaves the crew stranded.
+
+## Shape the build around changing tasks
+
+When states compete for the same space, sketch them over one another. Mark the first collision, loss of reach or exposed edge. Look at where the person or payload would be if movement stopped there.
+
+**Never leave a vehicle compartment permanently open unless its intended function or the brief requires it.** A pickup bed can stay open to accept loads from above. Its cab still needs to close. An opening needed only for boarding or loading needs a working closure for travel. Reserve its space in the blockout, then check access with it open and protection with it closed. A gap left for convenience or to avoid fitting a door is a design defect. Enclosure alone does not establish airtightness.
+
+**Never add fixed stairs to a small vehicle entrance just to reach the ground.** This includes stairs assembled from individual blocks. Resolve the height difference in the layout first. A projecting substitute still has to clear the terrain in use. The rule does not require a moving assembly.
+
+### Choose what moves
+
+Start with the change the player needs. Adjust the layout and try stock devices first. If two states still need incompatible geometry, reserve space for a [linked assembly](blueprints.md#design-a-moving-assembly) while the frame is open.
+
+| Required change | Candidate | Decision to test before plating |
+| --- | --- | --- |
+| Fold, tilt or change pitch | Hinge for a boarding ramp, folding guard or adjustable sensor | Locate the pivot so the inside corner clears the sill and the outer tip clears the ground and bystanders throughout the arc. |
+| Reach, lift or retract in a straight line | Piston for a cargo lift, docking arm or retractable service rack | Budget the retracted body, extended shaft, head and carried load. Can the operator still reach the return control at full extension? |
+| Turn around an axis | Rotor for a crane, scanner, rotating berth or indexed tool station | Check the farthest corner and the counterweight through the permitted sector. Identify the parking angle and the route still open during rotation. |
+| Reach a target from several directions | Rotor, piston and hinge for a transfer arm | Choose axis order from the load path. A motor near the base carries the downstream actuators too. Compare turning while extended with retracting before turning. |
+
+### Compare fixed and moving prototypes
+
+Build the linked comparison when the user requests movement or when a material problem remains that movement could solve. Test the conflict in the actual working and travel states. A simple design that satisfies both needs no extra mechanism. If both alternatives fall short, change the section or placement instead of choosing whichever failed less. Diagnose a proxy failure before choosing hardware. For example, a continuous flat support check can reject a small step without establishing whether a player can step over it. Inspect the height, footing, overhead clearance and actual obstruction. Keep the live crossing open if the tool cannot model it.
+
+Look at both ends of a moving assembly and the surrounding structure [as a single design](construction.md#let-movement-justify-the-construction).
+
+1. **Freeze the test before choosing.** Record the task, acceptance limits, payload, operator size, environment and failure case. Fix the reference plane for each dimension in a common frame. Measure from the same boundary on both versions. If the hull grows around a mechanism, count that growth against the original envelope. Record the overhang in cells or metres, the blocked sector, the lost capacity or the failed route.
+2. **Build both versions at full scale.** A short editable section is enough if it contains the real interfaces, nearby obstacles, load and controls. Fit the simplest plausible [linked subgrid](blueprints.md#design-a-moving-assembly) into a copy. Use the actual pivot, stroke or rotation axis. A sketch, a detached prop or a previous fixture in empty space cannot demonstrate fit.
+3. **Repeat the same checks.** Compare parked, working and maintenance views from matched cameras. Exercise deployment, the closest intermediate pose and return. Test both versions after power loss and consider a jam partway through travel. Include added mass, power, control access and recovery. Keep the original result visible if a diagnostic proxy passes. A one-cell foot slice cannot clear a failed three-cell-deep walking test.
+4. **Decide from the evidence.** Prefer the moving version when it removes the drawback and meets the other requirements. Keep fixed when the measured benefit is too small or the mechanism introduces a worse limitation and the fixed version still meets the brief. If neither passes, revise the design and repeat. Recheck the winner in the complete build.
+
+For each decision, save both plans, configuration and motion inputs, matched views and reports. Summarise the original drawback, paired results, choice and residual cost. If the user explicitly rules out moving grids or requests only a concept, document the limitation within scope. When tools or definitions are missing, complete feasible work, identify the missing check and label the choice provisional.
+
+### Review the shape before adding fittings
+
+For an open brief, change a major spatial relationship between alternatives. Try moving the payload between the engines, below a bridge or behind a forward cab. Keep capacity and clearance constant. Compare bare top, side, end and underside views in the parked and working states. If the alternatives differ only in fins, stripes or surface fittings, reopen the layout.
+
+Trace a section through the working end, widest load and exit. On each flank, follow the skin into the cockpit, engine mount or occupied bay. On the belly, follow a landing load to the frame and identify which equipment takes the first impact. Protect vulnerable packs while keeping replacement paths open. Break a long uniform housing where a real intake, brace or service opening belongs. Remove a fitting that implies an unavailable control. Keep plain surfaces where they help the player read the mechanism.
+
+Save the weakest matching views before and after the structural change. Once the detail is installed, rerun the sweep, route, exhaust, sightline and equipment checks it might affect. A one-cell trim piece can obstruct a weapon or catch a moving panel.
 
 ## Choose a footprint that fits the brief
 
@@ -139,19 +258,15 @@ Start with the identity in the brief, including any faction, reference or establ
 
 Sketch the occupied areas and the empty space between them. For a base, draw the foundation edges, outdoor work, entrances and paths between buildings. Include the site as a whole and each new structure within it. For a craft, draw the hull around the load, crew, propulsion and openings. Check the actual deck plan when a roof or common landing pad hides the layout from above.
 
-Similar or identical footprints can be the best choice. Two ice depots might use the same unloading bay so drivers can line up from the same seat markers at either site. Keep that arrangement where it works. If one depot now sorts loads by grade, try separate docks around a central stockpile and compare the truck routes. A shorter queue might justify the extra space.
+Similar or identical footprints can be the best choice. Two ice depots might use the same unloading bay so drivers can line up from the same bay markings at either site. Keep that arrangement where it works. If one depot now sorts loads by grade, try separate docks around a central stockpile and compare the truck routes. A shorter queue might justify the extra space.
 
 When a familiar layout comes to mind, ask which part of this brief led you there. A glance at recent designs can reveal habits such as putting every entrance in the centre or routing every job through the same hall. If convenience is driving the choice, sketch an alternative around the most demanding task. Judge it by access, fit and character. Keep the familiar solution if it works best. There is no need to change a shape or add decoration just to make it different.
 
 ## Compare shapes that fit the work
 
-For a new design, write **one sentence a player could verify from an unpainted thumbnail**. For example, “A low customs bridge grips the lane between a tall inspection tower and a short open loading rack.” If the sentence would also describe a blank rectangle, specify the profile or the gap that identifies it.
+Keep the task, load and relevant constraints comparable. Explore a change that would matter even if all the paint and fittings disappeared. Different answers can share an envelope. For a focused edit, preserve the features the user wants kept.
 
-1. **Fix the common brief.** List the payload, crew, envelope in metres and cells, facing, terrain contact, moving parts, exhaust, working doors, routes and row references that must survive. Mark the hero view and the least flattering view. Keep the same constraints for each option.
-2. **Study the references at three distances.** From far away, trace the outline, largest empty shape and where the width or height changes. At mid distance, trace one structural line from support to load, its break and its end. Up close, find what the brightest mark actually tells the player. Record a transferable observation and a different way to apply it. Use original layouts. Avoid tracing another builder's placements or livery.
-3. **Explore the choices that matter.** For an open brief, block out three answers. They can share a footprint while exploring different sightlines, deck arrangements or ways to carry a load. Use real catalogue keys and connected, editable plans even for roughs. For a standard build or constrained edit, preserve fixed features and focus on the decisions still open.
-4. **Read the images before the numbers.** For three options, run `gridforge compare a.json b.json c.json --output local/choices.png`. Cover the two colour columns. Which way does each face? Where does the player enter? Which part carries the load? Where does daylight pass through? Read the top and side together. A fork that only works from above may look like a plank from the runway. A `same_silhouette_as` match simply means two outlines coincide in that view. Compare a parked vehicle by itself with `--root`.
-5. **Choose and revise.** Name the winning feature, the trade-off and the weakest view. Improve that view within the brief. Preserve the winning feature. Inspect again with the same cameras, payload and checks. Keep the simpler version if the extra geometry disappears in normal play.
+Compare connected rough plans with `gridforge compare a.json b.json c.json --output local/choices.png` using your actual paths. Open the image. Compare the unpainted views before reading the scores. What carries the load? Where does daylight pass through? A convincing top view may hide a weak profile. Use `--root` to isolate a parked object. Keep the strongest relationship and revise the least convincing angle.
 
 ## Workshop observations and original exercises
 
@@ -172,22 +287,22 @@ These additional covers appeared in the first three pages of the [SE2 top-rated 
 
 | Compare | Visible relationship | Test it on a new design |
 | --- | --- | --- |
-| [P.U.P. Scout One](https://steamcommunity.com/sharedfiles/filedetails/?id=3767882563) and [CV-11](https://steamcommunity.com/sharedfiles/filedetails/?id=3763396898) | The roof, dark windscreen and lower lamp band run across the cab. The body steps back above the wheels. | Cover the cargo area. Can you still read the face at tyre height? Look out from the seat before extending the visor. Shorten it if it hides the approach. |
+| [P.U.P. Scout One](https://steamcommunity.com/sharedfiles/filedetails/?id=3767882563) and [CV-11](https://steamcommunity.com/sharedfiles/filedetails/?id=3763396898) | The roof, dark windscreen and lower lamp band run across the cab. The body steps back above the wheels. | Cover the cargo area. Can you still read the face at tyre height? |
 | [Rebar](https://steamcommunity.com/sharedfiles/filedetails/?id=3763508197) and [TOAD](https://steamcommunity.com/sharedfiles/filedetails/?id=3651167222) | A continuous painted lip groups several smaller mechanical parts. The outer profile stays simple across a dense undercarriage. | Fit a strip above a wheel bank or landing gear. Terminate it against a brace, cut it at moving joints and inspect from below. |
 | [VTOL Shuttle](https://steamcommunity.com/sharedfiles/filedetails/?id=3759515974) | Two large round openings interrupt a compact shell. The small illuminated equipment is gathered on a lower ledge. | Cut machinery into a shoulder. Leave room for thrust and service. Check whether the opening still reads at an oblique angle. |
 | [Polis-1](https://steamcommunity.com/sharedfiles/filedetails/?id=3438948225), [Darkspot Hangar](https://steamcommunity.com/sharedfiles/filedetails/?id=3488585509) and [Rioku Labs](https://steamcommunity.com/sharedfiles/filedetails/?id=3824365708) | Perimeter lamps outline a working floor. Repeated ceiling frames lead to a brighter destination in the narrow aisle. | Draw a path of light on the threshold, the turn and the task. Switch the lamps off in the preview. Keep the route readable by shape and contrast alone. |
 
 ## Turn a reference into an edit
 
-Take notes before opening the block catalogue. Pick one formal relationship and a different reference for the working interface. Describe each in the player's language. “The wing ends turn up above a flat centre” can be tested from the front. “Sleek” gives the builder no way to detect a miss. Preserve the differences between a clean passenger car and an exposed industrial machine.
+Look for a relationship that explains the effect in the reference. If a tip rises, what do the root thickness, changing span and gap underneath contribute? Check in a second view where available. Borrow the principle that survives the new constraints.
 
 1. **Draw sections through the machinery.** Write a short table of longitudinal position, half-width, floor, shoulder, roof and reserved opening in cells. For a station, take one section along the route and one across the load. Locate the biggest change in each. Move one section before adding a row of smaller blocks.
 2. **Build a short sample of the hardest join.** Include a flat, a slope, its corner, the matching inverted corner and the return on the other face. Place both hands next to a real window, engine or lamp. Render an oblique view and its reverse. Save the exact kinds and pose pairs. Half slopes and full slopes can face different ways under the same pose. Occupied boxes hide that mistake.
 3. **Carry a line through depth.** Let one large surface meet a setback, a reveal and a smaller facing. For example, end a roof on projecting eaves, inset the glass, then bring the sill back out to meet the pier. Continue one of those edges around the corner. Use a darker value where the surface actually recedes. Resolve both ends of a band before repeating it.
 4. **Give the eye a rest.** Keep one uninterrupted field beside the busiest group. Tie the group to a task, joint, power source or moving part. A repeated detail should stop or change spacing at a structural break. Try removing every second mark. Keep the quieter version if the function survives.
-5. **Run a critique after each change.** At thumbnail size, read the working end without the title. At normal distance trace the load to a support. At player height look through glass, approach a control and turn back. In a separate test scene, put two rows of contrasting posts outside the swept lane and a target beyond the stopping point. Verify you can see both edges and the target through the windscreen. An empty sky is a poor sightline test. Record the camera, observed defect, proposed edit, protected feature and result. Keep the last passing plan. A new light angle can expose a problem but cannot count as a geometry fix.
+5. **Run a critique after each change.** At thumbnail size, read the working end without the title. At normal distance trace the load to a support. On foot, approach a control and turn back. Record the camera, observed defect, proposed edit, protected feature and result. Keep the last passing plan. A new light angle can expose a problem but cannot count as a geometry fix.
 
-When a separate reviewer is available, show the images before the rationale. Ask them to identify the front, purpose, entry and weakest junction. If the readings differ, change a physical cue and retest. End when the previous defect is resolved in both the matched camera and a second view, clearances survive and a second detail pass adds no readable information. State unresolved observations.
+Start [independent review](workflows.md#independent-design-review) at blockout. Have the Art Director challenge the visual composition and the Engineering and Gameplay Director test the working layout while major changes are cheap. Require a fresh assessment of the finished design against the brief and references. Where the intended purpose, orientation or interaction is unclear, change a physical cue and retest. Check the original defect from the matched camera and a second view, and verify that the change preserves clearances.
 
 ### Remove unintended steps
 
@@ -203,7 +318,7 @@ These three independent builds exposed different problems. Try the corresponding
 
 | First read | Geometry to try | Proof to keep |
 | --- | --- | --- |
-| Three parallel bars on a fast craft | Pull the paired drives aft, sweep the wing into the fuselage and crown each engine bank with a shallow ramp. Run the long curve into a rounded end. Leave an open channel around the nozzle. | From above, check the gap starts before the cockpit. From the side, the peak belongs over the engines. Repeat exhaust, braking, power and pilot checks. |
+| Three parallel bars on a fast craft | Pull the paired drives aft, sweep the wing into the fuselage and crown each engine bank with a shallow ramp. Run the long curve into a rounded end. Leave an open channel around the nozzle. | From above, check the gap starts before the cockpit. From the side, the peak belongs over the engines. Repeat exhaust, braking and power checks. |
 | The racer has a curved roof but is rectangular from above | Keep the wheel envelope fixed. Pull the sill inward between the axles, flare it back into the arch, taper the splitter ends and lower the bonnet between the lamps. Join the canopy to the tail with a long descending run. | Overhead outline shows four shoulders. Low front and rear views show an unbroken rim over each tyre. Inspect both locks, intermediate travel and the view past the bonnet. |
 | A ring station looks like a washer balanced on a post | Draw one octant. In bay units from the centre seam, cut the outer corner along a constant sum of the two horizontal distances. Use the same rule for the inner opening. Bevel the upper and lower courses with complementary corners, then rotate the section. Flare the lower support into the hub. Interrupt the ring at the arrival with a deep recess leading down to a pier. | The ring stays continuous from above. Its underside points to the entrance. The pier, control and return path are recognisable from player height with the door open and the lamps off. |
 
@@ -216,44 +331,26 @@ Save the early plan with its renders. Show the next reviewer the weakest view be
 | Good top view, plank in profile | Move a major mass vertically. Align the break with a window, engine or load transfer. | Side, belly and berth height |
 | Stripe breaks into diamonds along a sweep | Run the main plane in one colour. Move the accent to a root or a terminal cap. | Top and low grazing view |
 | Stairs down the cheek or teeth along a fin | Pair corners with inverted corners at the change in section. Keep a solid trailing band and slope its end once. | Follow one continuous highlight under a second sun angle |
-| Wheels dwarf the cockpit or fenders look like wings | Raise the cab, recess the glazing, shorten the outermost fender strips and turn the fender into the tank supports. | Front, driver and both steering extremes under compression |
+| Wheels dwarf the cockpit or fenders look like wings | Raise the cab, recess the glazing, shorten the outermost fender strips and turn the fender into the tank supports. | Front, profile and both steering extremes under compression |
 | Bridge looks like a sign on a post | Add depth along the approach with a service wing. Repeat the roof bevel at the smaller kiosk and preserve the opening between them. | End elevation, arrival and reverse route |
 | Door opens onto visual clutter | Align the working face to the aperture and simplify the area around the control. | Same standing point with shut, half-open and open panels |
 
 ## Develop the chosen shape
 
-**Ships.** Sketch widths and heights at the nose, canopy, payload, engine shoulder and stern in cells. For a sample low courier, try widths of 4, 10, 14, 26 and 18. Place the actual cockpit and largest machinery first. Trace the underside, engine exit and docking line. Carry a single bevel through adjacent sections with compatible slope, corner and transition blocks. Verify handedness in SDK images from both sides. A full flight brief also needs control authority, all required thrust directions, energy or fuel, loaded mass, landing and exhaust allowances. Keep unverified capabilities explicit.
-
-**Vehicles.** Mark tyre envelopes at rest, steer and compression. Keep clearance through the arch and a gap to the deck. Check the driver's view over the nose and down at the near obstacle. A thin cabin roof, dark glazing band, protected lights and one strong bumper line can establish a face. Keep the load bed quieter. Compare loaded and empty profiles and trace where the cargo weight meets the frame.
-
-**Stations and encounters.** Approach from the actual spawn vector. Give the player one landmark before arrival, one threshold on foot, then one focal object at the task. Break a long frontage with a deep working recess, a projecting occupied room or a real service court. For a checkpoint, pull a booth back one bay, span the lane with a beam above the swept envelope and put controls under the shelter. Check that the parked truck hides neither the entrance nor the alarm. On the way out, make the return landmark visible without turning around. Model guard sightlines, alternate routes and the blocked-door case separately.
-
-**Interiors.** Start at eye height. Show the next action from the threshold. Give controls a standing space and power equipment a removal path. Repeat a bay spacing until a decision point interrupts it. Leave an uninterrupted patch behind a panel so its outline survives. Place light at the action, not in every available socket. Inspect the closed and disabled cases. A cutaway cannot tell you what the doorway hides.
+Let the working section inform the outside. Follow a change in width or height through the adjoining faces. Does it express what happens there? Check the view from inside the transition and the space an adjacent object actually occupies. Rework the section if the design depends on a single flattering angle.
 
 ## Finish the details
 
-Build a decorative pass into the exterior and every occupied area. Give the player something specific to discover beyond the first view. Use the build's identity to decide where people spent effort, what they display, what they protect and what they leave plain.
-
-- **On approach**, frame the arrival and give the structure a recognisable motif. Trace it around corners and resolve how it meets the ground, roof, underside or next module. Check the service side and the view on departure for unfinished expanses, exposed ends and details that no longer fit their surroundings.
-- **At the threshold**, adapt that motif to a different scale or material. Look for an unexpected source in the crew's tools, trade or traditions. How might someone who works here recognise it in the joinery, the lighting or an ornament in a shared room? Keep the strongest interaction cue at the actual control.
-- **Within reach**, dress each place for its particular occupants and moment. A meticulously maintained depot might have flush tool recesses with a fitted return slot for each gauge. A crew keeping an old depot alive might have a hand-built bracket holding a replacement gauge beside the outline of its predecessor. Use available pieces and label scenic substitutes. Preserve working surfaces, sightlines and maintenance clearance.
-
-Inspect repeated bays side by side. Keep repetition that explains structure, symmetry, safety or standard equipment. Change the fittings, lighting, edges or signs of use where the job or occupants change. If a decorative assembly could move unchanged between unrelated rooms or builds, redesign it around something local. Leave quiet areas beside focal details. A minimalist finish still needs precise seams, deliberate spacing and resolved transitions.
-
-Hide the title and inspect the weakest exterior and interior views at player height. What tells you whose place this is and what happened here? If the answer depends on the caption, paint alone or the same prop scattered everywhere, revise the geometry and dressing. Repeat the views and affected checks. Save the layout and detail choices with the sketch.
+Carry the identity from a distant shape into a detail the player can touch. Let function explain a change of material or rhythm. Keep deliberate quiet surfaces. Compare repeated sections from the route that exposes the repetition.
 
 ## Design the skin around the machinery
 
-1. **Lay out the working section first.** Draw a cross-section at the narrowest passage, largest machinery bay, first deck change and docking face. Reserve the conveyor spine and an access side before drawing the envelope. Give each change of section space for a transition. A run of identical round blocks can still have a rectangular plan. Pull the ends in at different stations, rotate the shoulder down into the waist, then close the join with a corner and its inverse. Check it from above and below in clay.
-2. **Separate three scales.** The silhouette carries the job at long range. At middle distance show how the shell is held together with a recessed rail, exposed truss or a band that follows the section. Close up, terminate the rail at an actual hatch, clamp, mounting pad or vent. Leave the adjacent field quiet. In the hauler the roof brow turns down around the windshield, the fenders break above the step and the paired lamps mark the limits of the cab. Remove a detail run and keep it out if both the job and the build's character read equally well.
-3. **Choose surfaces by wear and use.** Compare a broad painted fairing with a dark structural setback, exposed metal at loading edges and glass with a real view behind it. If the livery uses stripes, carry them around the section and end them at a joint. Save a separate accent for an interaction or hazard. Break repetition by changing construction at the bay or load change. Check tile repeats, reflections, glow and glass from both sides with another sun angle. Record material fallbacks.
-4. **Revisit the [shift plan](#plan-a-working-shift).** Check the finished skin from inside. Does a new brace block the only locker, a window frame cut across the seated view or a ceiling duct steal headroom above the stairs? Follow the route back with doors and lights in both states. Check that exterior maintenance hatches have an approach.
-5. **Recheck in company.** A clear empty bay can lose its walking route when occupied. Stage the actual visitor, check the approach, stop, handoff and departure, then inspect the reverse view from the seat. A sill can hide the adapter during the last metre. Provide a visible reference or specify a spotter. Run [logistics and docking checks](engineering.md#trace-supplies-before-adding-the-shell) after every move of a hatch, floor, tank or machine.
+Compare how the outer structure meets the work inside it. A brace may hide a control, a window frame may obstruct a hatch or a new bevel may interrupt the only supply path. Revisit the affected action with the usual surroundings present.
 
 Compare the full vehicle, `--network` and [player cameras](render.md). Replacing a real conveyor with a cosmetic pipe should leave a recognisable truck and fail the logistics check.
 
 ## What to return
 
-Compare placed keys against the shortlist in every distinct area. Revisit any placeholder or unexplained repetition. Save the area notes with the sketch. Summarise the Workshop links and original departures, catalogue coverage, a shape or fitting decision and the armour trade-off. Identify checks still pending.
+Show the actual views and the [complete task](#prove-the-complete-task) result, including the first unverified transition. For a moving design show the simpler option, the benefit and the assembly in context. Keep the evidence concise. See the [boundary check](engineering.md#check-the-boundary-as-well-as-the-destination).
 
-Show the alternatives, the chosen revision and the weakest view before and after. Give one visual reason for each decision, the operating cost of the change and any remaining risk. Include the editable plan, engineering report, exact cameras and SDK fallback notes. Keep the final native checklist short and specific to the design.
+Explain the visual choice that mattered most and show the evidence for it. Link the references, editable model, checks and relevant renders. State catalogue coverage, unresolved assumptions and the limits of the rendering or simulation. Keep the report proportionate to the request.

@@ -170,6 +170,114 @@ For arbitrary JSON, use `custom` on any supported stack. Both forms can coexist.
 
 GridForge stores `custom` in `gridforge-items.json` alongside the native files. Keep this companion with the blueprint for offline work. SE2 does not consume these annotations. They are tied to the exact binary grid by SHA-256 and addressed by grid, block and stack. Import automatically produces the equipment report when a companion is present. Repainting preserves the annotations and updates the binding. A mismatched companion fails import. If SE2 or another tool rewrites the binary, retain the original files together and review the new inventory before reapplying annotations.
 
+## Design a moving assembly
+
+When the [design comparison](design.md#compare-fixed-and-moving-prototypes) calls for motion, keep its baseline and build the alternative in a separate revision. Use the examples below to learn the joint setup. Replace their fixtures with the actual host structure and payload before comparing designs.
+
+Choose the [working states and axes](design.md#choose-what-moves) first. Sketch the chain from the supporting grid to the tool. Write down what each joint carries, which way its axis points, its parked and working values and what must remain clear. A lift needs a landing clear at both ends. A rotating boom needs clearance at the counterweight as well as the tip. Test a chain in the order the operator will use it.
+
+1. **Build the smallest working section.** Include the actual base, matching head, payload, neighbouring hull, stops and any moving cables or guards. Query the active catalogue for exact names, mounts and poses. Allow room to replace the motor. Choose which parts travel with the head. Check reach and repair access with the load in place.
+2. **Separate the frames.** Put the main grid first and each moving grid in its own dynamic root. A child can carry the next base. Use [links](#joint-starting-positions) to join roots in template-free native creation. A plain plan render, comparison, validation or mobility check sees the root coordinates without the joint transforms. Validate each local root separately. Review the assembled geometry on the reimport. Independent spawned roots alone do not create mechanical links.
+3. **Design the controls.** Place a working station outside the sweep. Give operators a view of the moving end, a reachable return command and a plan for a jam or power loss. Check the installed velocity, direction, force and limits. [Toolbar reverse](#toolbar-slots) changes direction. It cannot define an endpoint, start a zero-speed drive or coordinate several motors by itself. Identify any required sequencing or interlock separately. Verify the saved references and settings. Check each grid's supplies and flag unverified power and material transfer across joints.
+4. **Exercise the assembled device.** Reimport with equipment. Start the first motion track at the saved value of each axis. Sweep out and back with real surroundings and plausible load. Check the closest intermediate pose, an interrupted return and an adverse combination such as rotating before retracting. Test mismatched timing on shared supports. Inspect speed, contacts, unresolved intervals, available power, load balance and drive limits. A missing SDK collider leaves a coverage gap. Record any box fallback and keep the affected clearance open.
+5. **Compare against the baseline.** Render the fixed version and reimported parked and deployed copies from the same operator and exterior views. Record the original failed check alongside its result on the alternative. A clear joint sweep alone cannot establish reach, walking, load transfer or control access. A prescribed stop partway through a simulation checks geometry only. Actual behaviour after losing power needs separate evidence. Inspect how the mount transfers load into the frame and how the parked assembly fits the silhouette. Test the first command from the saved state. Reversing a zero-speed drive cannot start it.
+6. **Repeat on the finished build.** Include the full moving mass in vehicle estimates and check exhaust, landing, access and line of sight again. Keep the plan, configuration, scenario and reports together. Distinguish the saved starting state, simulated motion and live operation.
+
+Check the handoff from the operator to the machine. Match the reachable control to the reimported target and action, then compare the saved speed, direction and available travel to the requested movement. A timed simulation can stop between native limits even if a single reverse command cannot. Identify how the player will stop and reset the device. Keep any unsupported control or interlock open. When a collider is missing, rerun with `"collision": "auto"` and inspect the fallback block through its closest approach. Preserve the original coverage failure and the value of `summary.review_required`.
+
+### Try a rotor, piston and hinge together
+
+This four-grid test rig turns, extends and tilts an empty tray, then returns all axes together. Each downstream base rides on the previous head's grid. The fixed deck is a simulation assumption. The battery represents equipment on the parent. The example has no operator station, programmed motion or external load.
+
+Run this Python in a new private directory on the matching vanilla catalogue. It writes three inputs. Keep the block order when reproducing the example.
+
+```python
+import json
+from pathlib import Path
+
+def block(kind, x, y, z, pose="N"):
+    return dict(kind=kind, x=x, y=y, z=z, pose=pose)
+
+def grid(name, *blocks):
+    return dict(name=name, dynamic=True, blocks=blocks)
+
+axis = "Right_Backward"
+roots = [
+    grid("Deck", block("Rotor50", 0, 0, 0), block("Battery50", 0, -2, 0)),
+    grid("Turret", block("RotorHead50", 0, 0, 0),
+         block("ArmorCubeLight50", 0, 1, 0), block("Piston150", 0, 1, 2, axis)),
+    grid("Boom", block("PistonHead150", 0, 0, 0, axis),
+         block("Hinge50", 0, 0, 1, axis)),
+    grid("Tray", block("HingeHead50", 0, 0, 0, axis),
+         *[block("ArmorHalfLight50", x, 1, 2, "U") for x in (-2, 0, 2)]),
+]
+links = [
+    dict(base=["Deck", 0], head=["Turret", 0], angle=0),
+    dict(base=["Turret", 2], head=["Boom", 0], extension=0),
+    dict(base=["Boom", 1], head=["Tray", 0], angle=90),
+]
+tracks = [
+    dict(base=[0, 0], angle=[0, 60, 60, 0]),
+    dict(base=[1, 2], extension=[0, 0, 1, 0]),
+    dict(base=[2, 1], angle=[90, 90, 60, 90]),
+]
+cycle = dict(seconds=18, steps=180, fixed=[0], profile="smooth", tracks=tracks,
+             collision="sdk", loads="auto", gravity_m_s2=[0, -1.62, 0])
+for name, data in [("plan", dict(schema=1, name="TransferArm", roots=roots)),
+                   ("outfit", dict(links=links)), ("cycle", cycle)]:
+    Path(name + ".json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+```
+
+With the render dependencies installed and the project CLI, catalogue, `$game` and `$sdk` configured, run these steps from the same directory. Check each result before continuing. For the standalone launcher use paths relative to its workspace or absolute paths.
+
+```powershell
+foreach ($root in (Get-Content plan.json -Raw | ConvertFrom-Json).roots) {
+    $file = "$($root.name).json"
+    $root | ConvertTo-Json -Depth 10 | Set-Content $file
+    gridforge validate $file --mounts --sdk $sdk
+    if ($LASTEXITCODE) { throw "Check $file" }
+}
+gridforge blueprint create plan.json --config outfit.json --game $game --sdk $sdk --output parked --no-thumbnail
+gridforge blueprint import parked --game $game --equipment --output reread
+```
+
+Compare all three links in `reread/equipment.json` with the named links above. The motion file uses numeric imported addresses. Here the rotor base is grid 0 block 0, the piston is grid 1 block 2 and the hinge is grid 2 block 1. Confirm these after any edits. To inspect the 12-second pose in SDK meshes, stage a separate copy.
+
+```powershell
+gridforge blueprint motion reread/blueprint.json --game $game --sdk $sdk --scenario cycle.json --output travel
+@'
+{"links":[
+  {"base":[0,0],"head":[1,0],"angle":60},
+  {"base":[1,2],"head":[2,0],"extension":1},
+  {"base":[2,1],"head":[3,0],"angle":60}
+]}
+'@ | Set-Content deploy.json
+gridforge blueprint edit reread/blueprint.json --game $game --sdk $sdk --patch deploy.json --output deployed --no-thumbnail
+gridforge blueprint import deployed --game $game --equipment --output open
+gridforge render reread/blueprint.json --sdk $sdk --view 90 0 --view 125 23 --output stowed-views
+gridforge render open/blueprint.json --sdk $sdk --view 90 0 --view 125 23 --output working-views
+```
+
+Inspect the [motion report](#simulate-mechanical-motion) and compare the two sets of renders. Try a slower return, a larger tray or an obstruction near the tip in a new revision. Repeat with the actual payload and mounting structure before applying the mechanism to a design.
+
+### Adapt the test to a hinged ramp
+
+For a two-grid geometry study, use the same `block` and `grid` helpers in a fresh directory. Replace the definitions from `roots` through `tracks` with the following. Keep the cycle and file-writing code, changing the project name to `RampStudy` and the timing to 12 seconds and 120 steps.
+
+```python
+def section(name, joint, stations):
+    return grid(name, block(joint, 0, 0, 0, axis),
+                *[block("ArmorHalfLight50", x, 1, z, "U")
+                  for z in stations for x in (-2, 0, 2)])
+
+roots = [section("Hull", "Hinge50", [-2]),
+         section("Ramp", "HingeHead50", range(2, 14, 2))]
+links = [dict(base=["Hull", 0], head=["Ramp", 0], angle=175)]
+tracks = [dict(base=[0, 0], angle=[175, 70, 175])]
+```
+
+Use the same workflow with a single deployment patch `{"links":[{"base":[0,0],"head":[1,0],"angle":70}]}`. In this orientation the raised panel is 5° from vertical and the deployed panel slopes down 20° from horizontal. Confirm direction on the actual mount. This fixture has a narrow hinge at the threshold, no terrain and no operator. Inspect the hinge gap, footing and toe height before claiming a continuous walking route.
+
 ### Joint starting positions
 
 The first root anchors a new assembly. Model each additional grid in its own local frame, set it to dynamic and connect it to the assembly. Declare each base and head explicitly. The installed base definition must identify that head prefab. Each endpoint can participate in one link. A grid can carry several endpoints, so two supports can drive the same beam and a link can close a loop back to an earlier grid.

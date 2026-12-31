@@ -24,7 +24,33 @@ These are author-supplied scenarios. The first case assumes a vacuum rescue cutt
 | `drive` | At least two aligned pairs of upright, outward-facing wheel modules on a common centreline. Checks axle spacing against the assumed tyre diameter and speed against the SDK controller limit. Ideal acceleration and braking are capped by the smaller of total torque divided by radius and mass, and friction times gravity. All wheels are assumed driven and equally capable of braking. |
 | `straight_trip` | Accelerate from rest to test speed, brake to rest, reverse and stop at the starting point. Each phase uses constant acceleration. The occupied bounding box sweeps toward −Z and back against other roots, rounding travel up to whole cells. Add a wider authored sweep for tyres and end clearance. The energy check budgets peak demand over the whole manoeuvre. There is no cruise leg. |
 
-Use SI units except where stated. Each stopping estimate uses speed squared divided by twice the available acceleration. It omits command delay, slope, drag, load transfer, rotational inertia and slip dynamics. The drive result is an optimistic bound. An empty road sweep cannot establish ground contact. Add real obstacles and floor checks to the scenario, and inspect both steering locks under compression. Check a pilot view and keep exhaust away from berths. Repeat power, sweep and mobility checks after changing armor or payload.
+Use SI units except where stated. Each stopping estimate uses speed squared divided by twice the available acceleration. It omits command delay, slope, drag, load transfer, rotational inertia and slip dynamics. The drive result is an optimistic bound. An empty road sweep cannot establish ground contact. Add real obstacles and floor checks to the scenario, and inspect both steering locks under compression. Keep exhaust away from berths. Repeat power, sweep and mobility checks after changing armor or payload.
+
+## Check what the solver leaves out
+
+The command estimates straight travel. The following calculations and views are separate design checks. Use SI units. Repeat at the limiting load distribution as well as maximum mass. A lighter return with a shifted centre of mass can be the worse case.
+
+### Thrust and stopping room
+
+Verify the dynamic root, control direction, gyro torque, simultaneous power and clear thrust in all six directions for the flight model. Read the force opposing each direction of travel at the weakest point in the [operating profile](operations.md). Gravity helps arrest a climb and works against arresting a descent. For a level craft descending vertically, use `a = F_up / mass - g`. If this is zero or negative there is no finite stop under these assumptions. Hover alone provides no braking reserve.
+
+For example, 600 kN upward on a 50 t mass gives 12 m/s² before gravity and 2.19 m/s² net at 1 g (9.81 m/s²). At 10 m/s downward, `v² / (2a)` gives 22.83 m. One second at constant speed before thrust takes effect adds 10 m. A 30 m approach that passed the ideal estimate now falls short. If speed changes during the delay, use the actual distance and new speed at brake onset. Compare against usable clearance to the first obstruction, including the leading extent of the craft. Check lateral braking separately. The independent axis estimates do not prove combined manoeuvres.
+
+Repeat after shaping the shell. Check exhaust, the occupied berth and space to withdraw a serviced part. Block the withdrawal path in a test copy and confirm the clearance check detects it. A clear nozzle inside the vehicle does not establish safety at touchdown.
+
+### Axle loading under braking
+
+For a rigid two-axle vehicle on level ground let `L` be wheelbase, `x` the centre of mass distance aft of the front contact and `h` its height above the road. Use positive braking magnitude `a` and local gravity `g > 0`. With no other applied moments, the fraction of total normal load on the rear is `(x - h * a / g) / L`. The front carries the remainder. Under braking the rear loses `h * a / (g * L)` of total load. At zero speed change the rear fraction should reduce to `x / L`. Reverse the reference axle when testing travel in the opposite direction.
+
+For `L = 4 m`, `x = 1.6 m` and `h = 1.2 m`, braking at `0.6 g` reduces the rear share from 40% to 22%. Moving the load forward to `x = 0.6 m` gives −3%. That indicates contact would be lost before reaching the assumed deceleration. Rework the load position, support spacing, height or planned deceleration and recalculate stopping room. Do not quote the original ideal stop as achievable.
+
+For tandem or multiple axles, state the assumed support centres of the front and rear groups. Repeat with the limiting contact positions, recomputing both `x` and `L` from the same world coordinates. This brackets possible pitch sensitivity under the stated assumptions. It cannot determine individual wheel loads, suspension response or usable grip. If the centre of mass is unknown, show a plausible range and the limiting position `x = h * a / g` instead of assuming a centered load.
+
+### Travel clearance
+
+Check powered mirrored wheel pairs, ground allowance and both directions of travel. Compare the clear distance available with braking room including delay. Sample intermediate steering angles under compression as well as both locks. For example, try 5° increments across a ±20° range with `--compression 1`. Inspect flagged contacts in the [mesh](render.md#inspect-a-change-of-state).
+
+In profile, sight from the last tyre contact toward the lowest trailing projection. For a rigid level example with a point 0.25 m high and 2 m behind that contact, the line rises only `atan(0.25 / 2) ≈ 7.1°`. Compare that limit with the intended change of grade. Check the lowest point on each overhang, underbody breakover and suspension travel against the actual terrain. A clear flat-road sweep can miss a strike immediately past the wheels.
 
 ## Break the design deliberately
 

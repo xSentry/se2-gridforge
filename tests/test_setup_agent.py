@@ -54,15 +54,11 @@ class ProjectSetup(unittest.TestCase):
         self.invoke("inspect", "plan.json", "--output", "review")
         self.invoke("compare", "plan.json", "--output", "choices.png")
         self.assertTrue((self.project / "choices.png").is_file())
-        for name in (
-            "LICENSE",
-            "docs/design.md",
-            "docs/mods.md",
-            "docs/render.md",
-            "docs/mobility.md",
-            "docs/operations.md",
-            "docs/engineering.md",
-        ):
+        guides = sorted(path.relative_to(ROOT) for path in (ROOT / "docs").rglob("*.md"))
+        self.assertTrue(guides)
+        for guide in guides:
+            self.assertIn(f"`{guide.name}`", self.skill.read_text(encoding="utf-8"))
+        for name in ("LICENSE", "README.md", "ARCHITECTURE.md", *guides):
             self.assertEqual(
                 (self.managed / name).read_bytes(), (ROOT / name).read_bytes()
             )

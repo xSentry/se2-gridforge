@@ -31,7 +31,9 @@ For standalone work, say “Install GridForge (https://github.com/xSentry/se2-gr
 
 ## Make something
 
-For designs of any size, the skill [checks relevant SE2 Workshop builds and surveys the full active block catalogue](docs/design.md#first-build-inspection). It uses public images for inspiration without copying designs, then compares working sections, slope transitions and light or heavy armour choices against your brief. Offline requests skip the Workshop search.
+For designs of any size, the skill [checks relevant SE2 Workshop builds and surveys the full active block catalogue](docs/design.md#first-build-inspection). It adapts visible proportions, transitions and details from public images into an original design, then compares working sections, slope transitions and light or heavy armour choices against your brief. Offline requests skip the Workshop search.
+
+The [design guide](docs/design.md) connects [form and reference study](docs/form.md), [construction and detail](docs/construction.md) and [spatial design](docs/space.md) to decisions in the editor. Use the [command recipes](docs/workflows.md) for individual operations.
 
 **Standalone**
 
@@ -51,6 +53,18 @@ structures into the mod. Preserve the existing encounter and save logic.
 ```
 
 GridForge can deliver C# builders for your simulation scripts. The mod controls spawning and persistence. Players need only the mod.
+
+Start with the [player’s complete task](docs/design.md#prove-the-complete-task). Derive the necessary functions from the intended use and compare ways to deliver them. Choose equipment and moving parts based on the actual constraints of the design.
+
+## Build moving mechanisms
+
+Ask for the task and the states the machine must handle. GridForge can connect subgrids with hinges, pistons and rotors. The [moving assembly guide](docs/blueprints.md#design-a-moving-assembly) includes a four-grid transfer arm and a folding ramp.
+
+```text
+Design a service crane that parks inside the vehicle outline, reaches
+over the side and lowers a tool to the ground. Show the controls, the
+closest clearance during deployment and how it returns with a load.
+```
 
 ## Explore a design in 3D
 

@@ -102,7 +102,7 @@ Repeat `--look` up to 32 times in route order to render several perspectives wit
 gridforge render local/yard.json --output local/yard-tour --look 12 6 -19 0 6 -12 --look 14 6 4 0 4 4 --look 7 6 11 2 4 10 --look 7 6 10 5 5 -12
 ```
 
-Keep the eye inside a checked standing volume when testing a route. Include an approach, a glance through the doorway, the control at arm's length and the view back. Also look from a seated position under the canopy. Inspect a frame on each side of a bend. A camera can see around a corner where the player cannot fit.
+Keep the eye inside a checked standing volume when testing a route. Include an approach, a glance through the doorway, the control at arm's length and the view back. Inspect a frame on each side of a bend. A camera can see around a corner where the player cannot fit.
 
 ## Separate shape from paint
 
@@ -121,6 +121,26 @@ foreach ($finish in 'silhouette','clay','studio') {
 | `studio` (default) | Paint, materials, glass, lamps and decals | Check that the first two passes still read at a distance. Inspect glazing, lamps and the route in this mode. |
 
 Both shape passes use the SDK meshes and posed parts. They treat glass as solid, omit decal meshes and skip material textures and lamps. The report records the finish, a null texture limit and zero active lamps. An opaque windscreen in these passes tells you nothing about visibility from the seat. The silhouette camera fits each assembly individually. Use `compare` for constant-scale occupied boxes and `inspect` for engineering checks.
+
+### Six-sided vehicle study
+
+At blockout and final review, render every vehicle in its normal travel pose, then repeat all six directions for the [isolated main body](design.md#vehicle-design). For aircraft and spacecraft exclude wings from the second pass. Prepare a private display-only copy from the same revision. Hide whole placements by assembly or by a documented selection of block indices. Record the selection and preserve the original poses, contours and scale relationships. If the hull is already bare, document the identical selection and still record each of the twelve judgments. Never export the diagnostic copy or use its engineering results.
+
+For a craft facing local forward with local up vertical, the six images below show front, rear, the two sides, top and bottom in that order. Align other models to their working axes first. Substitute the actual plan paths and a fresh output directory for each revision.
+
+```powershell
+foreach ($model in 'whole','body') {
+    foreach ($finish in 'silhouette','clay') {
+        gridforge render "local/study/$model.json" --finish $finish --view 0 0 --view 180 0 --view -90 0 --view 90 0 --view 0 90 --view 0 -90 --output "local/study/$model-$finish"
+    }
+}
+```
+
+For flying vehicles record structural body length and full span in cells and metres from the same revision and coordinate frame. Measure the continuous main hull along the travel axis, excluding projecting guns, aerials, connectors, steps and decorative extensions. Measure span perpendicular to travel across the full deployed lifting surfaces, including wingtips and outboard pods. For wingless craft use the full structural flight width. Use posed bounds or a common-scale plan and check the endpoints on the mesh. Never compare pixel lengths from separately fitted sheets or fold wings to pass the proportion check.
+
+At blockout and final review report the endpoints and unrounded lengths L and S in the same units. Test **4 × L ≥ 5 × S** before rounding the displayed ratio. At 40 cells of span, 50 cells of structural length passes exactly at 1.25. A 49-cell body fails even with a projecting gun. Recheck the widest deployed flight pose after detailing.
+
+Open all sheets and verify the camera angles in `render.json`. Opposite orthographic silhouettes can be mirror images. Inspect the matching clay faces to distinguish the roof from the underside and reveal flat, unfinished surfaces. Use a second sun direction on a dark face. Retain the oblique views for depth and integration. They cannot stand in for an axis view. Compare the same assembly across revisions, allowing for automatic framing.
 
 ## Inspect a change of state
 

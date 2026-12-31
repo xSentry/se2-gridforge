@@ -8,6 +8,8 @@ The optional [checks.operations array](operations.md) ties timed scenarios to ro
 
 ## JSON and Python
 
+For a [jointed native blueprint](blueprints.md#design-a-moving-assembly), each root uses local coordinates. The separate configuration places the grids relative to one another during native creation. The shared frame described below applies to ordinary plan checks without that configuration.
+
 ```json
 {
   "schema": 1,
