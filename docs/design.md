@@ -2,7 +2,7 @@
 
 Start with the impression the player should get and the action they came to perform. Sketch both the outside and the space the action needs. If the two disagree, try a different arrangement while change is cheap. Preserve the user's constraints and existing work.
 
-Use the [design references and block catalogue](#first-build-inspection) for design work. After the full skill reading, use the links below to revisit the decision at hand. The examples illustrate possibilities. They do not prescribe equipment, rooms, proportions or a sequence of deliverables.
+Use the [design references and block catalogue](#first-build-inspection) for design work. [Review the plan with both directors](workflows.md#iterate-the-plan-before-building) before building any geometry. After the full skill reading, use the links below to revisit the decision at hand. The examples illustrate possibilities. They do not prescribe equipment, rooms, proportions or a sequence of deliverables.
 
 - For an open brief or similar-looking alternatives, [develop a design idea](form.md) and [compare the shapes](#compare-shapes-that-fit-the-work).
 - For weak connections or an unfinished surface, study [construction at different scales](construction.md). If a change of state matters, [compare solutions](#compare-fixed-and-moving-prototypes).
@@ -381,7 +381,7 @@ Look for a relationship that explains the effect in the reference. If a tip rise
 4. **Give the eye a rest.** Keep one uninterrupted field beside the busiest group. Tie the group to a task, joint, power source or moving part. A repeated detail should stop or change spacing at a structural break. Try removing every second mark. Keep the quieter version if the function survives.
 5. **Run a critique after each change.** At thumbnail size, read the working end without the title. At normal distance trace the load to a support. At suit height look through glass, approach a control and turn back. Record the camera, observed defect, proposed edit, protected feature and result. Keep the last passing plan. A new light angle can expose a problem but cannot count as a geometry fix.
 
-Start [independent review](workflows.md#independent-design-review) at blockout. Have the Art Director challenge the visual composition and the Engineering and Gameplay Director test the working layout while major changes are cheap. Require a fresh assessment of the finished design against the brief and references. Where the intended purpose, orientation or interaction is unclear, change a physical cue and retest. Check the original defect from the matched camera and a second view, and verify that the change preserves clearances.
+Start [scored build review](workflows.md#review-the-build) at blockout with fresh directors. Have the Art Director challenge the visual composition and the Engineering and Gameplay Director test the working layout while major changes are cheap. Require a fresh assessment of the finished design against the brief and references. Where the intended purpose, orientation or interaction is unclear, change a physical cue and retest. Check the original defect from the matched camera and a second view, and verify that the change preserves clearances.
 
 ### Remove unintended steps
 

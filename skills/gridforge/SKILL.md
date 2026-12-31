@@ -39,9 +39,11 @@ Follow “Prove the complete task” through the real boundaries and recovery. C
 
 ## Require two independent reviews
 
-At blockout launch an **Art Director** and an **Engineering and Gameplay Director** with `fork_turns="none"`. Each reads all guidance and applies only their own checklist in “Independent design review” in `docs/workflows.md`. Keep first impressions blind. For final review replace Art once with a fresh reviewer and retain Engineering. Reviewers never delegate. If nesting fails, ask the parent to arrange reviews.
+**Plan before building.** Follow “Iterate the plan before building” in `docs/workflows.md`. After research, send the same design idea to two independent subagents (the **Art Director** and the **Engineering and Gameplay Director**) with `fork_turns="none"`. Revise it against both critiques and return it to both until they agree on the same plan. Only then place blocks or build prototypes. For concepts alone, stop with the reviewed plan. Planning and all plan reviews are unscored and never consume build review rounds.
 
-Require both approvals on the same revision before detailing and before delivery. Each director tests the strongest objection to approval. Revise and retest. Vehicles require **10/10 on every applicable subscore**. Stop at **eight paired rounds total** across both phases. Incomplete or below-target work stays provisional.
+At blockout launch a fresh pair in the same roles with `fork_turns="none"`. Every agent reads all guidance. Each build reviewer applies only their own checklist in “Independent design review” in `docs/workflows.md`. Keep first impressions blind. For final review replace Art once with a fresh reviewer and retain Engineering. Reviewers never delegate. If nesting fails, ask the parent to arrange reviews.
+
+Require both approvals on the same revision before detailing and before delivery. Each director tests the strongest objection to approval. Revise and retest. Vehicles require **10/10 on every applicable subscore**. Stop vehicle reviews after **eight paired rounds total** from the first scored blockout through final review. Replanning never resets the count. Incomplete or below-target work stays provisional.
 
 ## Use the tools
 

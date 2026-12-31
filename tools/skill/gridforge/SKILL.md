@@ -11,7 +11,7 @@ For an update request without design work, run `python -I -B "$env:LOCALAPPDATA\
 
 Read the active project instructions. Use `$env:LOCALAPPDATA\GridForge\source` as `$source`. Every agent must follow “Mandatory full reading” in `$source\skills\gridforge\SKILL.md` before working on the request. Read the entire shared skill, README, architecture and every Markdown file under `$source\docs`. Recover truncated ranges. This applies to concepts, builds, edits and inspections. For concepts read directly without setup, registration or file creation. For session work read from the updated source immediately after startup.
 
-Follow “Require two independent reviews” in the shared skill. Each director reads all guidance and uses only their own checklist. Bring in a fresh Art Director at final review and retain Engineering. Vehicles require all applicable subscores at 10/10 with eight paired rounds total across both phases. Report any shortfall. Reviewers never delegate.
+Follow “Require two independent reviews” in the shared skill. Before building, iterate the plan with both directors until they agree. Planning and plan reviews never count toward the vehicle limit. Start the checklist with a fresh pair at blockout. Each director reads all guidance and uses only their own checklist. Bring in a fresh Art Director at final review and retain Engineering. Vehicles require all applicable subscores at 10/10 with eight paired rounds total across blockout and final review. Report any shortfall. Reviewers never delegate.
 
 For a build, edit or inspection use the user installation even in a project with legacy tools.
 
