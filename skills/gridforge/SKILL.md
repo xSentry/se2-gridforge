@@ -21,9 +21,15 @@ Develop form and function together. Balance visual weight and relative scale in 
 
 For design work at any scale follow “First build inspection” in `docs/design.md` before selecting blocks. Search the SE2 Workshop by total subscribers and all-time ratings. Also search the web for real-world examples and, when the task has a useful parallel, how other games implement it. Respect source restrictions and skip all online research when offline. Survey the full active catalogue with unfiltered `gridforge query`. Link influences and disclose missing evidence. Adapt a visible relationship from a reference and compare it with your geometry from a similar angle.
 
-On open briefs change a major spatial relationship between alternatives. Let use and identity drive the structure and palette. In working notes pair a design idea with the edit it led to and a view or test that could show it failed. Use the actual result to revise. A reading list or block count cannot demonstrate application.
+On open briefs compare three arrangements that change a major spatial relationship. Let use and identity drive the structure and palette. In working notes pair a design idea with the edit it led to and a view or test that could show it failed. Use the actual result to revise. A reading list or block count cannot demonstrate application.
 
 Follow “Vehicle design” in `docs/design.md`. Check every vehicle from six sides, complete and body-only. Reject boxy, circular or ball-like bodies unless requested or necessary. Flying vehicles require **structural body length / full deployed span ≥ 1.25**. Shape armour around the protected volume and carry its edges through corners. **Every ship needs stock or custom landing gear. Hull-mounted magnetic plates never count.** Match armour coverage to role, exposure and loaded mobility. Consider a hinged landing hatch where it improves access.
+
+For new layouts infer crew, nights aboard, visitors, environment, payload and resupply interval. Keep a furnished deck sketch or service position with the editable source. Apply the role-specific checks in “Develop the chosen shape” and “Finish the details” in `docs/design.md`. A battle lander must handle representative uneven ground unless the user specifies prepared pads only.
+
+For staffed bases and outposts follow “Staffed bases and outposts” and “Follow one shipment and one power cycle” in `docs/design.md`. Automatically size and fit living and office space, stores, maintenance, complete conveyor chains and site-appropriate generation for repeat operation. Verify replenishment before approval.
+
+**Never expose batteries or other critical internals on combat vehicles.** Protect them behind armour and demonstrate safe recovery after losing the largest power source or bank. For walk-in access accept individual rises up to **50 cm inclusive** as an offline assumption. Verify footing, clearance and actual movement separately.
 
 **Never leave a vehicle compartment permanently open unless its intended function or the brief requires it.** Give interior spaces a working closure for travel.
 
