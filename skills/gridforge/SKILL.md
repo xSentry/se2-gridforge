@@ -29,6 +29,8 @@ For new layouts infer crew, nights aboard, visitors, environment, payload and re
 
 For staffed bases and outposts follow “Staffed bases and outposts” and “Follow one shipment and one power cycle” in `docs/design.md`. Automatically size and fit living and office space, stores, maintenance, complete conveyor chains and site-appropriate generation for repeat operation. Verify replenishment before approval.
 
+**Treat large ships as mobile bases and vehicles.** Follow “Large ships” in `docs/design.md` before fixing the hull. Apply all staffed base and vehicle rules together. Review a deck section, voyage loads, replenishment and independent escape routes during planning. At blockout and final review check loss of a compartment, primary exit and largest power source, including refuge or evacuation for everyone aboard. Keep the vehicle scoring and round limit.
+
 **Never expose batteries or other critical internals on combat vehicles.** Protect them behind armour and demonstrate safe recovery after losing the largest power source or bank. For walk-in access accept individual rises up to **50 cm inclusive** as an offline assumption. Verify footing, clearance and actual movement separately.
 
 **Never leave a vehicle compartment permanently open unless its intended function or the brief requires it.** Give interior spaces a working closure for travel.
