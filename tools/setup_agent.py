@@ -109,6 +109,7 @@ def prepare(directory, catalog, sdk=None, *, live=False):
             "docs/evidence.md",
             "docs/form.md",
             "docs/integration.md",
+            "docs/landing-gear.md",
             "docs/mobility.md",
             "docs/mods.md",
             "docs/native.md",
