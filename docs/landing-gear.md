@@ -1,6 +1,14 @@
 # Ship landing gear
 
-Plan the stance with the hull, propulsion and boarding route. Apply this standard to every ship from a micro craft to a mobile base. For a narrow refit preserve the requested scope and report inherited defects.
+## Decide whether the ship lands
+
+Decide for each craft during planning. Use the brief, destinations, cargo and crew transfers, maintenance and intended recovery procedures. Record the decision and the mission detail that supports it. Size alone never settles it. For a narrow refit preserve the requested scope and report inherited defects.
+
+- **Touchdown required.** Fit gear if the ship must land on terrain, a pad or a hangar deck, even in space or only for a specified contingency. A shuttle that parks on a carrier deck needs gear even if the carrier never lands. Plan the stance with the hull, propulsion and boarding route.
+- **No touchdown.** A ship that remains in flight, docks at a port or relies on external capture throughout its mission may omit gear. For example, an orbital freighter can transfer cargo at a pier and receive repairs by EVA. Trace the actual approach, securing or station keeping, transfers, service, release and recovery as applicable. Show how these work without resting on a surface. Record unverified interfaces and never claim landing capability.
+- **Unclear mission.** State the operating assumption and test it against the complete task with both directors. Flag unresolved conflicts. Never drop a required landing to clear a failed check.
+
+For a justified gearless design, skip the remaining gear study, prototypes and pad views. Revisit the decision when the mission changes. Apply the full standard below whenever landing gear is required or fitted.
 
 ## Choose the mounting
 
